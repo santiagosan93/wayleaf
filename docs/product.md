@@ -1,6 +1,6 @@
 # Wayleaf
 
-A grown-up reads a book aloud. For each chapter, Wayleaf gives short activities and pictures matched to the listeners' age band, so the kids stay immersed in the story. Wayleaf never rewrites the book.
+A grown-up reads a book aloud. For each chapter, Wayleaf gives short activities and pictures matched to the listeners' age range, so the kids stay immersed in the story. Wayleaf never rewrites the book.
 
 In the field's terms, Wayleaf supports **interactive read-alouds** of real chapter books at home. The grown-up reads the unchanged text aloud. For each chapter, Wayleaf generates a printable pack matched to the group's **listening level** (what kids understand by ear, which runs ahead of what they can read alone):
 
@@ -24,17 +24,40 @@ Rewards celebrate taking part, stay low-stakes to avoid the **overjustification 
   4. Claude reading the text and marking where each chapter starts.
 
   The grown-up then sees the proposed chapters (title and opening line of each) and can fix them before any images are made. Scanned PDFs with no text layer are out of scope for the first version. Not tested yet: once we have a real PDF, an arena run compares the four methods on it and we keep the order that works best.
-- **Age:** four fixed bands, one band per reading group, no mixing. Each band has its own art style and its own set of character designs.
+- **Age:** four fixed age ranges, one per reading group, no mixing. Each age range has its own art style and its own set of character designs.
   - **4 to 5:** pre-readers. Picture-book age, before school-age reading.
   - **6 to 7:** beginning readers. Early-reader books, first years of school.
   - **8 to 10:** independent readers. Chapter books, moving into middle grade.
   - **11 to 13:** middle grade. Longer novels, and the age when more abstract thinking starts.
+- **Accounts:** one account per grown-up. There are no family accounts and no shared logins to design for.
+- **Library:** each grown-up has a library of books. They can read as many of them at once as they like. A book is stored once in Wayleaf, and each grown-up who adds it gets their own grown-up book for it. Removing a book from the library removes that grown-up book and its reading groups. One rule then decides what happens to the book: **a book exists as long as a grown-up book points to it, unless it is in the catalog.** The catalog is the set of Gutenberg books, shared by every family, so they always stay, with their reference sheets and packs, and nothing has to be generated again. Uploaded books are never in the catalog, so removing the last grown-up book for one also removes the book, its reference sheets and its packs. Uploaded books are never matched across accounts, even when two families upload the same file. This is the usual pattern of a shared catalog plus a personal library, with books cleaned up once nothing points to them.
+- **Book covers:** the library shows each book's cover. Wayleaf uses the cover inside the EPUB or PDF, or Gutenberg's cover, when there is one. Generating a cover is the last resort, only when the book has no cover image of its own. A generated cover is made once per book in one neutral style for every age range, and shared across families for Gutenberg books. If generating fails too, it shows a Wayleaf placeholder image.
+- **Reading groups:** a reading group belongs to one book in the library. Its age range and score mode can be changed at any time, and later packs follow the new settings. A book can have as many reading groups as the grown-up likes, read in parallel, and each group has exactly one age range. Two groups of the same age range on the same book are allowed, so every group has a name the grown-up picks, for example "Bedtime with Mia" and "Saturdays with Leo".
+- **Choosing a chapter:** the grown-up picks the chapter they want a pack for. Wayleaf does not track reading progress on its own. The chapter list shows each chapter's number and its title, such as "Chapter 3: Come Away, Come Away!", not just "Chapter 3".
+- **Making packs:** a pack is made on demand, when the grown-up asks for that chapter. Nothing is made ahead of time in the background. A short wait is accepted, and in return no money is spent on packs nobody prints. While it is being made, the grown-up sees a simple spinner saying Wayleaf is working on it, with no progress bar or step-by-step updates.
+- **Nothing is made twice:** everything Wayleaf generates is stored and reused, never paid for again. That includes reference sheets, pictures, activities and reading guides. Two groups with the same age range on the same chapter get the same pack. Gutenberg books are shared across all accounts, so the second family to ask for a chapter gets it without waiting. Uploaded books stay private to their account.
+- **Reference sheets:** a character's or place's sheet is made the first time a pack needs it, then reused by every later pack. No sheet is made for a character or place that hasn't appeared yet, in line with the spoiler rule.
+- **Score mode:** each reading group plays either everyone for themselves or as a team. The mode changes only the reading guide, which explains how to score in that mode. Every other page of the pack is the same in both modes. The reading guide also covers only the activity sections chosen for the pack, so it never mentions cues or scoring that aren't there.
+- **Leaving pictures out:** before downloading, the grown-up sees the pack's pictures, each with a "leave this out" switch, and the PDF is built from that choice. This is where pictures flagged as scary, and any that came out wrong, get dropped. There is no "redraw this picture" button in the first version.
+- **Choosing activities:** the grown-up picks which activity sections go into a pack on the chapter screen, before clicking "make pack". The sections are the six in the activity table: Before reading, During reading (scored), After reading, Thinking and talking, Making, and Play. Each section is all or nothing, and Wayleaf chooses the activities inside it for that chapter. Each reading group remembers its last choice, so it is usually one click. If picking up front feels wrong in use, move the choice to after the first pack is made.
+- **Paper size:** the grown-up chooses A4 or Letter once in their settings, defaulting from their country. Every PDF is laid out for that size.
+- **Language:** English books only, with packs in English, for the first version.
+- **Downloading again:** a pack, once made, can be downloaded again at any time from the chapter list. Its section and picture choices can be changed before downloading, at no cost, because everything is stored.
+- **Pictures that can't be made:** if a picture is refused even after the nameless retry, the pack is still finished without it. The preview shows a placeholder saying it couldn't be drawn, with a "try again" button that retries from the design cards and reference sheets. Only missing pictures get "try again". A picture that was drawn but that the grown-up dislikes can only be left out, because Gutenberg pictures are shared between families.
+- **Screens:** the home screen is the library, a grid of book covers. Clicking a book shows its reading groups. Clicking a group shows its chapter list, where chapters that already have a pack for the group's age range are marked ready and the rest have a "make pack" button.
+- **Checking the chapter list:** Wayleaf cuts each new book into chapters automatically, and sometimes picks up things that aren't chapters, such as the table of contents or the Gutenberg license. When a book is added, the grown-up sees its chapter list once, deletes any entries that aren't real chapters, and approves it. A chapter cut in the wrong place, such as chapter 3 running into chapter 4, can't be fixed in the first version. For a Gutenberg book, only the first grown-up to add it does this check.
+- **Chapter list locks:** once a book's first pack has been made, its chapter list can no longer be changed, so existing packs always match their chapters.
+- **Signing in:** with Google only, for now. Email and password can be added if families ask for it.
+- **First visit:** a new grown-up gets to their first pack in three steps. First, pick a book: search Gutenberg, with a shortlist of well-loved classics shown before they type, or upload one. Second, create a reading group for that book: a name and an age range. Third, see the chapter list, with a hint to click chapter 1 and make the first pack.
+- **Pack layout:** one PDF per chapter. It opens with the grown-up's one-page reading guide, followed by the kids' pages. Each page is marked "for the grown-up" or "for the kids", so a grown-up can print only some of the pages.
+- **App look and feel:** the app is for grown-ups, so it is clean and professional and follows good design practice. Any childlike touches stay subtle and never distract. The playfulness lives on the printed pages.
+- **Devices:** laptop first, because that is where families print. The app still works on a phone.
 - **Audience:** parents reading at home come first. Teachers and classrooms come later.
 - **Reader:** a grown-up reads aloud and the kids listen.
 - **Per chapter pack** (quick, no long activities):
   - 3–5 images in total: scene visuals and character introductions. Several characters can share one image, for example the dwarves arriving together.
   - Listen-for cues, like "clap when Gandalf speaks".
-  - One coloring page, for the 4 to 5 and 6 to 7 bands only. The 8 to 10 and 11 to 13 bands get none, which also saves one image per chapter. Nothing replaces it one for one: each band gets its own mix from the activity list below.
+  - One coloring page, for the 4 to 5 and 6 to 7 age ranges only. The 8 to 10 and 11 to 13 age ranges get none, which also saves one image per chapter. Nothing replaces it one for one: each age range gets its own mix from the activity list below.
   - One "what happens next?" question at the end.
 - **Character consistency:** simple faces. Kids recognise a character by signature clothing colours, a prop and a silhouette, all recorded in that character's design card. Each character gets a character sheet, which every later image uses as a reference.
 - **Place and object consistency:** places and objects that come back across chapters get a design card and a reference sheet too, the same way characters do. For example, Dorothy's farmhouse or the Yellow Brick Road. Every image that shows one uses its sheet as a reference, so it looks the same from chapter to chapter.
@@ -44,8 +67,8 @@ Rewards celebrate taking part, stay low-stakes to avoid the **overjustification 
 - **Sessions:** one chapter is read in one sitting.
 - **Pricing:** a very cheap subscription. The free tier gets most activities (roughly 80%) and subscribers get all of them. The exact split is decided later.
 - **Books:** both sources stay open, Gutenberg classics and uploaded books, because we don't know yet which families will use more. Watch real usage before favouring one.
-- **Spoilers:** content is shown only up to the chapter the group is on. Every picture in a pack shows only what is in that chapter: no later events, and no costumes, looks or places the chapter doesn't have. A character whose look changes later in the book needs a separate sheet for each look.
-- **Scary scenes:** every band gets the same set of pictures. The generator flags pictures that may frighten the youngest band, and the grown-up decides whether to print them.
+- **Spoilers:** content is shown only up to the chapter the pack is for. Every picture in a pack shows only what is in that chapter: no later events, and no costumes, looks or places the chapter doesn't have. A character whose look changes later in the book needs a separate sheet for each look.
+- **Scary scenes:** every age range gets the same set of pictures, and every picture starts included. The grown-up leaves out any they find too scary. Automatic flagging is not built yet: the idea is for Claude to mark a scene as frightening from the chapter text when it plans the scene, before anything is drawn. If a trial shows that is reliable, flagged pictures would start left out for the 4 to 5 age range.
 - **Kids' personal data:** Wayleaf stores nothing about the kids. The grown-up writes names on the printouts by hand.
 - **Black and white printing:** every pack must also print well in black and white, for families who print without colour.
 - **AI models:** direct API accounts with each company, with no middleman such as OpenRouter. The app has one `Ai::Client` with a small adapter per company. Each task names its model in config as `provider:model`, so swapping to a model whose company already has an adapter means changing one setting. Start with Anthropic (text) and Google (images). Add OpenAI or FLUX adapters only if we want to compare against them.
@@ -71,7 +94,7 @@ Two more labels in the table:
 
 Not every activity is a talk prompt. Triggers, making, play and the across-the-book items sit outside CROWD.
 
-### Activities by age band
+### Activities by age range
 
 | Activity | Type | 4–5 | 6–7 | 8–10 | 11–13 |
 |---|---|:-:|:-:|:-:|:-:|
@@ -137,7 +160,7 @@ A single child gets no special rule. They just collect points.
 - **Each kid owns a cue.** Every kid gets their own cue card, and its points go into the shared pot. For 4 to 5 the cue is a picture everyone can see. For 11 to 13 it can be secret, which adds to the fun.
 - **Tiers, not pass or fail.** Bronze, silver and gold, each with a name themed on the book, as in Hanabi's named endings ("Honorable attempt" up to "Legendary"). A near miss still earns a named result ([Hanabi rules](https://officialgamerules.org/game-rules/hanabi-rules/)).
 - **The target is fixed per chapter, never compared with other groups.**
-- **Bands differ by how much it takes, not by different rules.** For 4 to 5, gold needs a smaller share of the chapter's possible points and the track has fewer, bigger cells with pictures. For 11 to 13, gold is hard and the track is finer. The exact shares are a guess until tested.
+- **Age ranges differ by how much it takes, not by different rules.** For 4 to 5, gold needs a smaller share of the chapter's possible points and the track has fewer, bigger cells with pictures. For 11 to 13, gold is hard and the track is finer. The exact shares are a guess until tested.
 - **A printed sunrise track.** A strip along the bottom of the grown-up's page with one cell per few points and the tier stars marked on it. The grown-up colours it in while reading. The end of the chapter is the finish line.
 - **Avoid:** announcing a prize for gold, a single pass or fail line, a "most valuable player" inside team mode, and banning talk to stop one kid taking over.
 
@@ -148,7 +171,7 @@ A single child gets no special rule. They just collect points.
 Terms we use when prompting agents and designing activities.
 
 - **Dialogic reading and CROWD.** The adult reads, prompts the child and builds on the answer. The five prompt types are **C**ompletion, **R**ecall, **O**pen-ended, **W**h- questions and **D**istancing (linking the story to the child's life). Every activity on our list fits one of them. Full definitions with examples are under Activity types. Activity generation should tag each prompt with its type. [Reading Rockets](https://www.readingrockets.org/topics/early-literacy-development/articles/dialogic-reading-effective-way-read-aloud-young-children)
-- **Listening level vs reading level.** Kids understand more by ear than by eye until about age 13. Age bands follow listening level. [Shanahan on Literacy](https://www.shanahanonliteracy.com/blog/does-a-listening-deficit-predict-a-reading-deficit)
+- **Listening level vs reading level.** Kids understand more by ear than by eye until about age 13. Age ranges follow listening level. [Shanahan on Literacy](https://www.shanahanonliteracy.com/blog/does-a-listening-deficit-predict-a-reading-deficit)
 - **Overjustification effect.** Rewards kids expect can lower their own interest. In the product: badges are surprises, never announced in advance (see Rewards under Activities). [Greene, Lepper and Nisbett 1973, summary](https://journals.lib.sfu.ca/index.php/sfuer/article/download/371/242/1037)
 - **Total physical response.** Answering words with body movements. Our action and sound cues. [BYU](https://methodsoflanguageteaching.byu.edu/total-physical-response)
 - **DR-TA.** Predict, read on, confirm or revise. Our "pause and predict", "guess and check" and "what happens next?". [Reading Rockets](https://www.readingrockets.org/classroom/classroom-strategies/directed-reading-thinking-activity-drta)
@@ -160,8 +183,9 @@ Terms we use when prompting agents and designing activities.
 
 ## Later
 
+- **Other languages:** books and packs in languages other than English.
 - **LoRA per character:** train a small custom model for each main character, for stronger consistency than reference images give. Only if reference images aren't good enough.
-- **Mixed-age groups:** several bands in one group, with readers side by side.
+- **Mixed-age groups:** several age ranges in one group, with readers side by side.
 - **Teachers and classrooms.**
 
 ## Image trial results (2026-12-20)
@@ -173,15 +197,15 @@ We tested whether image models keep characters recognisable. Claude Opus 5.5 rea
 - **Places and objects need reference sheets too.** The farmhouse had no sheet and changed colour between chapters.
 - **Coloring pages lose colour cues.** In line art, Toto (black fur) was drawn as a white dog twice. The name under each character keeps them identifiable. Design cards should give each character a shape cue that works without colour.
 - **Text:** names under characters rendered correctly every time. Prompts must forbid any other text, because models added sound words like "WOOF!".
-- **Age styles** were clearly distinct between the two bands.
+- **Age styles** were clearly distinct between the two age ranges.
 - The image API returns JPEG data.
 
 ### Second trial: *Peter Pan* (2026-12-20)
 
 Same setup with the new rules: place sheets, no coloring for 11 to 13, no stray text. Chapters 1 to 3, Nano Banana 2, ages 4 to 5 and 11 to 13.
 
-- **Place sheets fixed the drift.** The nursery (cuckoo clock, pink curtains, fireplace, three beds, Nana's kennel) and the street (terraced houses, red door, lamp posts) looked the same in every scene, in both bands.
-- **The image model refuses some famous character names.** Gemini blocked images whose prompt named "Peter Pan", even though the book is public domain, including scenes Peter is not in, because the book title was in every prompt. Fix, tested: when an image is refused, retry once with the title and every character name swapped for neutral labels ("character 1"), keeping the design cards and reference sheets. That unblocked Peter's sheet in both bands and the scenes around him, and his scenes then matched his sheet. Coloring pages are the exception, because the model prints the names. There the names should be added by us after drawing, not by the model.
+- **Place sheets fixed the drift.** The nursery (cuckoo clock, pink curtains, fireplace, three beds, Nana's kennel) and the street (terraced houses, red door, lamp posts) looked the same in every scene, in both age ranges.
+- **The image model refuses some famous character names.** Gemini blocked images whose prompt named "Peter Pan", even though the book is public domain, including scenes Peter is not in, because the book title was in every prompt. Fix, tested: when an image is refused, retry once with the title and every character name swapped for neutral labels ("character 1"), keeping the design cards and reference sheets. That unblocked Peter's sheet in both age ranges and the scenes around him, and his scenes then matched his sheet. Coloring pages are the exception, because the model prints the names. There the names should be added by us after drawing, not by the model.
 - **A refused sheet breaks consistency silently.** Scenes still render without the missing reference. If the nameless retry also fails for a main character, stop and report instead of drawing that character freehand.
 - **Some refusals are about the action, not the name.** "Nana springs at Peter" (a dog lunging at a child while the mother screams) stayed blocked without names. A second fallback could ask Claude to re-describe the moment more gently.
 - **Not everything is a place.** The analysis treated Peter's shadow as a place. Objects need their own category, or the analysis prompt should say what counts as a place.
