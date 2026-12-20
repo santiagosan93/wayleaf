@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Read-only: is this instance ours, healthy, and worth driving? Exit 0 means yes.
 source "$(dirname "$0")/env.sh" || exit 1
 fail=0; ok(){ echo "ok   $*"; }; bad(){ echo "FAIL $*"; fail=1; }
 

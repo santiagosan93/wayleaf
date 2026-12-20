@@ -1,7 +1,3 @@
-# Run through browse.sh, which sets the VERIFY_* variables.
-# Opens <path> in headless Chrome and saves page.png, page.txt and meta.txt to $VERIFY_EVIDENCE/<subdir>/.
-# For multi-step flows, copy the session setup below and use Capybara's
-# visit, click_on "Link text", fill_in "Label", with: "value" and assert_text.
 require "capybara"
 require "selenium-webdriver"
 require "fileutils"
@@ -15,7 +11,7 @@ FileUtils.mkdir_p(out)
 Capybara.run_server = false
 Capybara.app_host = ENV.fetch("VERIFY_URL")
 Capybara.default_max_wait_time = 10
-page = Capybara::Session.new(:selenium_chrome_headless) # selenium-manager fetches chromedriver on first use
+page = Capybara::Session.new(:selenium_chrome_headless)
 begin
   page.current_window.resize_to(1280, 900)
   page.visit(path)

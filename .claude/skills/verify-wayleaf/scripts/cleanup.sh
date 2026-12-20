@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Tear down only what launch.sh started: our server pid and our database. Evidence is kept.
 source "$(dirname "$0")/env.sh" || exit 1
 pid="$(our_pid)"
 if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
