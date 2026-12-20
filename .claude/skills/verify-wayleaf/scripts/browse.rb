@@ -1,30 +1,31 @@
-#!/usr/bin/env ruby
-# Drive the real app in headless Chrome like a user and save a screenshot + page text.
-# Usage: bundle exec ruby .claude/skills/verify-wayleaf/scripts/browse.rb <path> <evidence-subdir> [css-selector-to-wait-for]
-# e.g.   ... browse.rb / root-page body
-# Writes: $VERIFY_EVIDENCE/<subdir>/{page.png,page.txt,meta.txt}. Exit 1 on any failure.
+# Run through browse.sh, which sets the VERIFY_* variables.
+# Opens <path> in headless Chrome and saves page.png, page.txt and meta.txt to $VERIFY_EVIDENCE/<subdir>/.
+# For multi-step flows, copy the session setup below and use Capybara's
+# visit, click_on "Link text", fill_in "Label", with: "value" and assert_text.
+require "capybara"
 require "selenium-webdriver"
 require "fileutils"
 require "time"
 
-base = ENV.fetch("VERIFY_URL", "http://127.0.0.1:#{ENV.fetch('VERIFY_PORT', '3101')}")
-abort "refusing port 3000" if base.end_with?(":3000")
 path, sub, wait_for = ARGV
-abort "usage: browse.rb <path> <evidence-subdir> [selector]" unless path && sub
-out = File.join(ENV.fetch("VERIFY_EVIDENCE", File.expand_path("../../../../tmp/verify-evidence", __dir__)), sub)
+abort "usage: browse.sh <path> <evidence-subdir> [selector]" unless path && sub
+out = File.join(ENV.fetch("VERIFY_EVIDENCE"), sub)
 FileUtils.mkdir_p(out)
 
-opts = Selenium::WebDriver::Chrome::Options.new
-opts.add_argument("--headless=new")
-opts.add_argument("--window-size=1280,900")
-driver = Selenium::WebDriver.for(:chrome, options: opts) # selenium-manager fetches chromedriver on first use
+Capybara.run_server = false
+Capybara.app_host = ENV.fetch("VERIFY_URL")
+Capybara.default_max_wait_time = 10
+page = Capybara::Session.new(:selenium_chrome_headless) # selenium-manager fetches chromedriver on first use
 begin
-  driver.get(base + path)
-  Selenium::WebDriver::Wait.new(timeout: 10).until { driver.find_element(css: wait_for || "body") }
-  driver.save_screenshot(File.join(out, "page.png"))
-  File.write(File.join(out, "page.txt"), driver.find_element(css: "body").text)
-  File.write(File.join(out, "meta.txt"), "url=#{driver.current_url}\ntitle=#{driver.title}\nat=#{Time.now.utc.iso8601}\n")
-  puts "url=#{driver.current_url}\ntitle=#{driver.title}\nbody-text:\n#{driver.find_element(css: 'body').text}"
+  page.current_window.resize_to(1280, 900)
+  page.visit(path)
+  page.assert_selector(wait_for || "body")
+  page.save_screenshot(File.join(out, "page.png"))
+  text = page.text
+  meta = "url=#{page.current_url}\ntitle=#{page.title}\n"
+  File.write(File.join(out, "page.txt"), text)
+  File.write(File.join(out, "meta.txt"), "#{meta}at=#{Time.now.utc.iso8601}\n")
+  puts meta, "body-text:", text
 ensure
-  driver.quit
+  page.quit
 end
