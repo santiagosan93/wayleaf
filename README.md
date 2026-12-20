@@ -17,7 +17,7 @@ Every chapter has a pack of quick activities. None of them takes more than a few
 
 - Between 3 and 5 pictures of the chapter's places and characters, drawn as the book describes them.
 - Listen-for cues, such as "clap when the Scarecrow speaks".
-- One coloring page, with each character's name printed underneath.
+- One coloring page for ages 4 to 7, with each character's name printed underneath.
 - One "what happens next?" question for the end of the chapter.
 
 You can read the pack on screen or print it as a PDF.
