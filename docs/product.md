@@ -2,9 +2,28 @@
 
 A grown-up reads a book aloud. For each chapter, Wayleaf gives short activities and pictures matched to the listeners' age band, so the kids stay immersed in the story. Wayleaf never rewrites the book.
 
+In the field's terms, Wayleaf supports **interactive read-alouds** of real chapter books at home. The grown-up reads the unchanged text aloud. For each chapter, Wayleaf generates a printable pack matched to the group's **listening level** (what kids understand by ear, which runs ahead of what they can read alone):
+
+- **On-model** pictures of the characters and places, kept consistent by **model sheets**, location sheets and a **height lineup** used as references.
+- **Total physical response** listen-for cues: kids answer cue words with a sound or a body action, for points, as a winner or as a team.
+- A **picture walk** before reading: the grown-up shows one or two pictures from the opening of the chapter and the kids guess what is going on. Never pictures from later in the chapter.
+- One **DR-TA** pause (Directed Reading-Thinking Activity): at a marked spot the grown-up stops and asks what will happen next, the kids predict out loud, and the reading carries on so they find out whether they were right.
+- **CROWD**-style talk prompts after reading, leaning on open-ended and distancing prompts (linking the story to the kids' own lives), never quiz-style recall.
+- **Story props** to cut out, and a reading passport with badges.
+
+Rewards celebrate taking part, stay low-stakes to avoid the **overjustification effect**, and never pay for the reading itself. Nothing in a pack shows or hints at anything past the current chapter.
+
 ## Decisions
 
-- **Book sources:** Project Gutenberg import and EPUB upload. Uploaded books stay private to the account.
+- **Book sources:** Project Gutenberg import, EPUB upload and PDF upload. Uploaded books stay private to the account.
+- **Copyrighted books:** uploaded books, modern ones included, get the full illustrated pack. Every pack carries a "for family use only" notice, and packs are never shared between accounts or published. Image models refuse some famous names, so the nameless retry stays in place. Revisit this with legal advice before a public launch.
+- **Finding chapters in a PDF:** PDFs have no chapter markup, so Wayleaf tries these in order and uses the first that works:
+  1. The PDF's own bookmarks (its outline), when it has them.
+  2. The table of contents: chapter titles and page numbers, matched to the pages.
+  3. Headings in the text, such as "Chapter 1" or "CHAPTER IV".
+  4. Claude reading the text and marking where each chapter starts.
+
+  The grown-up then sees the proposed chapters (title and opening line of each) and can fix them before any images are made. Scanned PDFs with no text layer are out of scope for the first version. Not tested yet: once we have a real PDF, an arena run compares the four methods on it and we keep the order that works best.
 - **Age:** four fixed bands, one band per reading group, no mixing. Each band has its own art style and its own set of character designs.
   - **4 to 5:** pre-readers. Picture-book age, before school-age reading.
   - **6 to 7:** beginning readers. Early-reader books, first years of school.
@@ -15,18 +34,132 @@ A grown-up reads a book aloud. For each chapter, Wayleaf gives short activities 
 - **Per chapter pack** (quick, no long activities):
   - 3–5 images in total: scene visuals and character introductions. Several characters can share one image, for example the dwarves arriving together.
   - Listen-for cues, like "clap when Gandalf speaks".
-  - One coloring page, for the 4 to 5 and 6 to 7 bands only. The 8 to 10 and 11 to 13 bands get none, which also saves one image per chapter. Their replacement activity is still open.
+  - One coloring page, for the 4 to 5 and 6 to 7 bands only. The 8 to 10 and 11 to 13 bands get none, which also saves one image per chapter. Nothing replaces it one for one: each band gets its own mix from the activity list below.
   - One "what happens next?" question at the end.
 - **Character consistency:** simple faces. Kids recognise a character by signature clothing colours, a prop and a silhouette, all recorded in that character's design card. Each character gets a character sheet, which every later image uses as a reference.
 - **Place and object consistency:** places and objects that come back across chapters get a design card and a reference sheet too, the same way characters do. For example, Dorothy's farmhouse or the Yellow Brick Road. Every image that shows one uses its sheet as a reference, so it looks the same from chapter to chapter.
 - **Coloring pages:** the character's name is printed underneath each character, and nothing else.
-- **Delivery:** a web page per chapter, with a printable PDF pack.
-- **Spoilers:** content is shown only up to the chapter the group is on.
+- **Delivery:** paper first. Each chapter pack is a printable PDF that the family prints and uses at the table. The app is where the grown-up sets up reading groups, picks books and prints packs. There is no on-screen reading mode for now.
+- **Users:** the grown-up only. Kids never use the app. It is a tool for parents to organise reading sessions with their kids.
+- **Sessions:** one chapter is read in one sitting.
+- **Pricing:** a very cheap subscription. The free tier gets most activities (roughly 80%) and subscribers get all of them. The exact split is decided later.
+- **Books:** both sources stay open, Gutenberg classics and uploaded books, because we don't know yet which families will use more. Watch real usage before favouring one.
+- **Spoilers:** content is shown only up to the chapter the group is on. Every picture in a pack shows only what is in that chapter: no later events, and no costumes, looks or places the chapter doesn't have. A character whose look changes later in the book needs a separate sheet for each look.
+- **Scary scenes:** every band gets the same set of pictures. The generator flags pictures that may frighten the youngest band, and the grown-up decides whether to print them.
+- **Kids' personal data:** Wayleaf stores nothing about the kids. The grown-up writes names on the printouts by hand.
+- **Black and white printing:** every pack must also print well in black and white, for families who print without colour.
 - **AI models:** direct API accounts with each company, with no middleman such as OpenRouter. The app has one `Ai::Client` with a small adapter per company. Each task names its model in config as `provider:model`, so swapping to a model whose company already has an adapter means changing one setting. Start with Anthropic (text) and Google (images). Add OpenAI or FLUX adapters only if we want to compare against them.
+
+## Activities
+
+**Rule: playful, never homework.** Anything that feels like a quiz, a worksheet or a school exercise is out. That rules out comprehension questions, word puzzles, and fill-in or retell tasks.
+
+### Activity types
+
+Talk prompts follow **CROWD**, the five prompt types from dialogic reading research ([Whitehurst, Reading Rockets](https://www.readingrockets.org/topics/early-literacy-development/articles/dialogic-reading-effective-way-read-aloud-young-children)). In dialogic reading, the grown-up doesn't just read: they prompt the kids to join in, then build on what they say.
+
+- **C, Completion:** the grown-up leaves the end of a sentence open and the kids fill it in. "And the dog's name was…" "Nana!"
+- **R, Recall:** the kids remember what already happened. "What did Peter lose last time?"
+- **O, Open-ended:** a question with no single right answer, often about a picture. "What do you think is happening here?"
+- **W, Wh- questions:** who, what, where, when, why, usually about something concrete. "Whose umbrella is this?"
+- **D, Distancing:** linking the story to the kids' own lives. "What would you do if a boy flew in your window?"
+
+Two more labels in the table:
+
+- **TPR (total physical response):** the kids answer a cue word with a body movement or a sound, like flapping their arms at "fly".
+- **DR-TA (Directed Reading-Thinking Activity):** predict, keep reading, then find out if you were right.
+
+Not every activity is a talk prompt. Triggers, making, play and the across-the-book items sit outside CROWD.
+
+### Activities by age band
+
+| Activity | Type | 4–5 | 6–7 | 8–10 | 11–13 |
+|---|---|:-:|:-:|:-:|:-:|
+| **Before reading** | | | | | |
+| Picture walk (guess the scene from one or two opening pictures) | O | ✓ | ✓ | ✓ | |
+| Last time on… (a three-picture recap) | R | ✓ | ✓ | ✓ | ✓ |
+| Meet the new character (a character card) | W | ✓ | ✓ | ✓ | |
+| Word to listen for | vocab | | ✓ | ✓ | ✓ |
+| **During reading (scored)** | | | | | |
+| Listen-for cues | TPR | ✓ | ✓ | ✓ | ✓ |
+| Sound effects on cue words | TPR | ✓ | ✓ | ✓ | |
+| Action moves | TPR | ✓ | ✓ | | |
+| Hold up the matching scene card | R | ✓ | ✓ | | |
+| Listening bingo (pictures for 4–5) | trigger | ✓ | ✓ | ✓ | |
+| Counting a word | trigger | | ✓ | ✓ | ✓ |
+| Finish the line (kids say a repeated phrase) | C | ✓ | ✓ | | |
+| Pause and predict | O, DR-TA | ✓ | ✓ | ✓ | ✓ |
+| **After reading** | | | | | |
+| What happens next? | O, DR-TA | ✓ | ✓ | ✓ | ✓ |
+| Put the scene cards in order | R | ✓ | ✓ | | |
+| Whose is this? (props to owners) | W | ✓ | ✓ | | |
+| Who said it? | R | | | ✓ | ✓ |
+| Word of the chapter | vocab | | ✓ | ✓ | ✓ |
+| **Thinking and talking** | | | | | |
+| What would you do? | D | ✓ | ✓ | ✓ | ✓ |
+| Would you rather | D | ✓ | ✓ | ✓ | ✓ |
+| Was it fair? | O | | | ✓ | ✓ |
+| Another point of view | O | | | ✓ | ✓ |
+| Then and now | D | | | ✓ | ✓ |
+| Big questions | D | | | | ✓ |
+| Guess now, check next chapter (said out loud, never written) | O, DR-TA | | | ✓ | ✓ |
+| **Making** | | | | | |
+| Draw what happens next | making | ✓ | ✓ | ✓ | |
+| Puppet or mask cut-out | making | ✓ | ✓ | | |
+| Design your own (a map, a fairy) | making | | ✓ | ✓ | ✓ |
+| Comic strip with empty speech bubbles | making | | | ✓ | ✓ |
+| Act it out | making | ✓ | ✓ | ✓ | ✓ |
+| **Play** | | | | | |
+| Home scavenger hunt | play | ✓ | ✓ | | |
+| Charades | play | | ✓ | ✓ | ✓ |
+| **Across the book** | | | | | |
+| Character collection cards | — | ✓ | ✓ | ✓ | ✓ |
+| Story map | — | | ✓ | ✓ | ✓ |
+| Timeline | — | | | ✓ | ✓ |
+| Who's who web | — | | | ✓ | ✓ |
+| Reading passport with printable badges | — | ✓ | ✓ | ✓ | ✓ |
+
+Cut: shadow match, feelings faces, cause and effect, retell, word search, crossword, unscramble, fill in the blank, adjectives, old words glossary, maze, dot-to-dot, I spy, jigsaw, spot the difference, fact corner (fictional places can't be fact-checked), make-it crafts, true or false, rhyme time, letter to a character.
+
+**Points for triggers.** Each trigger activity is worth points, for example 5 for clapping when a character speaks and 10 for the bingo line. Wayleaf only gives the point values and the team target. The grown-up keeps score their own way while reading, and can write totals into the printable reading passport. The grown-up picks one of two modes per group:
+
+- **Everyone for themselves:** each kid scores on their own, and the top scorer wins the chapter.
+- **Team:** the kids score together towards one target, for example 50 points. The target is set per chapter from the points that chapter can give, because how often a cue word comes up depends on the chapter.
+
+A single child gets no special rule. They just collect points.
+
+**Team mode design**, based on cooperative games and cooperative-learning research:
+
+- **The whole group wins or loses together.** One shared pot, as in [Hoot Owl Hoot!](https://ultraboardgames.com/hoot-owl-hoot/game-rules.php) and the "single product" goal in [cooperative learning](https://serc.carleton.edu/introgeo/cooperative/whatis.html).
+- **Each kid still earns their own points.** "Learn together, perform alone": every point comes from one kid's own action, even though it goes into the shared pot ([SERC](https://serc.carleton.edu/introgeo/cooperative/whatis.html), [STAD](https://en.wikipedia.org/wiki/Student_teams-achievement_divisions)).
+- **Triggers are physical and happen in real time,** so one kid can't run the game for the others ("quarterbacking"). Nobody can clap for someone else ([Miller 2021](https://escholarship.org/uc/item/5vq7b72b)).
+- **No shared trigger the fastest kid can sweep.** A shared bingo card that one quick kid fills in alone turns team mode into a solo game.
+- **Each kid owns a cue.** Every kid gets their own cue card, and its points go into the shared pot. For 4 to 5 the cue is a picture everyone can see. For 11 to 13 it can be secret, which adds to the fun.
+- **Tiers, not pass or fail.** Bronze, silver and gold, each with a name themed on the book, as in Hanabi's named endings ("Honorable attempt" up to "Legendary"). A near miss still earns a named result ([Hanabi rules](https://officialgamerules.org/game-rules/hanabi-rules/)).
+- **The target is fixed per chapter, never compared with other groups.**
+- **Bands differ by how much it takes, not by different rules.** For 4 to 5, gold needs a smaller share of the chapter's possible points and the track has fewer, bigger cells with pictures. For 11 to 13, gold is hard and the track is finer. The exact shares are a guess until tested.
+- **A printed sunrise track.** A strip along the bottom of the grown-up's page with one cell per few points and the tier stars marked on it. The grown-up colours it in while reading. The end of the chapter is the finish line.
+- **Avoid:** announcing a prize for gold, a single pass or fail line, a "most valuable player" inside team mode, and banning talk to stop one kid taking over.
+
+**Rewards and the overjustification effect.** A meta-analysis ([Deci, Koestner and Ryan 1999](https://depts.washington.edu/techdocs/papers/deciExtrinsicRewardsAndIntrinsicMotivation99.pdf)) found that rewards kids expect for taking part lower their interest, more for children than for adults. Unexpected rewards had no such effect. So passport badges are never announced in advance. They are a surprise the grown-up hands out afterwards. Praise did not raise children's interest either, so don't rely on it as the reward.
+
+## Vocabulary
+
+Terms we use when prompting agents and designing activities.
+
+- **Dialogic reading and CROWD.** The adult reads, prompts the child and builds on the answer. The five prompt types are **C**ompletion, **R**ecall, **O**pen-ended, **W**h- questions and **D**istancing (linking the story to the child's life). Every activity on our list fits one of them. Full definitions with examples are under Activity types. Activity generation should tag each prompt with its type. [Reading Rockets](https://www.readingrockets.org/topics/early-literacy-development/articles/dialogic-reading-effective-way-read-aloud-young-children)
+- **Listening level vs reading level.** Kids understand more by ear than by eye until about age 13. Age bands follow listening level. [Shanahan on Literacy](https://www.shanahanonliteracy.com/blog/does-a-listening-deficit-predict-a-reading-deficit)
+- **Overjustification effect.** Rewards kids expect can lower their own interest. In the product: badges are surprises, never announced in advance (see Rewards under Activities). [Greene, Lepper and Nisbett 1973, summary](https://journals.lib.sfu.ca/index.php/sfuer/article/download/371/242/1037)
+- **Total physical response.** Answering words with body movements. Our action and sound cues. [BYU](https://methodsoflanguageteaching.byu.edu/total-physical-response)
+- **DR-TA.** Predict, read on, confirm or revise. Our "pause and predict", "guess and check" and "what happens next?". [Reading Rockets](https://www.readingrockets.org/classroom/classroom-strategies/directed-reading-thinking-activity-drta)
+- **Picture walk.** Looking at pictures before reading, to warm up. [Children's Literacy Initiative](https://cli.org/blog/warming-up-with-a-picture-walk)
+- **Model sheet and height lineup.** Animation's reference drawing that keeps a character on-model. Wayleaf also makes a lineup of the main cast to scale (Peter is exactly Wendy's height) and passes it to every image that shows two or more characters, so relative sizes stay the same. [Wikipedia](https://en.wikipedia.org/wiki/Model_sheet)
+- **Gamification.** Game design elements in a non-game setting. Team mode design under Activities follows the cooperative games and cooperative-learning research. [Deterding et al. 2011, summary](https://www.gbl.uzh.ch/quartz/references/Deterding-et-al.-(2011))
+- **Subject-driven generation.** Keeping one subject the same across generated images. Our reference images do this. The LoRA idea under Later is the fine-tuning version. [DreamBooth](https://arxiv.org/abs/2208.12242)
+- **Story Sacks.** Our closest neighbour: a picture book in a bag with props and activities for parents. [Tes](https://www.tes.com/news/sacks-fun-offera-novel-approach-stories)
 
 ## Later
 
-- **PDF upload:** extract the text first, then map the chapters on that text.
 - **LoRA per character:** train a small custom model for each main character, for stronger consistency than reference images give. Only if reference images aren't good enough.
 - **Mixed-age groups:** several bands in one group, with readers side by side.
 - **Teachers and classrooms.**
