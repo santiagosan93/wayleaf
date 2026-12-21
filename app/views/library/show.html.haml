@@ -1,0 +1,11 @@
+- content_for :title, "Your library · Wayleaf"
+
+.mb-8.flex.items-end.justify-between
+  %div
+    %h1.font-heading.text-3xl.font-semibold.tracking-tight Your library
+    %p.mt-1.text-muted Pick a book to see its reading groups.
+  %button.cursor-not-allowed.rounded-panel.bg-accent.px-4.py-2.text-sm.font-medium.text-accent-ink.opacity-50{type: "button", disabled: true} + Add a book
+
+%section.rounded-panel.border.border-dashed.border-line.bg-surface.px-8.py-16.text-center
+  %h2.font-heading.text-lg.font-semibold Your library is empty
+  %p.mt-1.text-muted Adding your first book comes next.
