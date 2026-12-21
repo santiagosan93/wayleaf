@@ -64,4 +64,8 @@ group :test do
   gem "selenium-webdriver"
 end
 
-gem "dotenv", "~> 3.2", :groups => [:development, :test]
+gem "dotenv", "~> 3.2", groups: [ :development, :test ]
+
+gem "omniauth", "~> 2.4"
+gem "omniauth-google-oauth2", "~> 1.2"
+gem "omniauth-rails_csrf_protection", "~> 2.0"
