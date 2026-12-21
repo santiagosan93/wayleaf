@@ -21,7 +21,7 @@ class Book < ApplicationRecord
   end
 
   def self.classics
-    approved.catalog.where(gutenberg_id: CLASSIC_GUTENBERG_IDS).sort_by { |book| CLASSIC_GUTENBERG_IDS.index(book.gutenberg_id) }
+    approved.catalog.where(gutenberg_id: CLASSIC_GUTENBERG_IDS).with_attached_cover.sort_by { |book| CLASSIC_GUTENBERG_IDS.index(book.gutenberg_id) }
   end
 
   def in_catalog?
