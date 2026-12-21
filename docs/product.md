@@ -15,7 +15,7 @@ Rewards celebrate taking part, stay low-stakes to avoid the **overjustification 
 
 ## Decisions
 
-- **Book sources:** Project Gutenberg import, EPUB upload and PDF upload. Uploaded books stay private to the account.
+- **Book sources:** Project Gutenberg import, EPUB upload and PDF upload. Uploaded books stay private to the account. Uploads must be DRM-free. EPUBs bought from Kindle, Apple Books or Kobo are usually locked with DRM, which Wayleaf can't read, so a locked file is refused with a clear message saying why and where DRM-free books can be found, such as Standard Ebooks and Project Gutenberg.
 - **Copyrighted books:** uploaded books, modern ones included, get the full illustrated pack. Every pack carries a "for family use only" notice, and packs are never shared between accounts or published. Image models refuse some famous names, so the nameless retry stays in place. Revisit this with legal advice before a public launch.
 - **Finding chapters in a PDF:** PDFs have no chapter markup, so Wayleaf tries these in order and uses the first that works:
   1. The PDF's own bookmarks (its outline), when it has them.
