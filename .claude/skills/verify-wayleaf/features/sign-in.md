@@ -10,7 +10,7 @@
 
 ## How to get to it (user POV)
 
-- Launch with `WAYLEAF_FAKE_GOOGLE=1` exported. Only development honours it, and it makes Google sign in as "Alex Rivera" (`grown-up@example.com`) without leaving the app.
+- Launch with `WAYLEAF_FAKE_GOOGLE=true` exported. Only development honours it, and it makes Google sign in as "Alex Rivera" (`grown-up@example.com`) without leaving the app.
 - Open `/`, click "Sign in with Google", land on the library.
 
 ## Driving it
@@ -20,5 +20,5 @@
 
 ## Gotchas
 
-- Without `WAYLEAF_FAKE_GOOGLE=1`, the button goes to real Google and needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`.
+- Without `WAYLEAF_FAKE_GOOGLE=true`, the button goes to real Google and needs `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`.
 - The server reads the variable at boot, so export it before `launch.sh`.
