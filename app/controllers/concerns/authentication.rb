@@ -14,6 +14,7 @@ module Authentication
   end
 
   private
+
     def set_current_grown_up
       Current.grown_up = GrownUp.find_by(id: session[:grown_up_id])
     end
