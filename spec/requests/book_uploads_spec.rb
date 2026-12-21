@@ -75,4 +75,38 @@ RSpec.describe "Uploading hostile EPUBs" do
     expect(response).to redirect_to(new_book_path)
     expect(flash[:alert]).to eq("This EPUB is too large to read.")
   end
+
+  describe "hostile chapter markup" do
+    before { sign_in_as("Alex Rivera", "alex@example.com") }
+
+    it "refuses a chapter nested thousands of levels deep without a server error" do
+      deep = [ { title: "Deep", body: "<div>" * 5_000 + "deep" + "</div>" * 5_000 } ]
+
+      expect { upload build_epub(chapters: deep) }.not_to change(Book, :count)
+
+      expect(response).to redirect_to(new_book_path)
+      expect(flash[:alert]).to eq("Wayleaf couldn't read this EPUB.")
+    end
+
+    it "refuses an element with a thousand attributes without a server error" do
+      attributes = Array.new(1_000) { |index| %(a#{index}="1") }.join(" ")
+
+      expect { upload build_epub(chapters: [ { title: "Attrs", body: "</p><p #{attributes}>attrs" } ]) }.not_to change(Book, :count)
+
+      expect(response).to redirect_to(new_book_path)
+      expect(flash[:alert]).to eq("Wayleaf couldn't read this EPUB.")
+    end
+
+    it "refuses a markup bomb quickly, before parsing it" do
+      chapters = Array.new(3) { |index| { title: "Empty #{index}", body: "<i></i>" * 430_000 } }
+      path = build_epub(chapters: chapters)
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+
+      expect { upload path }.not_to change(Book, :count)
+
+      expect(Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).to be < 1
+      expect(response).to redirect_to(new_book_path)
+      expect(flash[:alert]).to eq("This EPUB is too large to read.")
+    end
+  end
 end

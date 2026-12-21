@@ -3,8 +3,9 @@ require "zip"
 module Epub
   class Archive
     MAX_ENTRIES = 5_000
-    MAX_TOTAL_BYTES = 200.megabytes
-    MAX_ENTRY_BYTES = 50.megabytes
+    MAX_TOTAL_BYTES = 40.megabytes
+    MAX_MARKUP_BYTES = 6.megabytes
+    MAX_ENTRY_BYTES = 10.megabytes
     XML_OPTIONS = Nokogiri::XML::ParseOptions::RECOVER | Nokogiri::XML::ParseOptions::NONET
 
     def self.open(path)
@@ -26,6 +27,7 @@ module Epub
     def initialize(zip)
       @entries = zip.entries.reject(&:directory?).index_by(&:name)
       @read_bytes = 0
+      @markup_bytes = 0
       check_limits(zip)
     end
 
@@ -33,14 +35,15 @@ module Epub
       @entries.key?(name)
     end
 
-    def read(name, max_bytes: MAX_ENTRY_BYTES)
+    def read(name, max_bytes: MAX_ENTRY_BYTES, markup: true)
       entry = @entries[name]
       return nil unless entry
 
       limit = [ max_bytes, MAX_ENTRY_BYTES ].min
       data = entry.get_input_stream { |stream| stream.read(limit + 1) }.to_s
       @read_bytes += data.bytesize
-      raise Unreadable, "This EPUB is too large to read." if data.bytesize > limit || @read_bytes > MAX_TOTAL_BYTES
+      @markup_bytes += data.bytesize if markup
+      raise Unreadable, "This EPUB is too large to read." if data.bytesize > limit || @read_bytes > MAX_TOTAL_BYTES || @markup_bytes > MAX_MARKUP_BYTES
 
       data
     end

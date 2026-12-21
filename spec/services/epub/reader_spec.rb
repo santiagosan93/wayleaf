@@ -52,6 +52,34 @@ RSpec.describe Epub::Reader do
     end
   end
 
+  describe "the Project Gutenberg end marker" do
+    def last_chapter_text(identifier:, marker:)
+      chapters = [
+        { title: "One", body: "Opening words." },
+        { title: "Two", body: "The real last words.\n\n#{marker}\n\nLicence text that should not be kept." }
+      ]
+      read(build_epub(identifier: identifier, chapters: chapters)).entries.last.text
+    end
+
+    it "cuts a Gutenberg book at a mixed-case marker" do
+      text = last_chapter_text(identifier: "http://www.gutenberg.org/203", marker: "*** END OF THE PROJECT GUTENBERG eBook MARKER ***")
+
+      expect(text).to end_with("The real last words.")
+    end
+
+    it "cuts a Gutenberg book at the older wording" do
+      text = last_chapter_text(identifier: "http://www.gutenberg.org/204", marker: "End of the Project Gutenberg EBook of Marker, by Someone")
+
+      expect(text).to end_with("The real last words.")
+    end
+
+    it "keeps the text of a book that is not from Gutenberg and quotes the marker" do
+      text = last_chapter_text(identifier: "urn:uuid:0000", marker: "*** END OF THE PROJECT GUTENBERG EBOOK ***")
+
+      expect(text).to include("Licence text that should not be kept.")
+    end
+  end
+
   describe "chapter lists" do
     it "reads an EPUB3 navigation document" do
       book = read(build_epub(toc: :nav))
@@ -265,6 +293,52 @@ RSpec.describe Epub::Reader do
       stub_const("Epub::Reader::MAX_TEXT_CHARS", 30)
 
       expect { read(build_epub) }.to raise_error(Epub::Unreadable, /too much text/)
+    end
+
+    it "refuses a book whose markup is large even when it holds almost no text" do
+      stub_const("Epub::Archive::MAX_MARKUP_BYTES", 5_000)
+      chapters = Array.new(3) { |index| { title: "Empty #{index}", body: "<i></i>" * 400 } }
+
+      expect { read(build_epub(chapters: chapters)) }.to raise_error(Epub::Unreadable, /too large/)
+    end
+
+    it "does not count a cover image toward the markup limit" do
+      stub_const("Epub::Archive::MAX_MARKUP_BYTES", 5_000)
+
+      expect(read(build_epub(cover: true)).cover).to be_present
+    end
+
+    describe "an unexpected failure while reading" do
+      before { allow(Rails.logger).to receive(:error) }
+
+      it "refuses with the generic message and logs the failure when the HTML parser raises" do
+        allow(Nokogiri).to receive(:HTML5).and_raise(ArgumentError, "Document tree depth limit exceeded")
+
+        expect { read(build_epub) }.to raise_error(Epub::Unreadable, "Wayleaf couldn't read this EPUB.")
+        expect(Rails.logger).to have_received(:error).with(/ArgumentError: Document tree depth limit exceeded/)
+      end
+
+      it "refuses with the generic message when the stack overflows" do
+        allow(Nokogiri).to receive(:HTML5).and_raise(SystemStackError)
+
+        expect { read(build_epub) }.to raise_error(Epub::Unreadable, "Wayleaf couldn't read this EPUB.")
+      end
+
+      it "keeps the specific message of a refusal the reader raised itself" do
+        expect { read(build_epub(encryption: "\x00\x01 not xml at all <<<")) }.to raise_error(Epub::DrmLocked)
+      end
+
+      it "refuses a chapter nested thousands of levels deep" do
+        deep = [ { title: "Deep", body: "<div>" * 5_000 + "deep" + "</div>" * 5_000 } ]
+
+        expect { read(build_epub(chapters: deep)) }.to raise_error(Epub::Unreadable, "Wayleaf couldn't read this EPUB.")
+      end
+
+      it "refuses an element with a thousand attributes" do
+        attributes = Array.new(1_000) { |index| %(a#{index}="1") }.join(" ")
+
+        expect { read(build_epub(chapters: [ { title: "Attrs", body: "</p><p #{attributes}>attrs" } ])) }.to raise_error(Epub::Unreadable, "Wayleaf couldn't read this EPUB.")
+      end
     end
 
     it "stores chapter text as plain text, never markup" do

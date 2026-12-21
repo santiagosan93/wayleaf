@@ -6,13 +6,21 @@ module Epub
     ].freeze
 
     MAX_ENTRIES = 500
-    MAX_SPINE_FILE_BYTES = 10.megabytes
+    MAX_SPINE_FILE_BYTES = 5.megabytes
     MAX_TEXT_CHARS = 5_000_000
-    END_MARKER = /\*\*\* ?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK/
+    END_MARKER = /(?:\*\*\* ?)?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK/i
+    REFUSAL = "Wayleaf couldn't read this EPUB."
 
     def self.read(path)
       new(path).read
+    rescue Error
+      raise
+    rescue StandardError, SystemStackError => error
+      Rails.logger.error("[Epub::Reader] #{error.class}: #{error.message}")
+      raise Unreadable, REFUSAL
     end
+
+    private_class_method :new
 
     def initialize(path)
       @path = path
@@ -52,9 +60,12 @@ module Epub
 
       def entries_for(archive, package, targets)
         extractor = TextExtractor.new
-        offsets = package.spine_paths.each_with_object({}) do |path, found|
+        documents = package.spine_paths.filter_map do |path|
           html = archive.read(path, max_bytes: MAX_SPINE_FILE_BYTES)
-          found[path] = extractor.add(html) if html
+          [ path, html ] if html
+        end
+        offsets = documents.each_with_object({}) do |(path, html), found|
+          found[path] = extractor.add(html)
           raise Unreadable, "This book has too much text for Wayleaf to read." if extractor.text.length > MAX_TEXT_CHARS
         end
 
@@ -64,11 +75,11 @@ module Epub
           [ target, start ] if start
         end
 
-        slice_text(extractor.text, located)
+        slice_text(extractor.text, located, trim_licence: package.gutenberg_id.present?)
       end
 
-      def slice_text(text, located)
-        story_end = text.index(END_MARKER) || text.length
+      def slice_text(text, located, trim_licence:)
+        story_end = (trim_licence && text.index(END_MARKER)) || text.length
         boundaries = located.map(&:last).uniq.sort + [ text.length ]
         claimed = Set.new
 

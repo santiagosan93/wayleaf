@@ -50,7 +50,7 @@ module Epub
       item = cover_item
       return nil unless item && COVER_TYPES.include?(item.media_type)
 
-      bytes = @archive.read(item.path)
+      bytes = @archive.read(item.path, markup: false)
       return nil if bytes.nil? || bytes.bytesize > MAX_COVER_BYTES
 
       content_type = Marcel::MimeType.for(StringIO.new(bytes))
