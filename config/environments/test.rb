@@ -1,7 +1,7 @@
 Rails.application.configure do
   config.enable_reloading = false
 
-  config.eager_load = ENV["CI"].present?
+  config.eager_load = ENV.fetch("CI", "false") == "true"
 
   config.public_file_server.headers = { "cache-control" => "public, max-age=3600" }
 

@@ -5,6 +5,6 @@ port ENV.fetch("PORT", 3000)
 
 plugin :tmp_restart
 
-plugin :solid_queue if ENV["SOLID_QUEUE_IN_PUMA"]
+plugin :solid_queue if ENV.fetch("SOLID_QUEUE_IN_PUMA", "false") == "true"
 
-pidfile ENV["PIDFILE"] if ENV["PIDFILE"]
+pidfile ENV.fetch("PIDFILE") if ENV.key?("PIDFILE")
