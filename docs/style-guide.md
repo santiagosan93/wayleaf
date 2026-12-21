@@ -39,7 +39,13 @@ Enforced by `Wayleaf/AvoidTap`.
 ENV.fetch("WAYLEAF_FAKE_GOOGLE", "false") == "true"
 ```
 
-Enforced by `Wayleaf/EnvBoolean`, which flags `"1"` or `"0"` as a default or in a comparison with an environment variable.
+A block default (`ENV.fetch("NAME") { "1" }`) or an `||` fallback (`ENV["NAME"] || "1"`) counts as a default too. Numeric defaults are written as numbers, for example `ENV.fetch("WEB_CONCURRENCY", 1)`, not `"1"`.
+
+Enforced by `Wayleaf/EnvBoolean`, which flags `"1"` or `"0"` as a default, a fallback or in a comparison with an environment variable.
+
+## Views
+
+Views are written in HAML, and generators produce HAML through `haml-rails`. Plain-text and JSON templates, such as the text mailer layout and the PWA manifest, stay ERB.
 
 ## Tests
 
