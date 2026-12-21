@@ -109,4 +109,26 @@ RSpec.describe "Uploading hostile EPUBs" do
       expect(flash[:alert]).to eq("This EPUB is too large to read.")
     end
   end
+
+  it "keeps a huge truncated GIF cover and a very long title from causing a 500 through approval, a second add, and a re-upload" do
+    gif = "GIF89a".b + [ 30_000, 30_000, 0xF0, 0, 0 ].pack("vvCCC") + "\x00\x00\x00\xFF\xFF\xFF".b + ",".b + [ 0, 0, 30_000, 30_000, 0 ].pack("vvvvC")
+    sign_in_as("Alex Rivera", "alex@example.com")
+    upload build_epub(identifier: "http://www.gutenberg.org/11", title: "Long " * 1_000, cover: true, extra_files: { "OEBPS/cover.png" => gif })
+    book = Book.find_by!(gutenberg_id: 11)
+    expect(book.cover).not_to be_attached
+    expect(book.title.length).to be <= 200
+
+    post book_chapter_approval_path(book)
+    expect(response).to have_http_status(:found)
+    get root_path
+    expect(response).to have_http_status(:ok)
+
+    sign_in_as("Sam Lee", "sam@example.com")
+    post grown_up_books_path, params: { book_id: book.id }
+    expect(response).to have_http_status(:found)
+    upload build_epub(identifier: "http://www.gutenberg.org/11", title: "Long " * 1_000)
+    expect(response).to have_http_status(:found)
+    get root_path
+    expect(response).to have_http_status(:ok)
+  end
 end

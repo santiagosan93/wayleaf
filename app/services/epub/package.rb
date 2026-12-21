@@ -3,6 +3,8 @@ module Epub
     COVER_TYPES = %w[ image/jpeg image/png image/gif image/webp ].freeze
     HTML_TYPES = %w[ application/xhtml+xml text/html ].freeze
     MAX_COVER_BYTES = 10.megabytes
+    MAX_COVER_PIXELS = 25_000_000
+    COVER_PREVIEW = [ 400, 600 ].freeze
     GUTENBERG_IDENTIFIER = %r{\Ahttps?://(?:www\.)?gutenberg\.org/(\d{1,9})/?\z}
 
     Item = Data.define(:id, :path, :media_type, :properties)
@@ -62,7 +64,11 @@ module Epub
     private
 
       def decodable?(bytes)
-        Vips::Image.new_from_buffer(bytes, "").width.positive?
+        header = Vips::Image.new_from_buffer(bytes, "")
+        return false unless header.width.positive? && header.height.positive? && header.width * header.height <= MAX_COVER_PIXELS
+
+        Vips::Image.thumbnail_buffer(bytes, COVER_PREVIEW.first, height: COVER_PREVIEW.last, size: :down).write_to_memory
+        true
       rescue Vips::Error
         false
       end

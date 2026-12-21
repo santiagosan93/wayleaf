@@ -8,7 +8,8 @@ class Book < ApplicationRecord
   has_one_attached :cover
   has_one_attached :source_file
 
-  validates :title, presence: true
+  validates :title, presence: true, length: { maximum: 200 }
+  validates :author, length: { maximum: 200 }
   validates :gutenberg_id, uniqueness: true, allow_nil: true
 
   scope :catalog, -> { where.not(gutenberg_id: nil) }

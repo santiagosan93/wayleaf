@@ -3,7 +3,7 @@ class Chapter < ApplicationRecord
 
   belongs_to :book, inverse_of: :chapters
 
-  validates :title, presence: true
+  validates :title, presence: true, length: { maximum: 200 }
   validates :position, presence: true, uniqueness: { scope: :book_id }
 
   def first_line

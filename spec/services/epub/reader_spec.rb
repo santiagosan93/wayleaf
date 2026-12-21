@@ -160,8 +160,44 @@ RSpec.describe Epub::Reader do
       expect(cover.bytes).to eq(EpubBuilder::TINY_PNG)
     end
 
+    it "returns no cover for a truncated GIF that claims huge dimensions" do
+      gif = "GIF89a".b + [ 30_000, 30_000, 0xF0, 0, 0 ].pack("vvCCC") + "\x00\x00\x00\xFF\xFF\xFF".b + ",".b + [ 0, 0, 30_000, 30_000, 0 ].pack("vvvvC")
+
+      expect(read(build_epub(cover: true, extra_files: { "OEBPS/cover.png" => gif })).cover).to be_nil
+    end
+
+    it "returns no cover when its pixel count is over the cap" do
+      stub_const("Epub::Package::MAX_COVER_PIXELS", 0)
+
+      expect(read(build_epub(cover: true)).cover).to be_nil
+    end
+
+    it "returns no cover when a thumbnail cannot be decoded" do
+      allow(Vips::Image).to receive(:thumbnail_buffer).and_raise(Vips::Error, "bad image")
+
+      expect(read(build_epub(cover: true)).cover).to be_nil
+    end
+
     it "returns no cover when the file has none" do
       expect(read(build_epub).cover).to be_nil
+    end
+  end
+
+  describe "metadata length" do
+    let(:long) { "word " * 400 }
+    let(:book) do
+      read(build_epub(title: long, author: long, chapters: [ { title: long, body: "Text." } ]))
+    end
+
+    it "squishes and caps the title, author, and chapter titles" do
+      expect(book.title.length).to be <= 200
+      expect(book.author.length).to be <= 200
+      expect(book.entries.first.title.length).to be <= 200
+      expect(book.title).to start_with("word word")
+    end
+
+    it "squishes whitespace in a short title" do
+      expect(read(build_epub(title: "  Tiny \n  Tale ")).title).to eq("Tiny Tale")
     end
   end
 

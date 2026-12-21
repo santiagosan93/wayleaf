@@ -8,6 +8,7 @@ module Epub
     MAX_ENTRIES = 500
     MAX_SPINE_FILE_BYTES = 5.megabytes
     MAX_TEXT_CHARS = 5_000_000
+    MAX_TITLE_LENGTH = 200
     END_MARKER = /(?:\*\*\* ?)?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK/i
     REFUSAL = "Wayleaf couldn't read this EPUB."
 
@@ -35,8 +36,8 @@ module Epub
         raise Unreadable, "This EPUB's chapter list is too long to check." if targets.size > MAX_ENTRIES
 
         Book.new(
-          title: package.title,
-          author: package.author,
+          title: clip(package.title),
+          author: clip(package.author),
           gutenberg_id: package.gutenberg_id,
           cover: package.cover,
           entries: entries_for(archive, package, targets)
@@ -45,6 +46,10 @@ module Epub
     end
 
     private
+
+      def clip(text)
+        text&.squish&.truncate(MAX_TITLE_LENGTH, separator: " ")
+      end
 
       def reject_drm(archive)
         return unless archive.exist?("META-INF/encryption.xml")
@@ -87,7 +92,7 @@ module Epub
           finish = boundaries.find { |boundary| boundary > start }
           finish = [ finish, story_end ].min if start < story_end
           body = claimed.add?(start) ? TextExtractor.clean(text[start...finish]) : ""
-          Entry.new(title: target.title, text: body)
+          Entry.new(title: clip(target.title), text: body)
         end
       end
   end
