@@ -4,9 +4,9 @@ class GrownUp < ApplicationRecord
   validates :google_uid, :email, presence: true
 
   def self.from_omniauth(auth)
-    find_or_initialize_by(google_uid: auth.uid).tap do |grown_up|
-      grown_up.update!(email: auth.info.email, name: auth.info.name)
-    end
+    grown_up = find_or_initialize_by(google_uid: auth.uid)
+    grown_up.update!(email: auth.info.email, name: auth.info.name)
+    grown_up
   end
 
   def initials
