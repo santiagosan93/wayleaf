@@ -41,6 +41,10 @@ ENV.fetch("WAYLEAF_FAKE_GOOGLE", "false") == "true"
 
 Enforced by `Wayleaf/EnvBoolean`, which flags `"1"` or `"0"` as a default or in a comparison with an environment variable.
 
+## Views
+
+Views are written in HAML, and generators produce HAML through `haml-rails`. Plain-text and JSON templates, such as the text mailer layout and the PWA manifest, stay ERB.
+
 ## Tests
 
 Tests are RSpec specs in `spec/`: model specs, request specs and system specs. A spec checks what a user or caller can observe, not how the code does it.
