@@ -33,7 +33,9 @@ class Book < ApplicationRecord
   end
 
   def approve_chapters!(removing: [])
-    transaction do
+    with_lock do
+      next true if chapters_approved?
+
       kept = chapters.where.not(id: removing).to_a
       next false if kept.empty?
 

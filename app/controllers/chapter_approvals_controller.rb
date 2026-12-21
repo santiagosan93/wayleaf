@@ -1,10 +1,13 @@
 class ChapterApprovalsController < ApplicationController
   def create
-    book = Current.grown_up.books.find(params[:book_id])
-    if book.chapters_approved? || book.approve_chapters!(removing: removed_chapter_ids)
-      redirect_to root_path, notice: "#{book.title} is in your library."
+    @book = Current.grown_up.books.find(params[:book_id])
+    if @book.approve_chapters!(removing: removed_chapter_ids)
+      redirect_to root_path, notice: "#{@book.title} is in your library."
     else
-      redirect_to book_chapters_path(book), alert: "Keep at least one chapter before approving."
+      @chapters = @book.chapters
+      @removing = removed_chapter_ids.map(&:to_s)
+      flash.now[:alert] = "Keep at least one chapter before approving."
+      render "chapters/index", status: :unprocessable_entity
     end
   end
 

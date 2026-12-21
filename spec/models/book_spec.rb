@@ -91,6 +91,17 @@ RSpec.describe Book do
       expect(book.chapters.reload.map(&:title)).to eq([ "One", "Three", "Four" ])
     end
 
+    it "deletes nothing when a stale copy approves a book another copy already approved" do
+      stale = Book.find(book.id)
+      first = ids_of("One", "Two")
+      second = ids_of("Three")
+
+      expect(book.approve_chapters!(removing: first)).to be(true)
+      expect(stale.approve_chapters!(removing: second)).to be(true)
+
+      expect(book.chapters.reload.map { |chapter| [ chapter.position, chapter.title ] }).to eq([ [ 1, "Three" ], [ 2, "Four" ] ])
+    end
+
     it "rolls back the removals when approving fails" do
       allow(book).to receive(:update!).and_raise(ActiveRecord::RecordInvalid)
 

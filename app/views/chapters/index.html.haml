@@ -17,7 +17,7 @@
             %p.font-medium= chapter.title
             %p.truncate.text-sm.text-muted= chapter.first_line
           %label.flex.shrink-0.cursor-pointer.items-center.gap-2.text-sm.text-muted.hover:text-ink
-            = check_box_tag "remove_chapter_ids[]", chapter.id, false, id: "remove_#{dom_id(chapter)}", class: "cursor-pointer"
+            = check_box_tag "remove_chapter_ids[]", chapter.id, @removing&.include?(chapter.id.to_s), id: "remove_#{dom_id(chapter)}", class: "cursor-pointer"
             Remove
             %span.sr-only= chapter.title
 

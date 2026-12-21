@@ -31,10 +31,18 @@ RSpec.describe "Approving a chapter list" do
   it "refuses when every chapter is ticked, deleting and approving nothing" do
     post book_chapter_approval_path(book), params: { remove_chapter_ids: book.chapters.pluck(:id) }
 
-    expect(response).to redirect_to(book_chapters_path(book))
+    expect(response).to have_http_status(:unprocessable_entity)
     expect(flash[:alert]).to eq("Keep at least one chapter before approving.")
     expect(book.chapters.reload.count).to eq(4)
     expect(book.reload).not_to be_chapters_approved
+  end
+
+  it "shows the refused list again with the submitted chapters still ticked" do
+    ids = book.chapters.pluck(:id)
+
+    post book_chapter_approval_path(book), params: { remove_chapter_ids: ids }
+
+    ids.each { |id| expect(response.body).to match(/<input[^>]*value="#{id}"[^>]*checked/) }
   end
 
   it "ignores chapter ids from another book" do
