@@ -62,12 +62,40 @@ RSpec.describe "Approving a chapter list" do
     expect(book.chapters.reload.count).to eq(4)
   end
 
-  it "deletes nothing when the book was already approved" do
+  def shown_ids
+    book.chapters.pluck(:id)
+  end
+
+  it "says so and deletes nothing when another holder approved different ticks first" do
+    book.approve_chapters!(removing: [ chapter_id("Contents") ])
+
+    post book_chapter_approval_path(book), params: { shown_chapter_ids: shown_ids, remove_chapter_ids: [ chapter_id("Licence") ] }
+
+    expect(response).to redirect_to(root_path)
+    expect(flash[:notice]).to be_nil
+    expect(flash[:alert]).to eq("Another grown-up with this book approved its chapter list first, so your changes weren't applied. #{book.title} is in your library with the chapter list they approved.")
+    expect(book.chapters.reload.map(&:title)).to eq([ "One", "Two", "Licence" ])
+  end
+
+  it "shows the normal notice when the same ticks are submitted twice" do
+    params = { shown_chapter_ids: shown_ids, remove_chapter_ids: [ chapter_id("Contents"), chapter_id("Licence") ] }
+
+    post book_chapter_approval_path(book), params: params
+    post book_chapter_approval_path(book), params: params
+
+    expect(response).to redirect_to(root_path)
+    expect(flash[:alert]).to be_nil
+    expect(flash[:notice]).to eq("#{book.title} is in your library.")
+    expect(book.chapters.reload.map(&:title)).to eq([ "One", "Two" ])
+  end
+
+  it "says so when the shown chapter ids are missing on an already approved book" do
     book.approve_chapters!
 
     post book_chapter_approval_path(book), params: { remove_chapter_ids: [ chapter_id("One") ] }
 
     expect(response).to redirect_to(root_path)
+    expect(flash[:alert]).to include("approved its chapter list first")
     expect(book.chapters.reload.count).to eq(4)
   end
 

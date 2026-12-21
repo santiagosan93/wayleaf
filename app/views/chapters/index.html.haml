@@ -8,6 +8,8 @@
     so you can untick a row if you change your mind.
 
 = form_with url: book_chapter_approval_path(@book), data: {turbo: false} do |form|
+  - @chapters.each do |chapter|
+    = hidden_field_tag "shown_chapter_ids[]", chapter.id, id: nil
   %section.mb-8.overflow-hidden.rounded-panel.border.border-line.bg-surface
     %ol
       - @chapters.each do |chapter|

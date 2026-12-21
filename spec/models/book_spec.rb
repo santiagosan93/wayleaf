@@ -62,7 +62,7 @@ RSpec.describe Book do
     end
 
     it "removes the named chapters, renumbers the rest from 1 in order and approves the book" do
-      book.approve_chapters!(removing: ids_of("One", "Three"))
+      expect(book.approve_chapters!(removing: ids_of("One", "Three"))).to eq(:approved)
 
       expect(book.chapters.reload.map { |chapter| [ chapter.position, chapter.title ] }).to eq([ [ 1, "Two" ], [ 2, "Four" ] ])
       expect(book).to be_chapters_approved
@@ -76,7 +76,7 @@ RSpec.describe Book do
     end
 
     it "refuses when every chapter is named, changing nothing" do
-      expect(book.approve_chapters!(removing: book.chapters.pluck(:id))).to be(false)
+      expect(book.approve_chapters!(removing: book.chapters.pluck(:id))).to eq(:nothing_left)
 
       expect(book.chapters.reload.map(&:position)).to eq([ 1, 2, 3, 4 ])
       expect(book.reload).not_to be_chapters_approved
@@ -96,8 +96,8 @@ RSpec.describe Book do
       first = ids_of("One", "Two")
       second = ids_of("Three")
 
-      expect(book.approve_chapters!(removing: first)).to be(true)
-      expect(stale.approve_chapters!(removing: second)).to be(true)
+      expect(book.approve_chapters!(removing: first)).to eq(:approved)
+      expect(stale.approve_chapters!(removing: second)).to eq(:already_approved)
 
       expect(book.chapters.reload.map { |chapter| [ chapter.position, chapter.title ] }).to eq([ [ 1, "Three" ], [ 2, "Four" ] ])
     end
