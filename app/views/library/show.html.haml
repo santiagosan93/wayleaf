@@ -9,10 +9,7 @@
 - if @books.empty?
   %section.rounded-panel.border.border-dashed.border-line.bg-surface.px-8.py-16.text-center
     %h2.font-heading.text-lg.font-semibold Your library is empty
-    %p.mt-1.text-muted
-      Start with
-      = link_to "+ Add a book", new_book_path, class: "font-medium text-accent underline"
-      to search the books other grown-ups have added, or to upload an EPUB.
+    %p.mt-1.text-muted Use "+ Add a book" above to search the books other grown-ups have added, or to upload an EPUB.
 - else
   %ul.grid.grid-cols-2.gap-8.sm:grid-cols-3.lg:grid-cols-5
     - @books.each do |book|

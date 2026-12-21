@@ -8,6 +8,7 @@ Paths below are relative to `.claude/skills/verify-wayleaf/`. If a path can't be
 
 - [Health check](./health-check.md): `GET /up`.
 - [Sign in and the library](./sign-in.md): `GET /` redirects to `/sign_in`, then the fake Google sign-in lands on the empty library.
+- [Adding a book from an EPUB](./adding-a-book.md): `GET /books/new`, `POST /books`, `GET /books/:id/chapters`, `POST /books/:id/chapter_approval`, `POST /grown_up_books`, and the library cover grid.
 
 ## Not built yet
 
