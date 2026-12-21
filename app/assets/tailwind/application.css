@@ -1,1 +1,22 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-heading: "Literata", Georgia, serif;
+
+  --color-canvas: #F3F5F1;
+  --color-surface: #FFFFFF;
+  --color-ink: #1F2A24;
+  --color-muted: #5F6B63;
+  --color-line: #DDE4DC;
+  --color-accent: #2F6B4F;
+  --color-accent-ink: #FFFFFF;
+  --color-soft: #E4EFE7;
+
+  --radius-panel: 14px;
+  --radius-cover: 8px;
+
+  --shadow-cover: 0 1px 2px rgba(31,42,36,.10), 0 4px 8px -2px rgba(31,42,36,.12), 0 14px 28px -10px rgba(31,42,36,.38);
+
+  --container-page: 1080px;
+}

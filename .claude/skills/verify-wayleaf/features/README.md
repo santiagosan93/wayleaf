@@ -7,7 +7,7 @@ Paths below are relative to `.claude/skills/verify-wayleaf/`. If a path can't be
 ## Features
 
 - [Health check](./health-check.md): `GET /up`.
-- [Root page](./root-page.md): `GET /`, the Rails welcome page until the app defines `root`.
+- [Sign in and the library](./sign-in.md): `GET /` redirects to `/sign_in`, then the fake Google sign-in lands on the empty library.
 
 ## Not built yet
 

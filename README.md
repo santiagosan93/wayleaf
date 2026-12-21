@@ -37,3 +37,21 @@ Wayleaf starts with parents who read to their kids at home. Classrooms and teach
 - Upload a PDF book.
 - Put kids of different ages in one reading group.
 - Add tools for teachers and classrooms.
+
+## Run it locally
+
+You need the Ruby version in `.ruby-version` and a running PostgreSQL.
+
+```sh
+bundle install
+bin/rails db:prepare
+WAYLEAF_FAKE_GOOGLE=true bin/dev
+```
+
+Then open http://localhost:3000.
+
+### Signing in without Google credentials
+
+Wayleaf only signs in with Google. With `WAYLEAF_FAKE_GOOGLE=true`, the "Sign in with Google" button signs you in as a test grown-up, Alex Rivera, without leaving the app, so you don't need a Google client ID or secret. It works only in development and only for the exact value `true`. To keep it on, add `WAYLEAF_FAKE_GOOGLE=true` to `.env` and restart the server.
+
+To sign in with a real Google account, leave the variable out and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`. They come from an OAuth client in Google Cloud Console whose authorized redirect URI is `http://localhost:3000/auth/google_oauth2/callback`.

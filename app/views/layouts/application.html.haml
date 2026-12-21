@@ -1,0 +1,32 @@
+!!!
+%html
+  %head
+    %title= content_for(:title) || "Wayleaf"
+    %meta{name: "viewport", content: "width=device-width,initial-scale=1"}
+    %meta{name: "apple-mobile-web-app-capable", content: "yes"}
+    %meta{name: "application-name", content: "Wayleaf"}
+    %meta{name: "mobile-web-app-capable", content: "yes"}
+    = csrf_meta_tags
+    = csp_meta_tag
+
+    = yield :head
+
+    %link{rel: "preconnect", href: "https://fonts.googleapis.com"}
+    %link{rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: ""}
+    %link{rel: "stylesheet", href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,600&display=swap"}
+
+    %link{rel: "icon", href: "/icon.png", type: "image/png"}
+    %link{rel: "icon", href: "/icon.svg", type: "image/svg+xml"}
+    %link{rel: "apple-touch-icon", href: "/icon.png"}
+
+    = stylesheet_link_tag :app, "data-turbo-track": "reload"
+    = javascript_importmap_tags
+
+  %body{class: "bg-canvas text-ink font-sans text-[15px] leading-normal antialiased"}
+    = render "layouts/header"
+
+    - if notice || alert
+      %p{class: ["mx-auto mt-6 max-w-page px-12 text-sm", alert ? "text-red-700" : "text-muted"], role: "status"}= notice || alert
+
+    %main.mx-auto.max-w-page.px-12.pt-10.pb-28
+      = yield
