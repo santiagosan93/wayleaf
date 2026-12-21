@@ -5,6 +5,8 @@ module Epub
       http://ns.adobe.com/pdf/enc#RC
     ].freeze
 
+    MAX_ENTRIES = 500
+
     def self.read(path)
       new(path).read
     end
@@ -19,6 +21,7 @@ module Epub
         package = Package.new(archive)
         targets = TableOfContents.new(archive, package).targets
         raise Unreadable, "Wayleaf couldn't find a chapter list in this EPUB." if targets.empty?
+        raise Unreadable, "This EPUB's chapter list is too long to check." if targets.size > MAX_ENTRIES
 
         Book.new(
           title: package.title,

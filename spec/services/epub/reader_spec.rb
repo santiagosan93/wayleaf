@@ -71,6 +71,12 @@ RSpec.describe Epub::Reader do
       expect(book.entries.map(&:title)).to eq([ "Contents", "The Beginning", "The Middle", "The End" ])
     end
 
+    it "refuses an EPUB whose chapter list is absurdly long" do
+      stub_const("Epub::Reader::MAX_ENTRIES", 2)
+
+      expect { read(build_epub) }.to raise_error(Epub::Unreadable, /too long/)
+    end
+
     it "refuses an EPUB with no chapter list" do
       path = build_epub(toc: :ncx, extra_files: { "OEBPS/toc.ncx" => %(<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap/></ncx>) })
 

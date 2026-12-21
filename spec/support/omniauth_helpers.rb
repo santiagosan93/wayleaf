@@ -2,7 +2,7 @@ module OmniauthHelpers
   def mock_google_sign_in(name: "Alex Rivera", email: "alex@example.com")
     OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
       provider: "google_oauth2",
-      uid: "test-uid",
+      uid: "test-uid-#{email}",
       info: { email: email, name: name }
     )
   end

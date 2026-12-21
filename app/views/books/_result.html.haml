@@ -1,0 +1,10 @@
+%li.flex.items-center.gap-4.rounded-panel.border.border-line.bg-surface.p-4{id: dom_id(book, :result)}
+  .w-14.shrink-0= render "books/cover", book: book
+  .min-w-0.flex-1
+    %p.font-medium.leading-snug= book.title
+    - if book.author.present?
+      %p.text-sm.text-muted= book.author
+  - if held_book_ids.include?(book.id)
+    %span.text-sm.text-muted In your library
+  - else
+    = button_to "Add to my library", grown_up_books_path(book_id: book.id), class: "cursor-pointer rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink", form: {data: {turbo: false}}

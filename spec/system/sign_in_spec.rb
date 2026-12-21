@@ -16,7 +16,7 @@ RSpec.describe "Signing in" do
     expect(page).to have_text("Your library")
     expect(page).to have_text("Your library is empty")
     expect(page).to have_text("Alex Rivera")
-    expect(page).to have_button("+ Add a book", disabled: true)
+    expect(page).to have_link("+ Add a book", href: new_book_path)
   end
 
   it "returns to the sign-in page after signing out" do
