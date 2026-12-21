@@ -53,10 +53,19 @@ module Epub
       bytes = @archive.read(item.path)
       return nil if bytes.nil? || bytes.bytesize > MAX_COVER_BYTES
 
-      Cover.new(bytes: bytes, content_type: item.media_type)
+      content_type = Marcel::MimeType.for(StringIO.new(bytes))
+      return nil unless COVER_TYPES.include?(content_type) && decodable?(bytes)
+
+      Cover.new(bytes: bytes, content_type: content_type)
     end
 
     private
+
+      def decodable?(bytes)
+        Vips::Image.new_from_buffer(bytes, "").width.positive?
+      rescue Vips::Error
+        false
+      end
 
       def manifest
         @manifest ||= @document.xpath("//manifest/item").each_with_object({}) do |node, items|

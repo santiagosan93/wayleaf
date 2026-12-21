@@ -6,6 +6,9 @@ module Epub
     ].freeze
 
     MAX_ENTRIES = 500
+    MAX_SPINE_FILE_BYTES = 10.megabytes
+    MAX_TEXT_CHARS = 5_000_000
+    END_MARKER = /\*\*\* ?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK/
 
     def self.read(path)
       new(path).read
@@ -36,18 +39,23 @@ module Epub
     private
 
       def reject_drm(archive)
+        return unless archive.exist?("META-INF/encryption.xml")
+
         encryption = archive.xml("META-INF/encryption.xml")
-        return unless encryption
+        raise DrmLocked unless encryption
 
         algorithms = encryption.xpath("//EncryptedData").map { |data| data.at_xpath("EncryptionMethod")&.[]("Algorithm") }
         raise DrmLocked if algorithms.any? { |algorithm| FONT_OBFUSCATION.exclude?(algorithm) }
+      rescue Malformed
+        raise DrmLocked
       end
 
       def entries_for(archive, package, targets)
         extractor = TextExtractor.new
         offsets = package.spine_paths.each_with_object({}) do |path, found|
-          html = archive.read(path)
+          html = archive.read(path, max_bytes: MAX_SPINE_FILE_BYTES)
           found[path] = extractor.add(html) if html
+          raise Unreadable, "This book has too much text for Wayleaf to read." if extractor.text.length > MAX_TEXT_CHARS
         end
 
         located = targets.filter_map do |target|
@@ -60,11 +68,13 @@ module Epub
       end
 
       def slice_text(text, located)
+        story_end = text.index(END_MARKER) || text.length
         boundaries = located.map(&:last).uniq.sort + [ text.length ]
         claimed = Set.new
 
         located.map do |target, start|
           finish = boundaries.find { |boundary| boundary > start }
+          finish = [ finish, story_end ].min if start < story_end
           body = claimed.add?(start) ? TextExtractor.clean(text[start...finish]) : ""
           Entry.new(title: target.title, text: body)
         end

@@ -33,13 +33,14 @@ module Epub
       @entries.key?(name)
     end
 
-    def read(name)
+    def read(name, max_bytes: MAX_ENTRY_BYTES)
       entry = @entries[name]
       return nil unless entry
 
-      data = entry.get_input_stream { |stream| stream.read(MAX_ENTRY_BYTES + 1) }.to_s
+      limit = [ max_bytes, MAX_ENTRY_BYTES ].min
+      data = entry.get_input_stream { |stream| stream.read(limit + 1) }.to_s
       @read_bytes += data.bytesize
-      raise Unreadable, "This EPUB is too large to read." if data.bytesize > MAX_ENTRY_BYTES || @read_bytes > MAX_TOTAL_BYTES
+      raise Unreadable, "This EPUB is too large to read." if data.bytesize > limit || @read_bytes > MAX_TOTAL_BYTES
 
       data
     end
@@ -47,11 +48,14 @@ module Epub
     def xml(name)
       data = read(name)
       return nil unless data
-      raise Unreadable, "This EPUB uses features Wayleaf doesn't accept." if data.include?("<!ENTITY")
 
       document = Nokogiri::XML(data, nil, nil, XML_OPTIONS)
+      raise Unreadable, "This EPUB uses features Wayleaf doesn't accept." if document.internal_subset&.children&.any?
+
       document.remove_namespaces!
       document.root ? document : nil
+    rescue Nokogiri::XML::SyntaxError
+      raise Malformed, "This file isn't a valid EPUB."
     end
 
     private

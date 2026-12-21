@@ -5,6 +5,10 @@ RSpec.describe Epub::Reader do
     described_class.read(path)
   end
 
+  def utf16(xml)
+    xml.encode("UTF-16")
+  end
+
   describe "a Project Gutenberg EPUB" do
     subject(:book) { read(peter_pan_fixture) }
 
@@ -34,6 +38,13 @@ RSpec.describe Epub::Reader do
       expect(first.text).to start_with("Chapter I.\nPETER BREAKS THROUGH")
       expect(first.text).to include("All children, except one, grow up.")
       expect(first.text).not_to include("THE SHADOW")
+    end
+
+    it "ends the last chapter at the story's last words, not at Project Gutenberg's end matter" do
+      chapter = book.entries.find { |entry| entry.title.start_with?("Chapter XVII") }
+
+      expect(chapter.text).to end_with("so long as children are gay and innocent and heartless.\n\nTHE END")
+      expect(chapter.text).not_to include("END OF THE PROJECT GUTENBERG")
     end
 
     it "keeps the licence text in the licence entry" do
@@ -104,6 +115,16 @@ RSpec.describe Epub::Reader do
   end
 
   describe "covers" do
+    it "returns no cover for an SVG sent as a PNG" do
+      svg = %(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10"/></svg>)
+
+      expect(read(build_epub(cover: true, extra_files: { "OEBPS/cover.png" => svg })).cover).to be_nil
+    end
+
+    it "returns no cover for bytes that are not an image" do
+      expect(read(build_epub(cover: true, extra_files: { "OEBPS/cover.png" => "not an image " * 50 })).cover).to be_nil
+    end
+
     it "returns the cover bytes and type" do
       cover = read(build_epub(cover: true)).cover
 
@@ -189,6 +210,61 @@ RSpec.describe Epub::Reader do
       book = read(build_epub(extra_files: { "OEBPS/part-0.xhtml" => html }))
 
       expect(book.entries.map(&:text).join).not_to include("TOP-SECRET-VALUE")
+    end
+
+    it "refuses a billion-laughs DTD hidden in UTF-16 instead of crashing" do
+      laughs = %(<!DOCTYPE l [<!ENTITY a "aaaaaaaaaa"><!ENTITY b "&a;&a;&a;&a;&a;&a;&a;&a;&a;&a;"><!ENTITY c "&b;&b;&b;&b;&b;&b;&b;&b;&b;&b;"><!ENTITY d "&c;&c;&c;&c;&c;&c;&c;&c;&c;&c;">]>)
+      package = utf16(%(<?xml version="1.0" encoding="UTF-16"?>#{laughs}<package><metadata><title>&d;</title></metadata></package>))
+
+      expect { read(build_epub(extra_files: { "OEBPS/content.opf" => package })) }.to raise_error(Epub::Unreadable, /features/)
+    end
+
+    describe "external entities in UTF-16 package files" do
+      let(:doctype) { %(<!DOCTYPE x [<!ENTITY xxe SYSTEM "file:///etc/passwd">]>) }
+
+      it "refuses them in container.xml" do
+        container = utf16(%(<?xml version="1.0" encoding="UTF-16"?>#{doctype}<container><rootfiles><rootfile full-path="OEBPS/content.opf">&xxe;</rootfile></rootfiles></container>))
+
+        expect { read(build_epub(extra_files: { "META-INF/container.xml" => container })) }.to raise_error(Epub::Unreadable, /features/)
+      end
+
+      it "refuses them in the package file" do
+        package = utf16(%(<?xml version="1.0" encoding="UTF-16"?>#{doctype}<package><metadata><title>&xxe;</title></metadata></package>))
+
+        expect { read(build_epub(extra_files: { "OEBPS/content.opf" => package })) }.to raise_error(Epub::Unreadable, /features/)
+      end
+
+      it "refuses them in the chapter list" do
+        ncx = utf16(%(<?xml version="1.0" encoding="UTF-16"?>#{doctype}<ncx><navMap><navPoint><navLabel><text>&xxe;</text></navLabel><content src="x.xhtml"/></navPoint></navMap></ncx>))
+
+        expect { read(build_epub(toc: :ncx, extra_files: { "OEBPS/toc.ncx" => ncx })) }.to raise_error(Epub::Unreadable, /features/)
+      end
+    end
+
+    it "keeps accepting a plain DOCTYPE that only names a public DTD" do
+      ncx = %(<?xml version="1.0"?><!DOCTYPE ncx PUBLIC "-//NISO//DTD ncx 2005-1//EN" "http://www.daisy.org/z3986/2005/ncx-2005-1.dtd"><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap><navPoint id="n0"><navLabel><text>The Beginning</text></navLabel><content src="part-0.xhtml"/></navPoint></navMap></ncx>)
+
+      expect(read(build_epub(toc: :ncx, extra_files: { "OEBPS/toc.ncx" => ncx })).entries.map(&:title)).to eq([ "The Beginning" ])
+    end
+
+    it "refuses a package file that is not XML at all" do
+      expect { read(build_epub(extra_files: { "OEBPS/content.opf" => "\x00\x01 not xml <<<" })) }.to raise_error(Epub::Unreadable, /valid EPUB/)
+    end
+
+    it "treats an encryption file that cannot be read as DRM" do
+      expect { read(build_epub(encryption: "\x00\x01 not xml at all <<<")) }.to raise_error(Epub::DrmLocked)
+    end
+
+    it "refuses a chapter file bigger than the per-file limit" do
+      stub_const("Epub::Reader::MAX_SPINE_FILE_BYTES", 200)
+
+      expect { read(build_epub(chapters: [ { title: "Long", body: "word " * 100 } ])) }.to raise_error(Epub::Unreadable, /too large/)
+    end
+
+    it "refuses a book whose chapters hold too much text in total" do
+      stub_const("Epub::Reader::MAX_TEXT_CHARS", 30)
+
+      expect { read(build_epub) }.to raise_error(Epub::Unreadable, /too much text/)
     end
 
     it "stores chapter text as plain text, never markup" do
