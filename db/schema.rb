@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_153044) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_21_200003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -42,6 +42,41 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_153044) do
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
+  create_table "books", force: :cascade do |t|
+    t.string "title", null: false
+    t.string "author"
+    t.integer "gutenberg_id"
+    t.bigint "uploader_id", null: false
+    t.datetime "chapters_approved_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["gutenberg_id"], name: "index_books_on_gutenberg_id", unique: true, where: "(gutenberg_id IS NOT NULL)"
+    t.index ["uploader_id"], name: "index_books_on_uploader_id"
+  end
+
+  create_table "chapters", force: :cascade do |t|
+    t.bigint "book_id", null: false
+    t.integer "position", null: false
+    t.string "title", null: false
+    t.text "text", default: "", null: false
+    t.jsonb "analysis"
+    t.datetime "analyzed_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book_id", "position"], name: "index_chapters_on_book_id_and_position", unique: true
+    t.index ["book_id"], name: "index_chapters_on_book_id"
+  end
+
+  create_table "grown_up_books", force: :cascade do |t|
+    t.bigint "grown_up_id", null: false
+    t.bigint "book_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book_id"], name: "index_grown_up_books_on_book_id"
+    t.index ["grown_up_id", "book_id"], name: "index_grown_up_books_on_grown_up_id_and_book_id", unique: true
+    t.index ["grown_up_id"], name: "index_grown_up_books_on_grown_up_id"
+  end
+
   create_table "grown_ups", force: :cascade do |t|
     t.string "google_uid", null: false
     t.string "email", null: false
@@ -54,4 +89,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_153044) do
 
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "books", "grown_ups", column: "uploader_id"
+  add_foreign_key "chapters", "books"
+  add_foreign_key "grown_up_books", "books"
+  add_foreign_key "grown_up_books", "grown_ups"
 end

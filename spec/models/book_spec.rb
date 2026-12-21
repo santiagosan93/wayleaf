@@ -1,0 +1,56 @@
+require "rails_helper"
+
+RSpec.describe Book do
+  let(:uploader) { create_grown_up }
+
+  describe "catalog membership" do
+    it "is in the catalog when it has a Gutenberg id" do
+      expect(create_book(uploader: uploader, gutenberg_id: 16)).to be_in_catalog
+      expect(create_book(uploader: uploader, title: "Private")).not_to be_in_catalog
+    end
+
+    it "stores each Gutenberg book once" do
+      create_book(uploader: uploader, gutenberg_id: 16)
+
+      duplicate = described_class.new(title: "Peter Pan again", gutenberg_id: 16, uploader: uploader)
+
+      expect(duplicate).not_to be_valid
+      expect { duplicate.save!(validate: false) }.to raise_error(ActiveRecord::RecordNotUnique)
+    end
+
+    it "allows any number of books without a Gutenberg id" do
+      create_book(uploader: uploader, title: "One")
+
+      expect { create_book(uploader: uploader, title: "Two") }.not_to raise_error
+    end
+  end
+
+  describe ".search" do
+    before do
+      create_book(uploader: uploader, title: "Peter Pan", author: "J. M. Barrie", gutenberg_id: 16)
+      create_book(uploader: uploader, title: "The Wonderful Wizard of Oz", author: "L. Frank Baum", gutenberg_id: 55)
+    end
+
+    it "matches the title or the author, ignoring case" do
+      expect(described_class.search("peter").pluck(:title)).to eq([ "Peter Pan" ])
+      expect(described_class.search("BAUM").pluck(:title)).to eq([ "The Wonderful Wizard of Oz" ])
+    end
+
+    it "treats percent signs and underscores as plain characters" do
+      expect(described_class.search("%")).to be_empty
+      expect(described_class.search("p_ter")).to be_empty
+    end
+  end
+
+  describe ".classics" do
+    it "lists approved catalog classics in the registry's order and nothing else" do
+      create_book(uploader: uploader, title: "Oz", gutenberg_id: 55)
+      create_book(uploader: uploader, title: "Peter Pan", gutenberg_id: 16)
+      create_book(uploader: uploader, title: "Unapproved Alice", gutenberg_id: 11, approved: false)
+      create_book(uploader: uploader, title: "Obscure", gutenberg_id: 999_999)
+      create_book(uploader: uploader, title: "Private")
+
+      expect(described_class.classics.map(&:title)).to eq([ "Peter Pan", "Oz" ])
+    end
+  end
+end

@@ -1,0 +1,37 @@
+class Book < ApplicationRecord
+  CLASSIC_GUTENBERG_IDS = [ 16, 55, 11, 113, 120, 236, 289 ].freeze
+
+  belongs_to :uploader, class_name: "GrownUp"
+  has_many :grown_up_books, dependent: :destroy
+  has_many :chapters, -> { order(:position) }, dependent: :destroy, inverse_of: :book
+
+  has_one_attached :cover
+  has_one_attached :source_file
+
+  validates :title, presence: true
+  validates :gutenberg_id, uniqueness: true, allow_nil: true
+
+  scope :catalog, -> { where.not(gutenberg_id: nil) }
+  scope :approved, -> { where.not(chapters_approved_at: nil) }
+
+  def self.search(words)
+    pattern = "%#{sanitize_sql_like(words.to_s.squish)}%"
+    where("books.title ILIKE :pattern OR books.author ILIKE :pattern", pattern: pattern)
+  end
+
+  def self.classics
+    approved.catalog.where(gutenberg_id: CLASSIC_GUTENBERG_IDS).sort_by { |book| CLASSIC_GUTENBERG_IDS.index(book.gutenberg_id) }
+  end
+
+  def in_catalog?
+    gutenberg_id.present?
+  end
+
+  def chapters_approved?
+    chapters_approved_at.present?
+  end
+
+  def approve_chapters!
+    update!(chapters_approved_at: Time.current)
+  end
+end
