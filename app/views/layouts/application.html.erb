@@ -11,20 +11,26 @@
 
     <%= yield :head %>
 
-    <%# Enable PWA manifest for installable apps (make sure to enable in config/routes.rb too!) %>
-    <%#= tag.link rel: "manifest", href: pwa_manifest_path(format: :json) %>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:opsz,wght@7..72,600&display=swap">
 
     <link rel="icon" href="/icon.png" type="image/png">
     <link rel="icon" href="/icon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="/icon.png">
 
-    <%# Includes all stylesheet files in app/assets/stylesheets %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
 
-  <body>
-    <main class="container mx-auto mt-28 px-5 flex">
+  <body class="bg-canvas text-ink font-sans text-[15px] leading-normal antialiased">
+    <%= render "layouts/header" %>
+
+    <% if notice || alert %>
+      <p class="mx-auto mt-6 max-w-page px-12 text-sm <%= alert ? "text-red-700" : "text-muted" %>" role="status"><%= notice || alert %></p>
+    <% end %>
+
+    <main class="mx-auto max-w-page px-12 pt-10 pb-28">
       <%= yield %>
     </main>
   </body>
