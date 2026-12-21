@@ -3,7 +3,7 @@ module RuboCop
     module Wayleaf
       class EnvBoolean < Base
         MSG = 'Use "true" or "false" for on/off environment variables, not "1" or "0".'
-        RESTRICT_ON_SEND = %i[fetch == !=].freeze
+        RESTRICT_ON_SEND = %i[fetch == != ===].freeze
         NUMERIC_SWITCHES = %w[0 1].freeze
 
         def_node_matcher :env_read?, "(send (const {nil? cbase} :ENV) {:fetch :[]} ...)"
@@ -11,6 +11,16 @@ module RuboCop
         def on_send(node)
           switch = node.method?(:fetch) ? fetch_default(node) : compared_value(node)
           add_offense(switch) if switch
+        end
+
+        def on_block(node)
+          call = node.send_node
+          body = node.body
+          add_offense(body) if env_read?(call) && call.method?(:fetch) && call.arguments.one? && numeric_switch?(body)
+        end
+
+        def on_or(node)
+          add_offense(node.rhs) if env_read?(node.lhs) && numeric_switch?(node.rhs)
         end
 
         private
