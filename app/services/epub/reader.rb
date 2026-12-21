@@ -48,7 +48,7 @@ module Epub
     private
 
       def clip(text)
-        text&.squish&.truncate(MAX_TITLE_LENGTH, separator: " ")
+        text&.squish&.truncate(MAX_TITLE_LENGTH)
       end
 
       def reject_drm(archive)
