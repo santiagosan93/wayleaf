@@ -13,7 +13,7 @@ Rails.application.routes.draw do
   root "library#show"
 
   get "sign_in", to: "sessions#new"
-  get "auth/:provider/callback", to: "sessions#create"
+  get "auth/google_oauth2/callback", to: "sessions#create"
   get "auth/failure", to: "sessions#failure"
   delete "sign_out", to: "sessions#destroy"
 end
