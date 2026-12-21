@@ -1,5 +1,15 @@
 inherit_gem: { rubocop-rails-omakase: rubocop.yml }
 
+require:
+  - ./lib/rubocop/cop/wayleaf/avoid_tap.rb
+  - ./lib/rubocop/cop/wayleaf/no_comments.rb
+
 Layout/EmptyLinesAroundAccessModifier:
   Enabled: true
   EnforcedStyle: around
+
+Wayleaf/AvoidTap:
+  Enabled: true
+
+Wayleaf/NoComments:
+  Enabled: true
