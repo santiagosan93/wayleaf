@@ -4,7 +4,7 @@ This plan builds the first version of Wayleaf, as defined in [product.md](produc
 
 Every PR follows the same rules:
 
-- **Branches:** one branch and one PR per slice, opened from a git worktree off `main`. The grown-up who owns the repo reviews the diff before anything is committed, and merges.
+- **Branches:** one branch and one PR per slice, opened from a git worktree off `main`. Agents commit and push to the PR branch. The grown-up who owns the repo reviews the PR and merges it.
 - **Verification:** tests alone are not enough. A PR is verified only when its unit, live and perf boxes are all checked. The live box drives the real app through the `verify-wayleaf` skill, with a concrete scenario and a condition that decides pass or fail.
 - **Independent check:** before merge, an agent that did not write the code runs the live scenario and reports PASS or FAIL.
 - **Review gate:** every PR below changes what a grown-up sees, so every PR waits for the owner's review before merge.
@@ -38,10 +38,10 @@ PR 3 and PR 4 are independent once PR 2 lands: one is screens and the other is b
 
 Throwaway pages in `tmp/prototypes/look/`, never in `app/`. They exist only to decide the look.
 
-- [ ] Depends on: nothing.
-- [ ] Decides: the app's look, which must be clean, professional, for grown-ups, laptop first, with any childlike touches subtle.
-- [ ] Builds: two or three variants of the library grid and the chapter list behind one switcher, in plain HTML with Tailwind from a CDN.
-- [ ] Result you see: the variants side by side in a browser, with screenshots of each.
+- [x] Depends on: nothing.
+- [x] Decides: the app's look, which must be clean, professional, for grown-ups, laptop first, with any childlike touches subtle.
+- [x] Builds: two or three variants of the library grid and the chapter list behind one switcher, in plain HTML with Tailwind from a CDN.
+- [x] Result you see: the variants side by side in a browser, with screenshots of each.
 - [x] Verification: the owner picked **Grove** on 2026-12-21. PR 1 builds from these choices:
   - **Type:** Literata (600) for headings and the logo, Inter (400, 500, 600) for everything else, both from Google Fonts. Body 15px.
   - **Colours:** background `#F3F5F1`, surfaces `#FFFFFF`, text `#1F2A24`, muted text `#5F6B63`, lines `#DDE4DC`, accent `#2F6B4F` with white text on it, soft accent `#E4EFE7` for pills and the avatar.
@@ -49,17 +49,18 @@ Throwaway pages in `tmp/prototypes/look/`, never in `app/`. They exist only to d
   - **Book covers:** every cover gets the same shadow, `0 1px 2px rgba(31,42,36,.10), 0 4px 8px -2px rgba(31,42,36,.12), 0 14px 28px -10px rgba(31,42,36,.38)`, plus a 1px inner edge at `rgba(31,42,36,.10)`, so dark and light covers stand out equally. Covers without an image use the Wayleaf placeholder: soft accent background with the title in Literata.
   - **Childlike touches, kept subtle:** a small line-drawn leaf beside "Wayleaf" in the header, and a ★ instead of a ✓ next to "Ready".
   - **Layout:** header with the logo, "Library", "Settings" and the avatar. Content at most 1080px wide. Library as a five-column grid of covers. A group's page with the chapter list (number, title, first line, then "Ready", a spinner with "Making your pack…", or "Make pack") and a side panel with the six section checkboxes.
-  - **Reference:** the throwaway page is `tmp/prototypes/look/index.html` (press 3 for Grove). Delete it once PR 1 lands.
 
 ## PR 1: sign in and the empty library
 
-- [ ] Depends on: Prototype A.
-- [ ] Files: `Gemfile`, `config/`, `db/migrate/`, `app/models/grown_up.rb`, `app/controllers/`, `app/views/layouts/`, `app/views/sessions/`, `app/views/library/`, `spec/`.
-- [ ] Change: Active Storage installed. A `grown_ups` table (`google_uid`, `email`, `name`, `paper_size`). Sign in and sign out with Google through OmniAuth. The app layout in the chosen look. An empty library page that says how to add a first book.
-- [ ] Result you see: a signed-out visitor sees a "Sign in with Google" page. After signing in, they land on an empty library with their name in the header.
-- [ ] Unit: a system spec signs in through OmniAuth's test mode and sees the empty library. Signing out returns to the sign-in page.
-- [ ] Live: launch with `verify-wayleaf`, sign in through the OmniAuth test mode the verify instance enables, and screenshot the empty library. Pass if the library page shows the grown-up's name and a signed-out request to `/` redirects to sign-in.
-- [ ] Perf: n/a, no heavy work.
+Landed on 2026-12-21 as GitHub PR #5, together with the switch to RSpec, HAML views and the custom lint rules.
+
+- [x] Depends on: Prototype A.
+- [x] Files: `Gemfile`, `config/`, `db/migrate/`, `app/models/grown_up.rb`, `app/controllers/`, `app/views/layouts/`, `app/views/sessions/`, `app/views/library/`, `spec/`.
+- [x] Change: Active Storage installed. A `grown_ups` table (`google_uid`, `email`, `name`, `paper_size`). Sign in and sign out with Google through OmniAuth. The app layout in the chosen look. An empty library page that says how to add a first book.
+- [x] Result you see: a signed-out visitor sees a "Sign in with Google" page. After signing in, they land on an empty library with their name in the header.
+- [x] Unit: a system spec signs in through OmniAuth's test mode and sees the empty library. Signing out returns to the sign-in page.
+- [x] Live: launch with `verify-wayleaf`, sign in through the OmniAuth test mode the verify instance enables, and screenshot the empty library. Pass if the library page shows the grown-up's name and a signed-out request to `/` redirects to sign-in.
+- [x] Perf: n/a, no heavy work.
 - [x] Owner action needed: a Google OAuth client ID and secret, stored in `.env` by the owner as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Live verification uses test mode, so it does not need them.
 
 ## PR 2: add a Gutenberg book and check its chapter list
