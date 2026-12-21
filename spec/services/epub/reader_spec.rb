@@ -1,0 +1,199 @@
+require "rails_helper"
+
+RSpec.describe Epub::Reader do
+  def read(path)
+    described_class.read(path)
+  end
+
+  describe "a Project Gutenberg EPUB" do
+    subject(:book) { read(peter_pan_fixture) }
+
+    it "reads the title, author and Gutenberg id" do
+      expect(book.title).to eq("Peter Pan")
+      expect(book.author).to eq("J. M. Barrie")
+      expect(book.gutenberg_id).to eq(16)
+    end
+
+    it "reads the cover from inside the file" do
+      expect(book.cover.content_type).to eq("image/jpeg")
+      expect(book.cover.bytes.byteslice(0, 2).bytes).to eq([ 0xFF, 0xD8 ])
+    end
+
+    it "keeps every table of contents entry in order, with the 17 real chapters among the extras" do
+      titles = book.entries.map(&:title)
+
+      expect(titles.first(3)).to eq([ "Peter Pan", "[PETER AND WENDY]", "Contents" ])
+      expect(titles.grep(/\AChapter /).size).to eq(17)
+      expect(titles.last).to match(/PROJECT GUTENBERG.+LICENSE/)
+      expect(book.entries.size).to eq(21)
+    end
+
+    it "cuts each chapter's text between its own heading and the next entry" do
+      first = book.entries.find { |entry| entry.title.start_with?("Chapter I.") }
+
+      expect(first.text).to start_with("Chapter I.\nPETER BREAKS THROUGH")
+      expect(first.text).to include("All children, except one, grow up.")
+      expect(first.text).not_to include("THE SHADOW")
+    end
+
+    it "keeps the licence text in the licence entry" do
+      expect(book.entries.last.text).to include("Project Gutenberg")
+    end
+  end
+
+  describe "chapter lists" do
+    it "reads an EPUB3 navigation document" do
+      book = read(build_epub(toc: :nav))
+
+      expect(book.entries.map(&:title)).to eq([ "The Beginning", "The Middle", "The End" ])
+      expect(book.entries.first.text).to eq("The Beginning\n\nIt was a quiet morning.\n\nNobody expected anything.")
+    end
+
+    it "reads an EPUB2 toc.ncx" do
+      book = read(build_epub(toc: :ncx))
+
+      expect(book.entries.map(&:title)).to eq([ "The Beginning", "The Middle", "The End" ])
+      expect(book.entries.last.text).to include("And so they went home.")
+    end
+
+    it "runs a chapter from its anchor to the next entry's anchor when entries share one file" do
+      book = read(build_epub(single_file: true))
+
+      expect(book.entries.map(&:title)).to eq([ "The Beginning", "The Middle", "The End" ])
+      expect(book.entries[0].text).to include("Nobody expected anything.")
+      expect(book.entries[0].text).not_to include("Then a door opened.")
+      expect(book.entries[1].text).to eq("The Middle\n\nThen a door opened.")
+    end
+
+    it "keeps front matter entries so the grown-up can delete them" do
+      book = read(build_epub(front_matter: [ { title: "Contents", body: "Chapter list" } ]))
+
+      expect(book.entries.map(&:title)).to eq([ "Contents", "The Beginning", "The Middle", "The End" ])
+    end
+
+    it "refuses an EPUB with no chapter list" do
+      path = build_epub(toc: :ncx, extra_files: { "OEBPS/toc.ncx" => %(<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/"><navMap/></ncx>) })
+
+      expect { read(path) }.to raise_error(Epub::Unreadable, /chapter list/)
+    end
+  end
+
+  describe "Gutenberg detection" do
+    it "uses the package identifier" do
+      expect(read(build_epub(identifier: "http://www.gutenberg.org/16")).gutenberg_id).to eq(16)
+      expect(read(build_epub(identifier: "https://www.gutenberg.org/55")).gutenberg_id).to eq(55)
+    end
+
+    it "ignores a Gutenberg link in the source, as Standard Ebooks books have" do
+      book = read(build_epub(identifier: "https://standardebooks.org/ebooks/j-m-barrie/peter-and-wendy", source: "https://www.gutenberg.org/ebooks/26654"))
+
+      expect(book.gutenberg_id).to be_nil
+    end
+
+    it "ignores identifiers that only look like Gutenberg" do
+      expect(read(build_epub(identifier: "http://www.gutenberg.org.evil.example/16")).gutenberg_id).to be_nil
+      expect(read(build_epub(identifier: "http://www.gutenberg.org/ebooks/search")).gutenberg_id).to be_nil
+      expect(read(build_epub(identifier: "http://www.gutenberg.org/99999999999999")).gutenberg_id).to be_nil
+    end
+  end
+
+  describe "covers" do
+    it "returns the cover bytes and type" do
+      cover = read(build_epub(cover: true)).cover
+
+      expect(cover.content_type).to eq("image/png")
+      expect(cover.bytes).to eq(EpubBuilder::TINY_PNG)
+    end
+
+    it "returns no cover when the file has none" do
+      expect(read(build_epub).cover).to be_nil
+    end
+  end
+
+  describe "DRM" do
+    let(:locked) do
+      %(<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/><enc:CipherData><enc:CipherReference URI="OEBPS/part-0.xhtml"/></enc:CipherData></enc:EncryptedData></encryption>)
+    end
+
+    it "refuses a file whose content is encrypted, naming where DRM-free books are" do
+      expect { read(build_epub(encryption: locked)) }.to raise_error(Epub::DrmLocked, /Standard Ebooks.*Project Gutenberg/m)
+    end
+
+    it "allows font obfuscation, which is not DRM" do
+      obfuscated = %w[ http://www.idpf.org/2008/embedding http://ns.adobe.com/pdf/enc#RC ].map do |algorithm|
+        %(<enc:EncryptedData><enc:EncryptionMethod Algorithm="#{algorithm}"/><enc:CipherData><enc:CipherReference URI="OEBPS/font.otf"/></enc:CipherData></enc:EncryptedData>)
+      end.join
+      encryption = %(<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#">#{obfuscated}</encryption>)
+
+      expect(read(build_epub(encryption: encryption)).entries.size).to eq(3)
+    end
+
+    it "refuses a file that mixes obfuscated fonts with encrypted text" do
+      mixed = locked.sub("<enc:EncryptedData>", %(<enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.idpf.org/2008/embedding"/></enc:EncryptedData><enc:EncryptedData>))
+
+      expect { read(build_epub(encryption: mixed)) }.to raise_error(Epub::DrmLocked)
+    end
+  end
+
+  describe "hostile input" do
+    it "refuses a file that is not a zip" do
+      path = File.join(Dir.mktmpdir, "book.epub")
+      File.write(path, "just some text")
+
+      expect { read(path) }.to raise_error(Epub::Unreadable, /valid EPUB/)
+    end
+
+    it "refuses a zip with a path that climbs out of the archive" do
+      path = build_epub(extra_files: { "../../evil.txt" => "x" })
+
+      expect { read(path) }.to raise_error(Epub::Unreadable, /unsafe/)
+    end
+
+    it "refuses an archive with too many files" do
+      stub_const("Epub::Archive::MAX_ENTRIES", 3)
+
+      expect { read(build_epub) }.to raise_error(Epub::Unreadable, /too many files/)
+    end
+
+    it "refuses an archive that unpacks to too much" do
+      stub_const("Epub::Archive::MAX_TOTAL_BYTES", 500)
+
+      expect { read(build_epub) }.to raise_error(Epub::Unreadable, /too large/)
+    end
+
+    it "refuses a single file that unpacks to too much" do
+      stub_const("Epub::Archive::MAX_ENTRY_BYTES", 100)
+
+      expect { read(build_epub) }.to raise_error(Epub::Unreadable, /too large/)
+    end
+
+    it "does not resolve external entities in package files" do
+      secret = File.join(Dir.mktmpdir, "secret.txt")
+      File.write(secret, "TOP-SECRET-VALUE")
+      container = %(<?xml version="1.0"?><!DOCTYPE c [<!ENTITY x SYSTEM "file://#{secret}">]><container xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf">&x;</rootfile></rootfiles></container>)
+
+      expect { read(build_epub(extra_files: { "META-INF/container.xml" => container })) }.to raise_error(Epub::Unreadable)
+    end
+
+    it "does not resolve external entities in chapter text" do
+      secret = File.join(Dir.mktmpdir, "secret.txt")
+      File.write(secret, "TOP-SECRET-VALUE")
+      html = %(<?xml version="1.0"?><!DOCTYPE html [<!ENTITY x SYSTEM "file://#{secret}">]><html xmlns="http://www.w3.org/1999/xhtml"><body><section id="s0"><h2>The Beginning</h2><p>&x;</p></section></body></html>)
+
+      book = read(build_epub(extra_files: { "OEBPS/part-0.xhtml" => html }))
+
+      expect(book.entries.map(&:text).join).not_to include("TOP-SECRET-VALUE")
+    end
+
+    it "stores chapter text as plain text, never markup" do
+      chapters = [ { title: "Tricky", body: %(<b>bold</b> <script>alert(1)</script> &lt;img src=x onerror=alert(2)&gt;) } ]
+
+      text = read(build_epub(chapters: chapters)).entries.first.text
+
+      expect(text).to include("bold")
+      expect(text).not_to include("<b>")
+      expect(text).not_to include("alert(1)")
+      expect(text).to include("<img src=x onerror=alert(2)>")
+    end
+  end
+end
