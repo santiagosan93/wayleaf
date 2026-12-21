@@ -136,6 +136,16 @@ GEM
       raabro (~> 1.4)
     globalid (1.5.0)
       activesupport (>= 6.1)
+    haml (7.5.2)
+      prism (>= 1.1.0)
+      temple (>= 0.8.2)
+      thor
+      tilt
+    haml-rails (3.1.0)
+      actionpack (>= 5.1)
+      activesupport (>= 5.1)
+      haml (>= 4.0.6)
+      railties (>= 5.1)
     hashie (6.1.0)
       logger
     i18n (1.15.2)
@@ -414,12 +424,14 @@ GEM
     tailwindcss-ruby (4.3.5-x86_64-darwin)
     tailwindcss-ruby (4.3.5-x86_64-linux-gnu)
     tailwindcss-ruby (4.3.5-x86_64-linux-musl)
+    temple (0.10.7)
     thor (1.5.0)
     thruster (0.1.29)
     thruster (0.1.29-aarch64-linux)
     thruster (0.1.29-arm64-darwin)
     thruster (0.1.29-x86_64-darwin)
     thruster (0.1.29-x86_64-linux)
+    tilt (2.10.0)
     timeout (0.6.1)
     tsort (0.2.0)
     turbo-rails (2.0.23)
@@ -465,6 +477,7 @@ DEPENDENCIES
   capybara
   debug
   dotenv (~> 3.2)
+  haml-rails
   image_processing (~> 2.0)
   importmap-rails
   jbuilder

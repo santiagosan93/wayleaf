@@ -1,0 +1,6 @@
+- content_for :title, "Sign in · Wayleaf"
+
+%section.mx-auto.max-w-md.rounded-panel.border.border-line.bg-surface.p-10.text-center
+  %h1.font-heading.text-3xl.font-semibold.tracking-tight Welcome to Wayleaf
+  %p.mt-2.text-muted Turn a chapter book you read aloud into printable packs of pictures and playful activities.
+  = button_to "Sign in with Google", "/auth/google_oauth2", data: { turbo: false }, class: "mt-8 cursor-pointer rounded-panel bg-accent px-4 py-2.5 text-sm font-medium text-accent-ink"
