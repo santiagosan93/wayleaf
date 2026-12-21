@@ -42,7 +42,14 @@ Throwaway pages in `tmp/prototypes/look/`, never in `app/`. They exist only to d
 - [ ] Decides: the app's look, which must be clean, professional, for grown-ups, laptop first, with any childlike touches subtle.
 - [ ] Builds: two or three variants of the library grid and the chapter list behind one switcher, in plain HTML with Tailwind from a CDN.
 - [ ] Result you see: the variants side by side in a browser, with screenshots of each.
-- [ ] Verification: the owner picks one variant. The chosen colours, type and spacing are written into PR 1's brief.
+- [x] Verification: the owner picked **Grove** on 2026-12-21. PR 1 builds from these choices:
+  - **Type:** Literata (600) for headings and the logo, Inter (400, 500, 600) for everything else, both from Google Fonts. Body 15px.
+  - **Colours:** background `#F3F5F1`, surfaces `#FFFFFF`, text `#1F2A24`, muted text `#5F6B63`, lines `#DDE4DC`, accent `#2F6B4F` with white text on it, soft accent `#E4EFE7` for pills and the avatar.
+  - **Shape:** 14px corners on panels and buttons, 8px on book covers, pill-shaped tags.
+  - **Book covers:** every cover gets the same shadow, `0 1px 2px rgba(31,42,36,.10), 0 4px 8px -2px rgba(31,42,36,.12), 0 14px 28px -10px rgba(31,42,36,.38)`, plus a 1px inner edge at `rgba(31,42,36,.10)`, so dark and light covers stand out equally. Covers without an image use the Wayleaf placeholder: soft accent background with the title in Literata.
+  - **Childlike touches, kept subtle:** a small line-drawn leaf beside "Wayleaf" in the header, and a ★ instead of a ✓ next to "Ready".
+  - **Layout:** header with the logo, "Library", "Settings" and the avatar. Content at most 1080px wide. Library as a five-column grid of covers. A group's page with the chapter list (number, title, first line, then "Ready", a spinner with "Making your pack…", or "Make pack") and a side panel with the six section checkboxes.
+  - **Reference:** the throwaway page is `tmp/prototypes/look/index.html` (press 3 for Grove). Delete it once PR 1 lands.
 
 ## PR 1: sign in and the empty library
 
