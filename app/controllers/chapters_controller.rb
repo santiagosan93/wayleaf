@@ -6,11 +6,6 @@ class ChaptersController < ApplicationController
     @chapters = @book.chapters
   end
 
-  def destroy
-    @book.chapters.find(params[:id]).remove_and_renumber!
-    redirect_to book_chapters_path(@book)
-  end
-
   private
 
     def set_book

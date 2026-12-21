@@ -9,7 +9,7 @@ Rails.application.routes.draw do
   delete "sign_out", to: "sessions#destroy"
 
   resources :books, only: %i[ new create ] do
-    resources :chapters, only: %i[ index destroy ]
+    resources :chapters, only: :index
     resource :chapter_approval, only: :create
   end
 

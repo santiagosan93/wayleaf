@@ -3,17 +3,22 @@
 .mb-8
   %h1.font-heading.text-3xl.font-semibold.tracking-tight Check the chapters of #{@book.title}
   %p.mt-1.max-w-2xl.text-muted
-    Wayleaf cut this book using its table of contents. Delete anything that isn't a chapter,
-    such as the title page, the contents or the licence, then approve the list.
+    Wayleaf cut this book using its table of contents. Tick "Remove" on anything that isn't a chapter,
+    such as the title page, the contents or the licence. Nothing is removed until you approve the list,
+    so you can untick a row if you change your mind.
 
-%section.mb-8.overflow-hidden.rounded-panel.border.border-line.bg-surface
-  %ol
-    - @chapters.each do |chapter|
-      %li.flex.items-center.gap-4.border-b.border-line.px-5.py-3.last:border-b-0{id: dom_id(chapter)}
-        %span.w-8.shrink-0.text-right.text-sm.text-muted= chapter.position
-        .min-w-0.flex-1
-          %p.font-medium= chapter.title
-          %p.truncate.text-sm.text-muted= chapter.first_line
-        = button_to "Delete", book_chapter_path(@book, chapter), method: :delete, title: "Delete #{chapter.title}", class: "cursor-pointer text-sm text-muted hover:text-ink", form: {data: {turbo: false}}
+= form_with url: book_chapter_approval_path(@book), data: {turbo: false} do |form|
+  %section.mb-8.overflow-hidden.rounded-panel.border.border-line.bg-surface
+    %ol
+      - @chapters.each do |chapter|
+        %li.group.flex.items-center.gap-4.border-b.border-line.px-5.py-3.last:border-b-0{id: dom_id(chapter)}
+          %span.w-8.shrink-0.text-right.text-sm.text-muted{class: "group-has-[:checked]:opacity-40"}= chapter.position
+          .min-w-0.flex-1{class: "group-has-[:checked]:line-through group-has-[:checked]:opacity-40"}
+            %p.font-medium= chapter.title
+            %p.truncate.text-sm.text-muted= chapter.first_line
+          %label.flex.shrink-0.cursor-pointer.items-center.gap-2.text-sm.text-muted.hover:text-ink
+            = check_box_tag "remove_chapter_ids[]", chapter.id, false, id: "remove_#{dom_id(chapter)}", class: "cursor-pointer"
+            Remove
+            %span.sr-only= chapter.title
 
-= button_to "Approve #{pluralize(@chapters.size, 'chapter')}", book_chapter_approval_path(@book), class: "cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink", form: {data: {turbo: false}}
+  = form.submit "Approve chapter list", class: "cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink"

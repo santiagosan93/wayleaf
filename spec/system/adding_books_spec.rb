@@ -13,13 +13,14 @@ RSpec.describe "Adding a book from an EPUB" do
     click_button "Upload book"
   end
 
+  def mark_for_removal(*titles)
+    titles.each { |title| check "Remove #{title}", exact: true }
+  end
+
   def approve_peter_pan
     upload peter_pan_fixture
-    click_button "Delete Peter Pan"
-    click_button "Delete [PETER AND WENDY]"
-    click_button "Delete Contents"
-    click_button "Delete THE FULL PROJECT GUTENBERG™ LICENSE"
-    click_button "Approve 17 chapters"
+    mark_for_removal "Peter Pan", "[PETER AND WENDY]", "Contents", "THE FULL PROJECT GUTENBERG™ LICENSE"
+    click_button "Approve chapter list"
   end
 
   before { sign_in_as(name: "Alex Rivera", email: "alex@example.com") }
@@ -47,26 +48,35 @@ RSpec.describe "Adding a book from an EPUB" do
       expect(page).to have_text("All children, except one, grow up.")
     end
 
-    click_button "Delete Peter Pan"
-    click_button "Delete [PETER AND WENDY]"
-    click_button "Delete Contents"
-    click_button "Delete THE FULL PROJECT GUTENBERG™ LICENSE"
+    mark_for_removal "Peter Pan", "[PETER AND WENDY]", "Contents", "THE FULL PROJECT GUTENBERG™ LICENSE"
 
-    expect(page).to have_css("li[id^='chapter_']", count: 17)
-    expect(all("ol li span.text-right").map(&:text)).to eq((1..17).map(&:to_s))
-    expect(page).to have_button("Approve 17 chapters")
+    expect(page).to have_css("li[id^='chapter_']", count: 21)
+    expect(page).to have_checked_field("Remove Contents", exact: true)
+    expect(Book.find_by!(gutenberg_id: 16).chapters.count).to eq(21)
 
-    click_button "Approve 17 chapters"
+    click_button "Approve chapter list"
 
     expect(page).to have_current_path(root_path)
     expect(page).to have_text("Peter Pan is in your library.")
     expect(page).to have_css("img[alt='Cover of Peter Pan']")
-    expect(Book.find_by!(gutenberg_id: 16).chapters.pluck(:position)).to eq((1..17).to_a)
+    peter_pan = Book.find_by!(gutenberg_id: 16)
+    expect(peter_pan.chapters.pluck(:position)).to eq((1..17).to_a)
+    expect(peter_pan.chapters.first.title).to eq("Chapter I. PETER BREAKS THROUGH")
+  end
+
+  it "keeps a chapter that was ticked for removal and then unticked" do
+    upload build_epub(title: "Tiny Tale")
+    check "Remove The Beginning", exact: true
+    uncheck "Remove The Beginning", exact: true
+
+    click_button "Approve chapter list"
+
+    expect(Book.find_by!(title: "Tiny Tale").chapters.count).to eq(3)
   end
 
   it "leaves the library showing a placeholder cover for a book without one" do
     upload build_epub(title: "Tiny Tale")
-    click_button "Approve 3 chapters"
+    click_button "Approve chapter list"
 
     within("li", text: "Tiny Tale") do
       expect(page).to have_css("[data-cover]", text: "Tiny Tale")
@@ -83,18 +93,20 @@ RSpec.describe "Adding a book from an EPUB" do
     expect(page).to have_text("Check the chapters of Tiny Tale")
   end
 
-  it "does not approve a book with every chapter deleted" do
+  it "does not approve a book with every chapter ticked for removal" do
     upload build_epub(chapters: [ { title: "Only", body: "Text." } ])
-    click_button "Delete Only"
-    click_button "Approve 0 chapters"
+    mark_for_removal "Only"
+    click_button "Approve chapter list"
 
     expect(page).to have_text("Keep at least one chapter before approving.")
+    expect(page).to have_css("li[id^='chapter_']", count: 1)
+    expect(Book.find_by!(title: "Tiny Tale")).not_to be_chapters_approved
   end
 
   it "lets a second grown-up find the Gutenberg book and add it without a chapter check" do
     approve_peter_pan
     upload build_epub(title: "My Private Story", author: "Mia Writer")
-    click_button "Approve 3 chapters"
+    click_button "Approve chapter list"
     click_button "Sign out"
 
     sign_in_as(name: "Sam Lee", email: "sam@example.com")

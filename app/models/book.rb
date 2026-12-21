@@ -32,7 +32,16 @@ class Book < ApplicationRecord
     chapters_approved_at.present?
   end
 
-  def approve_chapters!
-    update!(chapters_approved_at: Time.current)
+  def approve_chapters!(removing: [])
+    transaction do
+      kept = chapters.where.not(id: removing).to_a
+      next false if kept.empty?
+
+      chapters.where(id: removing).delete_all
+      kept.each.with_index(1) do |chapter, position|
+        chapter.update!(position: position) unless chapter.position == position
+      end
+      update!(chapters_approved_at: Time.current)
+    end
   end
 end

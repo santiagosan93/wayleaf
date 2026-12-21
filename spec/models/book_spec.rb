@@ -53,4 +53,50 @@ RSpec.describe Book do
       expect(described_class.classics.map(&:title)).to eq([ "Peter Pan", "Oz" ])
     end
   end
+
+  describe "#approve_chapters!" do
+    let(:book) { create_book(uploader: uploader, approved: false, chapter_titles: [ "One", "Two", "Three", "Four" ]) }
+
+    def ids_of(*titles)
+      book.chapters.where(title: titles).pluck(:id)
+    end
+
+    it "removes the named chapters, renumbers the rest from 1 in order and approves the book" do
+      book.approve_chapters!(removing: ids_of("One", "Three"))
+
+      expect(book.chapters.reload.map { |chapter| [ chapter.position, chapter.title ] }).to eq([ [ 1, "Two" ], [ 2, "Four" ] ])
+      expect(book).to be_chapters_approved
+    end
+
+    it "keeps every chapter when nothing is named" do
+      book.approve_chapters!
+
+      expect(book.chapters.reload.map(&:position)).to eq([ 1, 2, 3, 4 ])
+      expect(book).to be_chapters_approved
+    end
+
+    it "refuses when every chapter is named, changing nothing" do
+      expect(book.approve_chapters!(removing: book.chapters.pluck(:id))).to be(false)
+
+      expect(book.chapters.reload.map(&:position)).to eq([ 1, 2, 3, 4 ])
+      expect(book.reload).not_to be_chapters_approved
+    end
+
+    it "ignores ids that belong to another book or to no chapter" do
+      other = create_book(uploader: uploader, title: "Other", approved: false, chapter_titles: [ "Elsewhere" ])
+
+      book.approve_chapters!(removing: other.chapters.pluck(:id) + [ 0, "junk" ] + ids_of("Two"))
+
+      expect(other.chapters.reload.count).to eq(1)
+      expect(book.chapters.reload.map(&:title)).to eq([ "One", "Three", "Four" ])
+    end
+
+    it "rolls back the removals when approving fails" do
+      allow(book).to receive(:update!).and_raise(ActiveRecord::RecordInvalid)
+
+      expect { book.approve_chapters!(removing: ids_of("One")) }.to raise_error(ActiveRecord::RecordInvalid)
+
+      expect(book.chapters.reload.count).to eq(4)
+    end
+  end
 end

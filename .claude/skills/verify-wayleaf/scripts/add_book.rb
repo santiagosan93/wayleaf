@@ -92,23 +92,39 @@ begin
     shot(alex, out, "check-#{book[:slug]}-before")
     File.write(File.join(out, "check-#{book[:slug]}-before.txt"), alex.text)
 
-    extras = chapter_rows(alex).filter_map { |id, title, _number| id if title !~ book[:real] }
-    extras.each do |id|
-      alex.within("##{id}") { alex.click_button("Delete") }
-      alex.assert_no_selector("##{id}")
+    rows = chapter_rows(alex)
+    extras = rows.filter_map { |id, title, _number| id if title !~ book[:real] }
+    extras.each { |id| alex.within("##{id}") { alex.check("remove_#{id}") } }
+
+    if book[:slug] == "peter-pan"
+      second_real = rows.find { |_id, title, _number| title =~ book[:real] }.first
+      alex.within("##{second_real}") { alex.check("remove_#{second_real}") }
+      alex.assert_selector("##{second_real} input:checked")
+      alex.within("##{second_real}") { alex.uncheck("remove_#{second_real}") }
+      alex.assert_no_selector("##{second_real} input:checked")
+      log(out, "#{book[:slug]}: ticked then unticked #{second_real}")
     end
 
-    rows = chapter_rows(alex)
-    kept = rows.map { |_id, title, _number| title }
-    numbers = rows.map { |_id, _title, number| number }
-    raise "#{book[:slug]}: expected #{book[:chapters]} chapters, saw #{kept.size}" unless kept.size == book[:chapters]
-    raise "#{book[:slug]}: positions not 1..n: #{numbers}" unless numbers == (1..book[:chapters]).map(&:to_s)
+    ticked = settle { alex.evaluate_script("document.querySelectorAll('input[name=\"remove_chapter_ids[]\"]:checked').length") }
+    raise "#{book[:slug]}: expected #{extras.size} ticked, saw #{ticked}" unless ticked == extras.size
 
-    log(out, "#{book[:slug]}: after deleting extras #{kept.size} chapters, first=#{kept.first.inspect} last=#{kept.last.inspect}")
-    shot(alex, out, "check-#{book[:slug]}-after")
-    File.write(File.join(out, "check-#{book[:slug]}-after.txt"), alex.text)
-    alex.click_button("Approve #{book[:chapters]} chapters")
+    still_there = chapter_rows(alex).size
+    raise "#{book[:slug]}: ticking must not remove rows, saw #{still_there} of #{rows.size}" unless still_there == rows.size
+
+    struck = settle { alex.evaluate_script("Array.from(document.querySelectorAll(\"li[id^='chapter_']\")).filter((item) => getComputedStyle(item.querySelector('.flex-1')).textDecorationLine.includes('line-through')).length") }
+    raise "#{book[:slug]}: expected #{extras.size} struck rows, saw #{struck}" unless struck == extras.size
+
+    log(out, "#{book[:slug]}: #{rows.size} entries, ticked #{ticked} non-chapters, #{struck} rows struck through, nothing deleted yet")
+    alex.execute_script("window.scrollTo(0, 0)")
+    shot(alex, out, "check-#{book[:slug]}-ticked")
+    alex.click_button("Approve chapter list")
     alex.assert_text("#{book[:title]} is in your library.")
+
+    saved = `psql "#{ENV.fetch("DATABASE_URL")}" -Atc "select position from chapters where book_id = (select id from books where title = '#{book[:title]}') order by position"`.split.map(&:to_i)
+    raise "#{book[:slug]}: expected positions 1..#{book[:chapters]}, saw #{saved}" unless saved == (1..book[:chapters]).to_a
+
+    log(out, "#{book[:slug]}: approved with #{saved.size} chapters numbered #{saved.first}..#{saved.last}")
+    shot(alex, out, "approved-#{book[:slug]}")
   end
 
   alex.assert_no_text("Check chapters")

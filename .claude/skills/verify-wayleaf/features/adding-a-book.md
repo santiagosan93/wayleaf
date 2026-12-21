@@ -5,7 +5,7 @@ A grown-up adds a book by uploading an EPUB, checks its chapter list, and sees i
 ## Sub-features
 
 - `upload-epub` `POST /books` parses the file in the request. A refused file redirects back to `/books/new` with the reason.
-- `chapter-check` `GET /books/:id/chapters` lists number, title and first line. Each row has "Delete", and "Approve N chapters" sets `chapters_approved_at`.
+- `chapter-check` `GET /books/:id/chapters` lists number, title and first line. Each row has a "Remove" checkbox, and ticked rows show struck through with no server call. "Approve chapter list" posts the ticked ids, and in one transaction deletes them, renumbers the rest from 1 and sets `chapters_approved_at`. Ticking every row is refused.
 - `catalog-search` `GET /books/new?q=<words>` searches approved catalog books. Without `q` it shows the well-loved classics already in the catalog.
 - `gutenberg-link` when search finds nothing, a link to `https://www.gutenberg.org/ebooks/search/?query=<words>` shows next to the upload form.
 - `add-catalog-book` "Add to my library" posts `POST /grown_up_books`, with no chapter check.
@@ -21,7 +21,7 @@ A grown-up adds a book by uploading an EPUB, checks its chapter list, and sees i
 - Copy the test books into `tmp/books/` (git-ignored): `gutenberg-16-peter-pan.epub`, `gutenberg-55-oz.epub`, `peter-and-wendy.epub`, `the-hobbit.epub`.
 - Export `WAYLEAF_FAKE_GOOGLE=true`, run `launch.sh`, then `launch_second.sh`.
 - Run `scripts/add_book.sh adding-a-book`. It drives both grown-ups in headless Chrome, finding elements by label, text and id, and prints `ADD-BOOK PASS`. It saves screenshots, the chapter lists as text and `results.txt` (including the upload-to-chapter-list time per book) to `tmp/verify-evidence/adding-a-book/`.
-- Expected chapter counts after deleting the extras: Peter Pan 17, Oz 24, Peter and Wendy 17, The Hobbit 19.
+- The script ticks the non-chapters (and ticks then unticks one real Peter Pan chapter), checks nothing is deleted before approving, then reads the saved positions with `psql`. Expected chapter counts after approving: Peter Pan 17, Oz 24, Peter and Wendy 17, The Hobbit 19.
 - Check the data too: `psql "$DATABASE_URL" -c "select title, gutenberg_id, chapters_approved_at is not null as approved from books"`.
 
 ## Gotchas
