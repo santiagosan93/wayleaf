@@ -51,6 +51,8 @@ Run the matching checklist for any change that writes data or changes a layout:
 - [checklists/concurrency.md](checklists/concurrency.md): double submit, two tabs, two holders of one book, overlapping autosaves, slow network, failed saves.
 - [checklists/narrow-widths.md](checklists/narrow-widths.md): no horizontal scroll at 375, 768, 1024 and 1280 px, long names, empty states.
 
+When you add or change a checklist item, prove it with the `eval-checklist` skill and add or extend its case in `evals/checklists/`.
+
 ## Evidence
 
 Save everything under `tmp/verify-evidence/<feature-id>/`. Git ignores it, and cleanup keeps it. A proof shows:
