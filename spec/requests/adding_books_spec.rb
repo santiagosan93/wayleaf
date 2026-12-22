@@ -148,7 +148,8 @@ RSpec.describe "Adding a book from an EPUB" do
 
     get book_chapters_path(book)
 
-    expect(response).to have_http_status(:not_found)
+    expect(response).to redirect_to(root_path)
+    expect(flash[:notice]).to eq("That book is already out of your library.")
   end
 
   it "refuses a DRM-locked book with a clear message" do

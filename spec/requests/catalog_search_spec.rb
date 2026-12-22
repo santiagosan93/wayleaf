@@ -86,7 +86,8 @@ RSpec.describe "Finding a book in the catalog" do
 
     post grown_up_books_path(book_id: private_book.id)
 
-    expect(response).to have_http_status(:not_found)
+    expect(response).to redirect_to(new_book_path)
+    expect(flash[:alert]).to eq("That book isn't in Wayleaf's catalog.")
     expect(GrownUpBook.count).to eq(0)
   end
 end

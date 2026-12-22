@@ -1,0 +1,17 @@
+checklist: .claude/skills/verify-wayleaf/checklists/narrow-widths.md
+feature: reading groups (library, book page, group page and their flash messages at 375, 768, 1024 and 1280 px, with 60-character names)
+bad_commit: c1f028a
+good_commit: 24c25fe
+catch_runs: 2
+tooling:
+  - .claude/skills/verify-wayleaf/checklists/narrow-widths.md
+  - .claude/skills/verify-wayleaf/scripts/text_widths.rb
+  - .claude/skills/verify-wayleaf/scripts/text_widths.sh
+  - .claude/skills/verify-wayleaf/scripts/make_epub.rb
+  - .claude/skills/verify-wayleaf/scripts/library_setup.rb
+  - .claude/skills/verify-wayleaf/scripts/detached_nodes.rb
+  - .claude/skills/verify-wayleaf/scripts/env.sh
+  - .claude/skills/verify-wayleaf/scripts/launch.sh
+expected_findings:
+  - id: flash-long-name-overflows
+    description: A notice or alert that carries a 60-character name (creating or removing a group, removing a book, a removed group or book) runs past the window at 375 px and makes the page scroll sideways, because the flash text does not wrap.

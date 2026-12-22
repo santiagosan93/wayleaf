@@ -1,0 +1,38 @@
+- book = @grown_up_book.book
+- content_for :title, "#{book.title} · Wayleaf"
+
+.mb-8.flex.flex-col.gap-4.sm:flex-row.sm:items-start.sm:gap-6
+  .w-24.shrink-0= render "books/cover", book: book
+  .min-w-0.sm:flex-1
+    = link_to "← Library", root_path, class: "text-sm text-muted hover:text-ink"
+    %h1.mt-1.break-words.font-heading.text-2xl.font-semibold.sm:text-3xl.tracking-tight= book.title
+    - if book.author.present?
+      %p.mt-1.break-words.text-muted= book.author
+  = link_to "+ New reading group", new_grown_up_book_reading_group_path(@grown_up_book), class: "shrink-0 self-start rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
+
+- if @grown_up_book.reading_groups.empty?
+  %section.rounded-panel.border.border-dashed.border-line.bg-surface.px-8.py-14.text-center
+    %h2.font-heading.text-lg.font-semibold No reading groups yet
+    %p.mx-auto.mt-1.max-w-md.break-words.text-muted
+      A reading group is the kids you read #{book.title} with, all about the same age.
+      Make one to see the chapters and choose your activities.
+    = link_to "Make your first reading group", new_grown_up_book_reading_group_path(@grown_up_book), class: "mt-5 inline-block rounded-panel bg-accent px-5 py-2.5 text-sm font-medium text-accent-ink"
+- else
+  %h2.mb-3.font-heading.text-lg.font-semibold Reading groups
+  %ul.grid.gap-3.sm:grid-cols-2
+    - @grown_up_book.reading_groups.each do |reading_group|
+      %li.min-w-0{id: dom_id(reading_group)}
+        = link_to reading_group_path(reading_group), class: "block rounded-panel border border-line bg-surface p-5 hover:border-accent" do
+          %p.break-words.font-heading.text-lg.font-semibold= reading_group.name
+          %p.mt-2.flex.flex-wrap.gap-2
+            %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent Ages #{reading_group.age_range_label}
+            %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent= reading_group.score_mode_label
+
+%section.mt-16.border-t.border-line.pt-6
+  %h2.text-sm.font-medium Remove from my library
+  %p.mt-1.max-w-xl.break-words.text-sm.text-muted
+    - if book.in_catalog?
+      This removes #{book.title} and its reading groups from your library. It stays in Wayleaf's shared catalog, so you can add it again.
+    - else
+      This removes #{book.title} and its reading groups. It is your own upload, so the book and its files are deleted from Wayleaf for good.
+  = button_to "Remove book", grown_up_book_path(@grown_up_book), method: :delete, class: "mt-3 cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium text-red-700 hover:border-red-700", data: {submit_once_target: "button"}, form: {data: {turbo_confirm: "Remove #{book.title} and its reading groups?", controller: "submit-once", action: "turbo:submit-start->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Removing…"}}

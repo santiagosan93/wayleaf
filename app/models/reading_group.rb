@@ -1,0 +1,80 @@
+class ReadingGroup < ApplicationRecord
+  SCORE_MODE_LABELS = { "everyone" => "Everyone for themselves", "team" => "One team" }.freeze
+  CHOSEN_ON_CREATE = %w[ name age_range score_mode sections ].freeze
+
+  belongs_to :grown_up_book
+  has_one :book, through: :grown_up_book
+
+  enum :score_mode, { everyone: "everyone", team: "team" }, default: :everyone, validate: { message: "isn't one of the two choices" }
+
+  attribute :sections, default: -> { ActivitySection.keys }
+  attribute :creation_token, default: -> { SecureRandom.uuid }
+
+  validates :name, presence: true, length: { maximum: 60 }
+  validates :creation_token, presence: true
+  validate :age_range_is_chosen
+  validate :sections_come_from_the_list
+
+  def sections=(keys)
+    given = Array(keys).map(&:to_s).compact_blank.uniq
+    super((ActivitySection.keys & given) + (given - ActivitySection.keys))
+  end
+
+  def set_section!(key, on)
+    return :unknown_section unless ActivitySection.keys.include?(key)
+
+    with_lock do
+      self.sections = on ? sections | [ key ] : sections - [ key ]
+      update_columns(sections: sections, updated_at: Time.current)
+    end
+
+    :saved
+  rescue ActiveRecord::RecordNotFound
+    :removed
+  end
+
+  def remove!
+    with_lock { destroy! }
+    :removed
+  rescue ActiveRecord::RecordNotFound
+    :already_removed
+  end
+
+  def revise(attributes, opened:)
+    wanted = attributes.to_h
+
+    with_lock do
+      self.sections = sections_after(wanted.delete("sections"), opened.fetch("sections", sections)) if wanted.key?("sections")
+      changed = wanted.reject { |field, value| opened.fetch(field, self[field]) == value }
+      clashing = changed.any? { |field, value| ![ opened.fetch(field, self[field]), value ].include?(self[field]) }
+      assign_attributes(changed)
+      next :clashed if clashing
+
+      save ? :saved : :invalid
+    end
+  rescue ActiveRecord::RecordNotFound
+    :removed
+  end
+
+  def age_range_label
+    AgeRange.label(age_range)
+  end
+
+  def score_mode_label
+    SCORE_MODE_LABELS.fetch(score_mode)
+  end
+
+  private
+
+    def sections_after(ticked, shown)
+      (sections | (ticked - shown)) - (shown - ticked)
+    end
+
+    def age_range_is_chosen
+      errors.add(:base, "Choose an age range.") unless AgeRange.keys.include?(age_range)
+    end
+
+    def sections_come_from_the_list
+      errors.add(:sections, "can only be ones Wayleaf offers") unless (sections - ActivitySection.keys).empty?
+    end
+end

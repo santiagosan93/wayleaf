@@ -22,11 +22,14 @@
     = stylesheet_link_tag :app, "data-turbo-track": "reload"
     = javascript_importmap_tags
 
-  %body{class: "bg-canvas text-ink font-sans text-[15px] leading-normal antialiased"}
+  %body{class: "bg-canvas text-ink font-sans text-[15px] leading-normal antialiased", data: {controller: "write-failure", action: "turbo:submit-start->write-failure#hide turbo:submit-end->write-failure#report"}}
     = render "layouts/header"
 
-    - if notice || alert
-      %p{class: ["mx-auto mt-6 max-w-page px-12 text-sm", alert ? "text-red-700" : "text-muted"], role: "status"}= notice || alert
+    #flash
+      - if notice || alert
+        = render "layouts/flash", message: notice || alert, alert: alert.present?
 
-    %main.mx-auto.max-w-page.px-12.pt-10.pb-28
+    %main.mx-auto.max-w-page.px-5.pt-10.pb-28.sm:px-12
       = yield
+
+    %p{class: "fixed inset-x-4 bottom-4 mx-auto max-w-md rounded-panel bg-ink px-4 py-3 text-sm text-surface shadow-lg", hidden: true, role: "alert", data: {write_failure_target: "message"}} That didn't go through. Check your connection and try again.

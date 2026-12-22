@@ -1,5 +1,5 @@
 class LibraryController < ApplicationController
   def show
-    @books = Current.grown_up.books.with_attached_cover.order("grown_up_books.created_at DESC")
+    @grown_up_books = Current.grown_up.grown_up_books.eager_load(book: { cover_attachment: :blob }).order(created_at: :desc)
   end
 end

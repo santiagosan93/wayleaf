@@ -13,6 +13,16 @@ export default class extends Controller {
   restore(event) {
     if (!event.persisted || this.label === undefined) return
 
+    this.enable()
+  }
+
+  fail({ detail: { success } }) {
+    if (success || this.label === undefined) return
+
+    this.enable()
+  }
+
+  enable() {
     this.buttonTarget.disabled = false
     this.setLabel(this.buttonTarget, this.label)
   }

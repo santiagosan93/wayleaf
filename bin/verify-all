@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+set -uo pipefail
+cd "$(dirname "$0")/.."
+scripts=.claude/skills/verify-wayleaf/scripts
+export VERIFY_PORT="${VERIFY_PORT:-3150}"
+export VERIFY_DB="wayleaf_verify_all_${VERIFY_PORT}"
+source "$scripts/env.sh" || exit 1
+
+pid="$(our_pid)"
+if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+  echo "another instance runs as pid $pid in $VERIFY_DIR; pick another VERIFY_PORT"; exit 1
+fi
+if [ -n "$(port_owner)" ]; then
+  echo "port $VERIFY_PORT is taken; pick another VERIFY_PORT"; exit 1
+fi
+
+finish() {
+  mkdir -p "$VERIFY_EVIDENCE/verify-all"
+  /bin/cp -f "$VERIFY_DIR"/*.out "$VERIFY_DIR/server.log" "$VERIFY_EVIDENCE/verify-all/" 2>/dev/null
+  "$scripts/cleanup.sh" >/dev/null
+}
+dropdb --if-exists "$VERIFY_DB"
+rm -rf "$VERIFY_DIR"
+trap finish EXIT
+"$scripts/launch.sh" || exit 1
+
+failed=0
+for script in sign_in.sh reading_groups.sh reading_group_layout.sh section_autosave.sh two_tabs.sh write_failures.sh text_widths.sh; do
+  args=()
+  [ "$script" = text_widths.sh ] && args=(verify-all/text-widths all)
+  if "$scripts/$script" ${args[@]+"${args[@]}"} >"$VERIFY_DIR/$script.out" 2>&1; then
+    echo "PASS $script: $(tail -1 "$VERIFY_DIR/$script.out")"
+  else
+    failed=1
+    echo "FAIL $script, last lines:"
+    tail -15 "$VERIFY_DIR/$script.out"
+  fi
+done
+
+[ "$failed" = 0 ] && echo "VERIFY-ALL PASS" || echo "VERIFY-ALL FAIL"
+exit "$failed"

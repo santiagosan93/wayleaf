@@ -10,7 +10,8 @@ class ChaptersController < ApplicationController
   private
 
     def set_book
-      @book = Current.grown_up.books.find(params[:book_id])
+      @book = Current.grown_up.books.find_by(id: params[:book_id])
+      book_gone unless @book
     end
 
     def require_unapproved_book

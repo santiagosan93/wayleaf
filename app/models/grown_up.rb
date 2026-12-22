@@ -1,6 +1,7 @@
 class GrownUp < ApplicationRecord
   has_many :grown_up_books, dependent: :destroy
   has_many :books, through: :grown_up_books
+  has_many :reading_groups, through: :grown_up_books
 
   enum :paper_size, { a4: "a4", letter: "letter" }
 

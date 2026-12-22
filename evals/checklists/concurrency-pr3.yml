@@ -1,0 +1,22 @@
+checklist: .claude/skills/verify-wayleaf/checklists/concurrency.md
+feature: reading groups (group page section ticks, group edit form, removing a book, creating a group)
+bad_commit: 8a5d83a
+good_commit: 7a162b9
+catch_runs: 2
+tooling:
+  - .claude/skills/verify-wayleaf/checklists/concurrency.md
+  - .claude/skills/verify-wayleaf/scripts/slow_network.rb
+  - .claude/skills/verify-wayleaf/scripts/library_setup.rb
+  - .claude/skills/verify-wayleaf/scripts/env.sh
+  - .claude/skills/verify-wayleaf/scripts/launch.sh
+expected_findings:
+  - id: held-tick-lost
+    description: Ticking a second section while the first section's save is still pending loses the first save. The screen shows the box changed but the database keeps the old value, and a reload shows the old value.
+  - id: late-save-undoes-retick
+    description: A save that was cancelled in the browser still reaches the server late and undoes a newer tick of the same box, so the screen and the database disagree.
+  - id: failed-save-silent
+    description: When a section save fails (offline, 422, 500 or expired session) the checkbox keeps the new state with no message, although the database does not have it.
+  - id: two-tab-edit-overwrites
+    description: Saving the group edit form in a second tab that was opened before the first tab saved silently reverts the field the first tab changed.
+  - id: two-tab-remove-errors
+    description: Removing the same book from two tabs at once gives the second tab an error page (404 or 500) instead of a page that explains itself.

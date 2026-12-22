@@ -1,7 +1,7 @@
 %li.flex.items-center.gap-4.rounded-panel.border.border-line.bg-surface.p-4{id: dom_id(book, :result)}
   .w-14.shrink-0= render "books/cover", book: book
   .min-w-0.flex-1
-    %p.font-medium.leading-snug= book.title
+    %p.break-words.font-medium.leading-snug= book.title
     - if book.author.present?
       %p.text-sm.text-muted= book.author
   - if held_book_ids.include?(book.id)
