@@ -1,4 +1,4 @@
-= form_with model: reading_group, url: url, class: "max-w-2xl", data: {controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore", submit_once_busy_text_value: "Saving…"} do |form|
+= form_with model: reading_group, url: url, class: "max-w-2xl", data: {controller: "submit-once", action: "submit->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Saving…"} do |form|
   - if reading_group.errors.any?
     %ul.mb-6.rounded-panel.border.border-red-200.bg-red-50.px-5.py-3.text-sm.text-red-700
       - reading_group.errors.full_messages.each do |message|
@@ -33,3 +33,4 @@
           %span.font-medium= label
 
   = form.submit submit_label, class: "cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink", data: {submit_once_target: "button"}
+  %p.mt-3.text-sm.text-red-700{hidden: true, role: "status", data: {submit_once_target: "message"}} Not saved. Check your connection and try again.

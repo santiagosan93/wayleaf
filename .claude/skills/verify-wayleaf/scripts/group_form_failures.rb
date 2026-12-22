@@ -56,6 +56,13 @@ begin
   end
 
   page.visit("/reading_groups/#{group}/edit")
+  page.fill_in("Name this reading group", with: "Typed with a stale token")
+  page.execute_script("document.querySelectorAll('input[name=authenticity_token]').forEach((input) => { input.value = 'stale' }); document.querySelector('meta[name=csrf-token]').content = 'stale'")
+  page.click_button("Save changes")
+  sleep 1
+  log("edit form, 422 from a stale form token (accepted, recorded only): landed on #{page.current_path} with title #{page.title.inspect}, typed name kept=#{page.has_field?('Name this reading group', with: 'Typed with a stale token', wait: 0)}")
+
+  page.visit("/reading_groups/#{group}/edit")
   page.fill_in("Name this reading group", with: "Typed before the session expired")
   page.driver.browser.manage.delete_all_cookies
   page.click_button("Save changes")
