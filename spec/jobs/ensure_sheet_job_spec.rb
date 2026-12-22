@@ -1,0 +1,62 @@
+require "rails_helper"
+
+RSpec.describe EnsureSheetJob do
+  let(:book) { create_book(uploader: create_grown_up, title: "Peter Pan", gutenberg_id: 16, chapter_titles: [ "Chapter I", "Chapter II" ]) }
+  let(:fake_ai) { @fake_ai }
+  let(:peter) { book.subjects.find_by!(key: "peter_pan").looks.first }
+
+  before { EnsureChapterAnalysedJob.perform_now(book.chapters.second.id) }
+
+  it "draws and attaches a sheet for a look and age range" do
+    described_class.perform_now(peter.id, "4_5")
+
+    sheet = peter.sheets.find_by!(age_range: "4_5")
+    expect(sheet).to be_drawn
+    expect(sheet.image).to be_attached
+    expect(fake_ai.image_prompts.first).to include("Peter Pan: slim boy").and include("Picture-book style for children aged 4 to 5")
+  end
+
+  it "keeps one sheet per age range" do
+    described_class.perform_now(peter.id, "4_5")
+    described_class.perform_now(peter.id, "11_13")
+
+    expect(peter.sheets.pluck(:age_range)).to contain_exactly("4_5", "11_13")
+    expect(fake_ai.image_prompts.last).to include("Storybook illustration for readers aged 11 to 13")
+  end
+
+  it "makes no calls the second time" do
+    described_class.perform_now(peter.id, "4_5")
+
+    expect { described_class.perform_now(peter.id, "4_5") }.not_to change { fake_ai.calls }
+  end
+
+  it "retries a refused image once without names" do
+    fake_ai.refuse_images_when { |prompt| prompt.include?("Peter") }
+
+    described_class.perform_now(peter.id, "4_5")
+
+    expect(fake_ai.image_prompts.size).to eq(2)
+    expect(fake_ai.image_prompts.second).not_to include("Peter")
+    expect(fake_ai.image_prompts.second).to include("character 3: slim boy")
+    expect(peter.sheets.find_by!(age_range: "4_5")).to be_drawn
+  end
+
+  it "marks the sheet refused when the nameless retry is refused too, and never asks again" do
+    fake_ai.refuse_images_when { |_prompt| true }
+
+    described_class.perform_now(peter.id, "4_5")
+
+    expect(fake_ai.image_prompts.size).to eq(2)
+    sheet = peter.sheets.find_by!(age_range: "4_5")
+    expect(sheet).to be_refused
+    expect(sheet.image).not_to be_attached
+    expect { described_class.perform_now(peter.id, "4_5") }.not_to change { fake_ai.calls }
+  end
+
+  it "leaves the sheet pending when the provider fails, so a retry draws it" do
+    allow(fake_ai).to receive(:image).and_raise(Ai::Error, "Google returned 503")
+
+    expect { described_class.perform_now(peter.id, "4_5") }.to have_enqueued_job(described_class)
+    expect(peter.sheets.find_by!(age_range: "4_5")).to be_pending
+  end
+end

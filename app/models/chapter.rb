@@ -6,6 +6,14 @@ class Chapter < ApplicationRecord
   validates :title, presence: true, length: { maximum: 200 }
   validates :position, presence: true, uniqueness: { scope: :book_id }
 
+  def analysed?
+    analyzed_at.present?
+  end
+
+  def up_to_here
+    book.chapters.where(position: ..position)
+  end
+
   def first_line
     paragraphs = text.split(/\n{2,}/).map(&:squish).reject(&:blank?)
     body = paragraphs.drop_while { |paragraph| title.squish.downcase.include?(paragraph.downcase) }

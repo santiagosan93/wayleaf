@@ -49,3 +49,7 @@ gem "dotenv", "~> 3.2", groups: [ :development, :test ]
 gem "omniauth", "~> 2.4"
 gem "omniauth-google-oauth2", "~> 1.2"
 gem "omniauth-rails_csrf_protection", "~> 2.0"
+
+gem "anthropic", "~> 2.12"
+
+gem "webmock", ">= 6.0", group: :test

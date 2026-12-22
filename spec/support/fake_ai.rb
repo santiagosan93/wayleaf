@@ -1,0 +1,47 @@
+class FakeAi
+  PNG = "\x89PNG\r\n\x1a\nfake".b.freeze
+
+  attr_reader :text_prompts, :image_prompts
+
+  def self.install!
+    fake = new
+    Ai::Client.adapters = { "anthropic" => fake, "google" => fake }
+    fake
+  end
+
+  def initialize
+    @text_prompts = []
+    @image_prompts = []
+    @image_responder = ->(_prompt) { PNG }
+  end
+
+  def calls
+    text_prompts.size + image_prompts.size
+  end
+
+  def refuse_images_when(&condition)
+    @image_responder = ->(prompt) { condition.call(prompt) ? nil : PNG }
+  end
+
+  def text(model:, prompt:, schema:)
+    @text_prompts << prompt
+    number = prompt[/=== CHAPTER (\d+)/, 1]
+    content = JSON.parse(Rails.root.join("spec/fixtures/ai/peter_pan_chapter_#{number}.json").read)
+    Ai::Reply.new(content: content, usage: { input_tokens: 100, output_tokens: 50 })
+  end
+
+  def image(model:, prompt:)
+    @image_prompts << prompt
+    Ai::Reply.new(content: @image_responder.call(prompt), usage: { images: 1 })
+  end
+end
+
+RSpec.configure do |config|
+  config.before do
+    @fake_ai = FakeAi.install!
+  end
+
+  config.after do
+    Ai::Client.reset_adapters!
+  end
+end

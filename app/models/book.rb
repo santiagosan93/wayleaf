@@ -3,6 +3,7 @@ class Book < ApplicationRecord
 
   belongs_to :uploader, class_name: "GrownUp"
   has_many :grown_up_books, dependent: :destroy
+  has_many :subjects, dependent: :destroy
   has_many :chapters, -> { order(:position) }, dependent: :destroy, inverse_of: :book
 
   has_one_attached :cover, dependent: :purge_later

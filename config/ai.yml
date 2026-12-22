@@ -1,0 +1,12 @@
+default: &default
+  chapter_analysis: <%= ENV.fetch("WAYLEAF_AI_CHAPTER_ANALYSIS", "anthropic:claude-opus-5-5") %>
+  reference_sheet: <%= ENV.fetch("WAYLEAF_AI_REFERENCE_SHEET", "google:gemini-3.1-flash-image") %>
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  <<: *default

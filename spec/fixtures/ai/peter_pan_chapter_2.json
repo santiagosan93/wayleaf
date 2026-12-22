@@ -1,0 +1,8 @@
+{
+  "summary": "Peter Pan comes through the window looking for his shadow.",
+  "new_subjects": [
+    { "key": "peter_pan", "kind": "character", "name": "Peter Pan",
+      "design_card": { "book_description": "A boy dressed in leaves.", "signature_colours": "green and brown", "signature_detail": "a small wooden pipe", "build": "slim boy" } }
+  ],
+  "look_changes": []
+}
