@@ -3,9 +3,8 @@ require "rails_helper"
 RSpec.describe "Submitting a form only once", js: true do
   def sign_in_as(name:, email:)
     mock_google_sign_in(name: name, email: email)
-    visit root_path
-    click_button "Sign in with Google"
-    expect(page).to have_text("Your library")
+    visit "/auth/google_oauth2/callback"
+    expect(page).to have_current_path(root_path)
   end
 
   def hold_submissions
