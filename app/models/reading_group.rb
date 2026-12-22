@@ -28,8 +28,12 @@ class ReadingGroup < ApplicationRecord
     :saved
   end
 
-  def revise(attributes)
-    update(attributes) ? :saved : :invalid
+  def revise(attributes, opened:)
+    wanted = attributes.to_h
+    with_lock do
+      self.sections = sections_after(wanted.delete("sections"), opened.fetch("sections", sections)) if wanted.key?("sections")
+      update(wanted) ? :saved : :invalid
+    end
   rescue ActiveRecord::StaleObjectError
     self.lock_version = self.class.where(id: id).pick(:lock_version)
     :stale
@@ -44,6 +48,10 @@ class ReadingGroup < ApplicationRecord
   end
 
   private
+
+    def sections_after(ticked, shown)
+      (sections | (ticked - shown)) - (shown - ticked)
+    end
 
     def age_range_is_chosen
       errors.add(:base, "Choose an age range.") unless AgeRange.keys.include?(age_range)

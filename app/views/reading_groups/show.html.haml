@@ -39,6 +39,8 @@
     %p.mt-1.text-sm.text-muted Tick the parts you want. This group remembers your choice.
     = form_with model: @reading_group, class: "mt-4", data: {controller: "section-autosave", section_autosave_token_value: form_authenticity_token} do |form|
       = hidden_field_tag "reading_group[sections][]", "", id: nil
+      - ([ "" ] + @reading_group.sections).each do |key|
+        = hidden_field_tag "opened[sections][]", key, id: nil
       - ActivitySection::ALL.each do |section|
         %label.flex.cursor-pointer.items-start.gap-3.py-2
           = check_box_tag "reading_group[sections][]", section.key, @reading_group.sections.include?(section.key), id: "section_#{section.key}", class: "mt-1 cursor-pointer", data: {section_autosave_target: "box", action: "change->section-autosave#queue", section_autosave_url_param: reading_group_section_path(@reading_group, section.key)}

@@ -24,7 +24,7 @@ class ReadingGroupsController < ApplicationController
   end
 
   def update
-    case @reading_group.revise(reading_group_params)
+    case @reading_group.revise(reading_group_params, opened: opened_params)
     when :saved
       redirect_to @reading_group, notice: "Saved.", status: :see_other
     when :invalid
@@ -57,5 +57,9 @@ class ReadingGroupsController < ApplicationController
 
     def reading_group_params
       params.expect(reading_group: [ :name, :age_range, :score_mode, :lock_version, sections: [] ])
+    end
+
+    def opened_params
+      params.fetch(:opened, {}).permit(sections: []).to_h
     end
 end
