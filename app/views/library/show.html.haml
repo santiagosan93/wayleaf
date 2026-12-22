@@ -18,11 +18,11 @@
         - if book.chapters_approved?
           = link_to grown_up_book_path(grown_up_book), class: "block" do
             = render "books/cover", book: book
-            %p.mt-3.text-sm.font-medium.leading-snug= book.title
+            %p.mt-3.break-words.text-sm.font-medium.leading-snug= book.title
         - else
           = render "books/cover", book: book
-          %p.mt-3.text-sm.font-medium.leading-snug= book.title
+          %p.mt-3.break-words.text-sm.font-medium.leading-snug= book.title
         - if book.author.present?
-          %p.text-xs.text-muted= book.author
+          %p.break-words.text-xs.text-muted= book.author
         - unless book.chapters_approved?
           = link_to "Check chapters", book_chapters_path(book), class: "mt-2 inline-block rounded-full bg-soft px-3 py-1 text-xs font-medium text-accent"

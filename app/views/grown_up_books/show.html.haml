@@ -5,9 +5,9 @@
   .w-24.shrink-0= render "books/cover", book: book
   .min-w-0.flex-1
     = link_to "← Library", root_path, class: "text-sm text-muted hover:text-ink"
-    %h1.mt-1.font-heading.text-3xl.font-semibold.tracking-tight= book.title
+    %h1.mt-1.break-words.font-heading.text-3xl.font-semibold.tracking-tight= book.title
     - if book.author.present?
-      %p.mt-1.text-muted= book.author
+      %p.mt-1.break-words.text-muted= book.author
   = link_to "+ New reading group", new_grown_up_book_reading_group_path(@grown_up_book), class: "shrink-0 rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
 
 - if @grown_up_book.reading_groups.empty?
@@ -21,9 +21,9 @@
   %h2.mb-3.font-heading.text-lg.font-semibold Reading groups
   %ul.grid.gap-3.sm:grid-cols-2
     - @grown_up_book.reading_groups.each do |reading_group|
-      %li{id: dom_id(reading_group)}
+      %li.min-w-0{id: dom_id(reading_group)}
         = link_to reading_group_path(reading_group), class: "block rounded-panel border border-line bg-surface p-5 hover:border-accent" do
-          %p.font-heading.text-lg.font-semibold= reading_group.name
+          %p.break-words.font-heading.text-lg.font-semibold= reading_group.name
           %p.mt-2.flex.flex-wrap.gap-2
             %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent Ages #{reading_group.age_range_label}
             %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent= reading_group.score_mode_label

@@ -4,16 +4,17 @@ class ReadingGroup < ApplicationRecord
   belongs_to :grown_up_book
   has_one :book, through: :grown_up_book
 
-  enum :score_mode, { everyone: "everyone", team: "team" }, default: :everyone, validate: true
+  enum :score_mode, { everyone: "everyone", team: "team" }, default: :everyone, validate: { message: "isn't one of the two choices" }
 
   attribute :sections, default: -> { ActivitySection.keys }
 
   validates :name, presence: true, length: { maximum: 60 }
-  validates :age_range, inclusion: { in: AgeRange.keys }
+  validate :age_range_is_chosen
   validate :sections_come_from_the_list
 
   def sections=(keys)
-    super(Array(keys).map(&:to_s).compact_blank.uniq)
+    given = Array(keys).map(&:to_s).compact_blank.uniq
+    super((ActivitySection.keys & given) + (given - ActivitySection.keys))
   end
 
   def age_range_label
@@ -26,7 +27,11 @@ class ReadingGroup < ApplicationRecord
 
   private
 
+    def age_range_is_chosen
+      errors.add(:base, "Choose an age range.") unless AgeRange.keys.include?(age_range)
+    end
+
     def sections_come_from_the_list
-      errors.add(:sections, "include something Wayleaf doesn't offer") unless (sections - ActivitySection.keys).empty?
+      errors.add(:sections, "can only be ones Wayleaf offers") unless (sections - ActivitySection.keys).empty?
     end
 end

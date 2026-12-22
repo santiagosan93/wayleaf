@@ -43,6 +43,17 @@ RSpec.describe ReadingGroup do
     expect(build_group(sections: %w[ making homework ])).not_to be_valid
   end
 
+  it "stores sections in the fixed order whatever order they were given" do
+    expect(build_group(sections: %w[ play before_reading making ]).sections).to eq(%w[ before_reading making play ])
+  end
+
+  it "tells a grown-up in plain words what to fix" do
+    group = build_group(age_range: nil, score_mode: "boss_fight", sections: %w[ homework ])
+    group.valid?
+
+    expect(group.errors.full_messages).to eq([ "Score mode isn't one of the two choices", "Choose an age range.", "Sections can only be ones Wayleaf offers" ])
+  end
+
   it "keeps the sections it was saved with" do
     group = build_group(sections: %w[ play ])
     group.save!

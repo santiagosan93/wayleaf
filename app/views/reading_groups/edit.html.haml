@@ -1,7 +1,7 @@
 - content_for :title, "Edit #{@reading_group.name_was} · Wayleaf"
 
 .mb-8
-  = link_to "← #{@reading_group.name_was}", reading_group_path(@reading_group), class: "text-sm text-muted hover:text-ink"
+  = link_to "← #{@reading_group.name_was}", reading_group_path(@reading_group), class: "block break-words text-sm text-muted hover:text-ink"
   %h1.mt-1.font-heading.text-3xl.font-semibold.tracking-tight Edit reading group
   %p.mt-1.max-w-2xl.text-muted Later packs follow the new settings.
 

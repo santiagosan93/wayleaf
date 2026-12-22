@@ -80,6 +80,22 @@ RSpec.describe "Reading groups" do
       expect(page.css("input[type=checkbox][checked]")).to be_empty
     end
 
+    it "refreshes the group page in place so an auto-saved tick keeps the scroll, with a hint true at any width" do
+      group = create_group(alex.shelve!(book))
+
+      get reading_group_path(group)
+
+      expect(page.at_css("meta[name='turbo-refresh-method']")["content"]).to eq("morph")
+      expect(page.at_css("meta[name='turbo-refresh-scroll']")["content"]).to eq("preserve")
+      expect(response.body).not_to include("on the right")
+
+      patch reading_group_path(group), params: { reading_group: { sections: [ "", "play" ] } }
+      expect(flash[:notice]).to be_nil
+
+      patch reading_group_path(group), params: { reading_group: { name: "Renamed", age_range: "4_5" } }
+      expect(flash[:notice]).to eq("Saved.")
+    end
+
     it "changes the age range and score mode, which show after reloading" do
       group = create_group(alex.shelve!(book))
 
@@ -100,6 +116,24 @@ RSpec.describe "Reading groups" do
       expect(ReadingGroup.count).to eq(0)
     end
 
+    it "asks for an age range in plain words" do
+      shelf = alex.shelve!(book)
+
+      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "No age" } }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include("Choose an age range.")
+      expect(response.body).not_to include("not included in the list")
+    end
+
+    it "saves sections in the fixed order whatever order they arrive in" do
+      group = create_group(alex.shelve!(book))
+
+      patch reading_group_path(group), params: { reading_group: { sections: [ "", "play", "before_reading", "making" ] } }
+
+      expect(group.reload.sections).to eq(%w[ before_reading making play ])
+    end
+
     it "refuses an age range, score mode or section outside the lists" do
       shelf = alex.shelve!(book)
       group = create_group(shelf)
@@ -109,6 +143,7 @@ RSpec.describe "Reading groups" do
 
       patch reading_group_path(group), params: { reading_group: { score_mode: "boss_fight" } }
       expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include("Score mode isn&#39;t one of the two choices")
 
       patch reading_group_path(group), params: { reading_group: { sections: [ "homework" ] } }
       expect(response).to have_http_status(:unprocessable_entity)

@@ -1,7 +1,7 @@
 - content_for :title, "New reading group · Wayleaf"
 
 .mb-8
-  = link_to "← #{@grown_up_book.book.title}", grown_up_book_path(@grown_up_book), class: "text-sm text-muted hover:text-ink"
+  = link_to "← #{@grown_up_book.book.title}", grown_up_book_path(@grown_up_book), class: "block break-words text-sm text-muted hover:text-ink"
   %h1.mt-1.font-heading.text-3xl.font-semibold.tracking-tight New reading group
   %p.mt-1.max-w-2xl.text-muted Give the kids a name and pick their age range. You can change both whenever you like.
 
