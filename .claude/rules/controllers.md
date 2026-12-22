@@ -26,4 +26,6 @@ Private controller methods are limited to reading params (strong parameters, one
 
 Checks on input that no model backs, such as an uploaded file, live in the service that receives the input and raise an error the controller rescues, not inline in the action.
 
-An autosaved field sends one per-field set operation (`on=true` for one key), never the whole collection. Last write wins on a whole set, and per-key sets commute.
+An autosaved field sends one per-field set operation (`on=true` for one key), never the whole collection. Last write wins on a whole set, and per-key sets commute. The no-JavaScript fallback may save the whole set in one submit, because one submit cannot race itself.
+
+A form that updates a whole record carries `lock_version`. A save from a form opened before another save answers 409 with a plain message, keeps what was typed, and overwrites nothing (see `ReadingGroup#revise`).

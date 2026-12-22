@@ -78,7 +78,7 @@ RSpec.describe "Reading groups" do
 
       ActivitySection.keys.each { |key| set_section(group, key, false) }
 
-      expect(response).to redirect_to(reading_group_path(group))
+      expect(response).to have_http_status(:no_content)
       expect(group.reload.sections).to eq([])
       get reading_group_path(group)
       expect(page.css("input[type=checkbox][checked]")).to be_empty
@@ -189,7 +189,7 @@ RSpec.describe "Reading groups" do
       expect(list["data-section-autosave-token-value"]).to be_present
       expect(list.css("input[type=checkbox]").map { |box| [ box["value"], box["data-section-autosave-target"], box["data-action"], box["data-section-autosave-url-param"] ] }).to eq(ActivitySection.keys.map { |key| [ key, "box", "change->section-autosave#queue", reading_group_section_path(group, key) ] })
       expect(list.at_css("[data-section-autosave-target=message]")).to have_attributes(text: "Not saved, try again.")
-      expect(list.at_css("[data-section-autosave-target=message]")["hidden"]).to be_present
+      expect(list.at_css("[data-section-autosave-target=message]").key?("hidden")).to be(true)
       expect(list.css("noscript input[type=submit]").map { |button| button["value"] }).to eq([ "Save choices" ])
     end
 

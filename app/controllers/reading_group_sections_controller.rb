@@ -4,10 +4,7 @@ class ReadingGroupSectionsController < ApplicationController
   def update
     case @reading_group.set_section!(params[:id], on)
     when :saved
-      respond_to do |format|
-        format.turbo_stream { head :no_content }
-        format.html { redirect_to @reading_group, status: :see_other }
-      end
+      head :no_content
     when :unknown_section
       head :unprocessable_entity
     end

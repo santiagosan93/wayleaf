@@ -56,6 +56,6 @@ class ReadingGroupsController < ApplicationController
     end
 
     def reading_group_params
-      params.expect(reading_group: [ :name, :age_range, :score_mode, :lock_version ])
+      params.expect(reading_group: [ :name, :age_range, :score_mode, :lock_version, sections: [] ])
     end
 end
