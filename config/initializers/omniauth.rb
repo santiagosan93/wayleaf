@@ -8,7 +8,10 @@ if Rails.env.development? && ENV.fetch("WAYLEAF_FAKE_GOOGLE", "false") == "true"
   OmniAuth.config.test_mode = true
   OmniAuth.config.mock_auth[:google_oauth2] = OmniAuth::AuthHash.new(
     provider: "google_oauth2",
-    uid: "fake-google-uid",
-    info: { email: "grown-up@example.com", name: "Alex Rivera" }
+    uid: ENV.fetch("WAYLEAF_FAKE_GOOGLE_UID", "fake-google-uid"),
+    info: {
+      email: ENV.fetch("WAYLEAF_FAKE_GOOGLE_EMAIL", "grown-up@example.com"),
+      name: ENV.fetch("WAYLEAF_FAKE_GOOGLE_NAME", "Alex Rivera")
+    }
   )
 end

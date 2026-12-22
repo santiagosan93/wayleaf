@@ -1,0 +1,7 @@
+%div{class: "relative aspect-[2/3] w-full overflow-hidden rounded-cover bg-soft shadow-cover", data: {cover: book.id}}
+  - if book.cover.attached? && book.cover.variable?
+    = image_tag book.cover.variant(resize_to_limit: [ 400, 600 ]), alt: "Cover of #{book.title}", class: "size-full object-cover", loading: "lazy"
+  - else
+    %div.flex.size-full.items-center.justify-center.p-4.text-center
+      %span.font-heading.text-base.font-semibold.leading-snug.text-accent= book.title
+  %span{class: "pointer-events-none absolute inset-0 rounded-cover ring-1 ring-inset ring-ink/10"}

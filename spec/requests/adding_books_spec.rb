@@ -1,0 +1,194 @@
+require "rails_helper"
+
+RSpec.describe "Adding a book from an EPUB" do
+  let(:removable) { [ "Peter Pan", "[PETER AND WENDY]", "Contents", "THE FULL PROJECT GUTENBERG™ LICENSE" ] }
+
+  def sign_in_as(name, email)
+    mock_google_sign_in(name: name, email: email)
+    get "/auth/google_oauth2/callback"
+  end
+
+  def upload(path)
+    post books_path, params: { epub: uploaded_epub(path) }
+  end
+
+  def page
+    Nokogiri::HTML(response.body)
+  end
+
+  def approve(book, removing: [])
+    ids = book.chapters.where(title: removing).pluck(:id)
+    post book_chapter_approval_path(book), params: { remove_chapter_ids: ids }
+  end
+
+  def approve_peter_pan
+    upload peter_pan_fixture
+    book = Book.find_by!(gutenberg_id: 16)
+    approve book, removing: removable
+    book
+  end
+
+  before { sign_in_as("Alex Rivera", "alex@example.com") }
+
+  it "shows the chapter list of an uploaded Gutenberg book, then approves it without the extras and shows its cover in the library" do
+    upload peter_pan_fixture
+    book = Book.find_by!(gutenberg_id: 16)
+
+    expect(response).to redirect_to(book_chapters_path(book))
+
+    follow_redirect!
+
+    expect(response.body).to include("Check the chapters of Peter Pan")
+    expect(page.css("li[id^='chapter_']").size).to eq(21)
+    chapter_one = page.at_css("#chapter_#{book.chapters.find_by!(position: 4).id}")
+    expect(chapter_one.text).to include("Chapter I. PETER BREAKS THROUGH", "All children, except one, grow up.")
+    expect(book.chapters.count).to eq(21)
+
+    approve book, removing: removable
+
+    expect(response).to redirect_to(root_path)
+    expect(flash[:notice]).to eq("Peter Pan is in your library.")
+    expect(book.chapters.pluck(:position)).to eq((1..17).to_a)
+    expect(book.chapters.first.title).to eq("Chapter I. PETER BREAKS THROUGH")
+
+    get root_path
+
+    expect(response.body).to include(%(alt="Cover of Peter Pan"))
+  end
+
+  it "keeps a chapter that was ticked for removal and then unticked" do
+    upload build_epub(title: "Tiny Tale")
+    book = Book.find_by!(title: "Tiny Tale")
+
+    approve book
+
+    expect(book.chapters.count).to eq(3)
+  end
+
+  it "leaves the library showing a placeholder cover for a book without one" do
+    upload build_epub(title: "Tiny Tale")
+    approve Book.find_by!(title: "Tiny Tale")
+
+    get root_path
+
+    cover = page.at_css("li [data-cover]")
+    expect(cover.text).to include("Tiny Tale")
+    expect(cover.css("img")).to be_empty
+  end
+
+  it "lists a book in the library with a link to check its chapters until they are approved" do
+    upload build_epub(title: "Tiny Tale")
+    book = Book.find_by!(title: "Tiny Tale")
+
+    get root_path
+
+    expect(page.at_css("a[href='#{book_chapters_path(book)}']").text).to eq("Check chapters")
+
+    get book_chapters_path(book)
+
+    expect(response.body).to include("Check the chapters of Tiny Tale")
+  end
+
+  it "lets a second grown-up find the Gutenberg book and add it without a chapter check" do
+    approve_peter_pan
+    upload build_epub(title: "My Private Story", author: "Mia Writer")
+    approve Book.find_by!(title: "My Private Story")
+    delete sign_out_path
+
+    sign_in_as("Sam Lee", "sam@example.com")
+    get new_book_path
+
+    expect(response.body).to include("Well-loved classics", "Peter Pan", "Add to my library")
+    expect(response.body).not_to include("My Private Story")
+
+    get new_book_path(q: "barrie")
+    post grown_up_books_path(book_id: Book.find_by!(gutenberg_id: 16).id)
+
+    expect(response).to redirect_to(root_path)
+
+    get root_path
+
+    expect(response.body).to include(%(alt="Cover of Peter Pan"))
+    expect(response.body).not_to include("Check chapters")
+    expect(Book.where(gutenberg_id: 16).count).to eq(1)
+    expect(Book.find_by!(gutenberg_id: 16).chapters.count).to eq(17)
+
+    get new_book_path(q: "private story")
+
+    expect(response.body).to include("Nobody has added a book matching")
+  end
+
+  it "reuses the stored copy when a second grown-up uploads a Gutenberg book already in the catalog" do
+    approve_peter_pan
+    delete sign_out_path
+    sign_in_as("Sam Lee", "sam@example.com")
+
+    upload peter_pan_fixture
+
+    expect(response).to redirect_to(root_path)
+    expect(flash[:notice]).to eq("Peter Pan is in your library.")
+    expect(Book.where(gutenberg_id: 16).count).to eq(1)
+  end
+
+  it "keeps books the first grown-up has not approved out of search" do
+    upload peter_pan_fixture
+    delete sign_out_path
+    sign_in_as("Sam Lee", "sam@example.com")
+
+    get new_book_path(q: "peter")
+
+    expect(response.body).to include("Nobody has added a book matching")
+  end
+
+  it "keeps another grown-up's chapter check out of reach" do
+    upload build_epub(title: "Tiny Tale")
+    book = Book.find_by!(title: "Tiny Tale")
+    delete sign_out_path
+    sign_in_as("Sam Lee", "sam@example.com")
+
+    get book_chapters_path(book)
+
+    expect(response).to have_http_status(:not_found)
+  end
+
+  it "refuses a DRM-locked book with a clear message" do
+    locked = %(<encryption xmlns="urn:oasis:names:tc:opendocument:xmlns:container" xmlns:enc="http://www.w3.org/2001/04/xmlenc#"><enc:EncryptedData><enc:EncryptionMethod Algorithm="http://www.w3.org/2001/04/xmlenc#aes128-cbc"/></enc:EncryptedData></encryption>)
+
+    upload build_epub(encryption: locked)
+
+    expect(response).to redirect_to(new_book_path)
+
+    follow_redirect!
+
+    expect(response.body).to include("locked with DRM", "Standard Ebooks", "Project Gutenberg")
+    expect(Book.count).to eq(0)
+  end
+
+  it "refuses a file that is not an EPUB" do
+    path = File.join(Dir.mktmpdir, "notes.epub")
+    File.write(path, "plain text")
+
+    upload path
+
+    expect(response).to redirect_to(new_book_path)
+    expect(flash[:alert]).to eq("This file isn't a valid EPUB.")
+    expect(Book.count).to eq(0)
+  end
+
+  it "asks for a file when none is chosen" do
+    post books_path
+
+    expect(response).to redirect_to(new_book_path)
+    expect(flash[:alert]).to eq("Choose an EPUB file to upload.")
+  end
+
+  it "shows book text as plain text, never as markup" do
+    upload build_epub(title: "&lt;i&gt;Bold&lt;/i&gt; Title", chapters: [ { title: "&lt;b&gt;One&lt;/b&gt;", body: "&lt;script&gt;alert(1)&lt;/script&gt;" } ])
+
+    follow_redirect!
+
+    expect(response.body).to include("Check the chapters of &lt;i&gt;Bold&lt;/i&gt; Title")
+    expect(page.css("main script")).to be_empty
+    expect(page.css("main b, main i")).to be_empty
+  end
+end

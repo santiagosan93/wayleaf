@@ -8,6 +8,7 @@ class CreateGrownUps < ActiveRecord::Migration[8.1]
 
       t.timestamps
     end
+
     add_index :grown_ups, :google_uid, unique: true
   end
 end

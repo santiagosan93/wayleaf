@@ -38,7 +38,8 @@ Read-only. Exit 0 means the instance is ours and worth driving. Run it whenever 
 Read [features/README.md](features/README.md) and the matching feature file first. Then use the lightest tool that exercises the real user path:
 
 - For status codes and headers, run `scripts/http.sh <path> <evidence-subdir>`.
-- For rendered pages, run `scripts/browse.sh <path> <evidence-subdir> [css-selector-to-wait-for]`. It opens headless Chrome through Capybara and saves `page.png`, `page.txt` and `meta.txt`. On a new machine, selenium-manager downloads chromedriver once, which needs network access.
+- For rendered pages, run `scripts/browse.sh <path> <evidence-subdir> [css-selector-to-wait-for]`. It opens headless Chrome through Capybara (the `capybara` and `selenium-webdriver` gems are in the Gemfile `development` group with `require: false`, and `bundle exec` loads them) and saves `page.png`, `page.txt` and `meta.txt`. On a new machine, selenium-manager downloads chromedriver once, which needs network access.
+- Wayleaf has no system specs (`Wayleaf/NoSystemSpecs`), so browser-only behaviour is checked here.
 - For clicks and forms, write a script next to `browse.rb` that reuses its Capybara session. Find elements by label, link text, id or `data-*` attribute, never by position. Link a reused script from its feature file.
 
 ## Evidence

@@ -1,0 +1,40 @@
+- content_for :title, "Add a book · Wayleaf"
+
+.mb-8
+  %h1.font-heading.text-3xl.font-semibold.tracking-tight Add a book
+  %p.mt-1.text-muted Find a book other grown-ups have already added, or upload an EPUB of your own.
+
+%section.mb-10
+  = form_with url: new_book_path, method: :get, class: "flex gap-3" do |form|
+    = form.label :q, "Search by title or author", class: "sr-only"
+    = form.search_field :q, value: @query, placeholder: "Search by title or author", class: "w-full rounded-panel border border-line bg-surface px-4 py-2"
+    = form.submit "Search", name: nil, class: "cursor-pointer rounded-panel bg-accent px-5 py-2 text-sm font-medium text-accent-ink"
+
+  - if @query.blank?
+    %h2.mt-8.mb-3.font-heading.text-lg.font-semibold Well-loved classics
+    - if @classics.any?
+      %ul.grid.gap-3.sm:grid-cols-2
+        = render partial: "books/result", collection: @classics, as: :book, locals: {held_book_ids: @held_book_ids}
+    - else
+      %p.text-muted No classics have been added yet. Upload one below and it will show up here for everyone.
+  - elsif @results.any?
+    %h2.mt-8.mb-3.font-heading.text-lg.font-semibold Results for “#{@query}”
+    %ul.grid.gap-3.sm:grid-cols-2
+      = render partial: "books/result", collection: @results, as: :book, locals: {held_book_ids: @held_book_ids}
+  - else
+    %p.mt-8.text-muted Nobody has added a book matching “#{@query}” yet.
+
+%section.rounded-panel.border.border-line.bg-surface.p-6
+  %h2.font-heading.text-lg.font-semibold Upload an EPUB
+  %p.mt-1.text-sm.text-muted
+    Books must be DRM-free. Free ones can be found at Standard Ebooks and Project Gutenberg.
+    Books from Project Gutenberg are shared with every grown-up once their chapters are checked.
+  = form_with url: books_path, multipart: true, class: "mt-4 flex flex-wrap items-center gap-3", data: {turbo: false, controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore", submit_once_busy_text_value: "Uploading…"} do |form|
+    = form.label :epub, "EPUB file", class: "sr-only"
+    = form.file_field :epub, accept: ".epub,application/epub+zip", class: "text-sm"
+    = form.submit "Upload book", class: "cursor-pointer rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink", data: {submit_once_target: "button"}
+  - if @query.present? && @results.none?
+    %p.mt-4.text-sm
+      Looking for it on Project Gutenberg?
+      = link_to "Search Project Gutenberg for “#{@query}”", "https://www.gutenberg.org/ebooks/search/?query=#{CGI.escape(@query)}", target: "_blank", rel: "noopener noreferrer", class: "font-medium text-accent underline"
+      Download its EPUB there, then upload it here.

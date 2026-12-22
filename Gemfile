@@ -23,6 +23,7 @@ gem "thruster", require: false
 
 gem "image_processing", "~> 2.0"
 gem "ruby-vips", require: false
+gem "rubyzip", "~> 3.0"
 
 group :development, :test do
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
@@ -38,11 +39,9 @@ end
 
 group :development do
   gem "web-console"
-end
 
-group :test do
-  gem "capybara"
-  gem "selenium-webdriver"
+  gem "capybara", require: false
+  gem "selenium-webdriver", require: false
 end
 
 gem "dotenv", "~> 3.2", groups: [ :development, :test ]
