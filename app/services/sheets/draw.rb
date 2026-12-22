@@ -15,8 +15,8 @@ module Sheets
       sheet.with_lock do
         next sheet if sheet.finished?
 
-        image = request_image(prompt.to_s) || (request_image(prompt.nameless) if prompt.nameless != prompt.to_s)
-        attach_or_refuse(sheet, image)
+        reply = drawn_reply(request_image(prompt.to_s))
+        attach_or_refuse(sheet, reply)
         sheet
       end
     end
@@ -34,13 +34,21 @@ module Sheets
       end
 
       def request_image(text)
-        Ai::Client.new(:reference_sheet).image(prompt: text).content
+        Ai::Client.new(:reference_sheet).image(prompt: text)
       end
 
-      def attach_or_refuse(sheet, image)
-        return sheet.refused! unless image
+      def drawn_reply(reply)
+        return reply unless reply.refused? && prompt.nameless != prompt.to_s
 
-        sheet.image.attach(io: StringIO.new(image), filename: "#{@look.subject.key}-#{@age_range}.png", content_type: "image/png")
+        request_image(prompt.nameless)
+      end
+
+      def attach_or_refuse(sheet, reply)
+        return sheet.refused! if reply.refused?
+
+        content_type = reply.content_type || "image/png"
+        extension = MiniMime.lookup_by_content_type(content_type)&.extension || "png"
+        sheet.image.attach(io: StringIO.new(reply.content), filename: "#{@look.subject.key}-#{@age_range}.#{extension}", content_type: content_type)
         sheet.drawn!
       end
   end

@@ -51,4 +51,14 @@ RSpec.describe EnsureChapterAnalysedJob do
     expect(wendy.look_for(book.chapters.second).design_card["signature_detail"]).to eq("a blue hair ribbon")
     expect(wendy.look_for(book.chapters.third).design_card["signature_detail"]).to eq("a leaf dress")
   end
+
+  it "does not retry a refused chapter and returns :refused" do
+    allow(fake_ai).to receive(:text).and_return(Ai::Reply.new(content: nil, usage: {}))
+
+    expect(described_class.perform_now(book.chapters.second.id)).to eq(:refused)
+
+    expect(book.chapters.first.reload.analysis_refused_at).to be_present
+    expect(book.chapters.first.analysis).to be_nil
+    expect(fake_ai).to have_received(:text).once
+  end
 end

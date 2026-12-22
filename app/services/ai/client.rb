@@ -16,7 +16,7 @@ module Ai
 
     def initialize(task)
       @task = task.to_s
-      @provider, @model = Rails.application.config_for(:ai).fetch(@task.to_sym).split(":", 2)
+      @provider, @model = Config.provider_and_model(@task)
     end
 
     def text(prompt:, schema:)

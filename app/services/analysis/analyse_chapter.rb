@@ -10,22 +10,15 @@ module Analysis
 
     def call
       @chapter.with_lock do
-        next @chapter if @chapter.analysed?
+        next @chapter if @chapter.analysed? || @chapter.analysis_refused?
 
-        analysis = request_analysis
-        record(analysis)
+        reply = Ai::Client.new(:chapter_analysis).text(prompt: Prompt.new(@chapter).to_s, schema: Schema::CHAPTER)
+        reply.refused? ? @chapter.update!(analysis_refused_at: Time.current) : record(reply.content)
         @chapter
       end
     end
 
     private
-
-      def request_analysis
-        reply = Ai::Client.new(:chapter_analysis).text(prompt: Prompt.new(@chapter).to_s, schema: Schema::CHAPTER)
-        raise Ai::Refused, "chapter #{@chapter.position} analysis was refused" if reply.refused?
-
-        reply.content
-      end
 
       def record(analysis)
         book = @chapter.book

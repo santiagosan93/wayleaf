@@ -9,7 +9,7 @@ The tables Wayleaf needs for its first version, and the rules they follow. Terms
 | `grown_ups` | `google_uid` (unique), `email`, `name`, `paper_size` (`a4` or `letter`, default `a4`) | PR 1 |
 | `books` | `title`, `author`, `gutenberg_id` (unique when present, read from the EPUB's identifier), `uploader_id` (the grown-up who uploaded it), `chapters_approved_at`. Attachments: `cover`, `source_file` | PR 2 |
 | `grown_up_books` | `grown_up_id`, `book_id`, unique together | PR 2 |
-| `chapters` | `book_id`, `position` (unique per book), `title`, `text`, `analysis` (JSON), `analyzed_at` | PR 2 |
+| `chapters` | `book_id`, `position` (unique per book), `title`, `text`, `analysis` (JSON), `analyzed_at`, `analysis_refused_at` | PR 2, PR 4 |
 | `reading_groups` | `grown_up_book_id`, `name`, `age_range`, `score_mode` (`everyone` or `team`), `sections` (list of section keys, all six by default) | PR 3 |
 | `subjects` | `book_id`, `kind` (`character`, `place` or `object`), `key` (a slug the analysis gives it, unique per book), `name`, `first_chapter_id` | PR 4 |
 | `looks` | `subject_id`, `from_chapter_id`, `design_card` (JSON: `book_description`, `signature_colours`, `signature_detail`, `build`), unique on subject and from chapter | PR 4 |
@@ -34,7 +34,7 @@ grown_ups ─< grown_up_books >─ books ─< chapters ─< chapter_packs ─< p
 - **"Ready" is worked out, not stored.** A pack is ready for a group when none of its pictures is pending and every section the group chose is ready. There is no pack status column to keep in sync.
 - **Score mode generates nothing.** The scoring paragraph in the reading guide is fixed wording filled with the chapter's points and target, chosen when the PDF is built.
 - **Looks follow the spoiler rule.** A character or place whose appearance changes gets a second look from the chapter where it changes. Sheets belong to a look, so a later look never appears in an earlier chapter.
-- **Chapters are analysed in order.** Analysing chapter 5 first analyses chapters 1 to 4 if they haven't been, so Wayleaf knows which characters and places already exist.
+- **Chapters are analysed in order.** Analysing chapter 5 first analyses chapters 1 to 4 if they haven't been, so Wayleaf knows which characters and places already exist. If Claude refuses a chapter, `analysis_refused_at` is set and that is final: Claude is never asked about it again, and the chapters after it are not analysed either, because they need it for context. Asking for sheets of a chapter at or after a refused one makes no calls and returns `:analysis_refused`.
 - **Generation only makes what is missing.** Each generation job reads what exists and makes only the difference, so running it twice, or after a crash, ends in the same state.
 - **Fixed lists live in code.** The four age ranges with their art styles, the six activity sections and the activity table are constants in code, not tables.
 - **Files live in Active Storage.** Covers, uploaded book files, sheet images and picture images are Active Storage attachments, never stored in a database column. Text and JSON stay in Postgres.

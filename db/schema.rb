@@ -63,6 +63,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
     t.datetime "analyzed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "analysis_refused_at"
     t.index ["book_id", "position"], name: "index_chapters_on_book_id_and_position", unique: true
     t.index ["book_id"], name: "index_chapters_on_book_id"
   end
