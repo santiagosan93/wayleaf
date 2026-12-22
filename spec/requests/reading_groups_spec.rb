@@ -17,6 +17,25 @@ RSpec.describe "Reading groups" do
     patch reading_group_section_path(group, key), params: { on: on }
   end
 
+  def form_fields(selector)
+    page.css("#{selector} input").filter_map do |input|
+      next if input["type"] == "submit"
+      next if %w[ radio checkbox ].include?(input["type"]) && !input["checked"]
+
+      [ input["name"], input["value"].to_s ]
+    end
+  end
+
+  def submit_form(group, fields, typed = {})
+    pairs = fields.reject { |name, _| typed.key?(name) } + typed.flat_map { |name, values| Array(values).map { |value| [ name, value ] } }
+    patch reading_group_path(group), params: Rack::Utils.parse_nested_query(URI.encode_www_form(pairs))
+  end
+
+  def sections_form(group)
+    get reading_group_path(group)
+    form_fields("form[data-controller='section-autosave']")
+  end
+
   def create_group(shelf, **attributes)
     shelf.reading_groups.create!({ name: "Bedtime with Mia", age_range: "4_5" }.merge(attributes))
   end
@@ -204,6 +223,19 @@ RSpec.describe "Reading groups" do
       patch reading_group_path(group), params: { reading_group: { sections: [ "" ] } }
 
       expect(group.reload.sections).to eq([])
+    end
+
+    it "keeps another tab's section choices when the no-JavaScript form was opened before they were saved" do
+      group = create_group(alex.shelve!(book))
+      tab_a = sections_form(group)
+      tab_b = sections_form(group)
+
+      submit_form(group, tab_a, "reading_group[sections][]" => [ "" ] + ActivitySection.keys - %w[ play ])
+      set_section(group, "before_reading", false)
+      submit_form(group, tab_b, "reading_group[sections][]" => [ "" ] + ActivitySection.keys - %w[ making ])
+
+      expect(response).to redirect_to(reading_group_path(group))
+      expect(group.reload.sections).to eq(ActivitySection.keys - %w[ before_reading making play ])
     end
 
     it "keeps another grown-up's group out of reach" do
