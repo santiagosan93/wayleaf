@@ -67,7 +67,7 @@ def create
   when :approved, :already_approved
     redirect_to root_path, notice: "#{book.title} is in your library."
   when :nothing_left
-    render "chapters/index", status: :unprocessable_entity
+    render "chapters/index", locals: { book: book, chapters: book.chapters, removing: removing }, status: :unprocessable_entity
   end
 end
 ```
