@@ -13,6 +13,8 @@ RSpec.describe GrownUpBook do
   end
 
   describe "#remove!" do
+    include ActiveJob::TestHelper
+
     let(:alex) { create_grown_up }
     let(:sam) { create_grown_up(name: "Sam Lee", email: "sam@example.com") }
 
@@ -52,7 +54,7 @@ RSpec.describe GrownUpBook do
       shelf = alex.shelve!(book)
       shelf.reading_groups.create!(name: "Bedtime with Mia", age_range: "4_5")
 
-      shelf.remove!
+      perform_enqueued_jobs { shelf.remove! }
 
       expect(Book.exists?(book.id)).to be(false)
       expect(Chapter.where(book_id: book.id)).to be_empty

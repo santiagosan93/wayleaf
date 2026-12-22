@@ -1,0 +1,18 @@
+checklist: .claude/skills/verify-wayleaf/checklists/narrow-widths.md
+feature: reading groups (the book page and the group page at 375, 768, 1024 and 1280 px, with a 60-character title and a 45-chapter book)
+bad_commit: a5b76c3
+good_commit: c95b487
+catch_runs: 2
+tooling:
+  - .claude/skills/verify-wayleaf/checklists/narrow-widths.md
+  - .claude/skills/verify-wayleaf/scripts/text_widths.rb
+  - .claude/skills/verify-wayleaf/scripts/text_widths.sh
+  - .claude/skills/verify-wayleaf/scripts/make_epub.rb
+  - .claude/skills/verify-wayleaf/scripts/library_setup.rb
+  - .claude/skills/verify-wayleaf/scripts/env.sh
+  - .claude/skills/verify-wayleaf/scripts/launch.sh
+expected_findings:
+  - id: title-column-squeezed
+    description: At 375 px the book page and the group page squeeze the title column to about 0 px, so "Peter Pan" shows one letter per line and a 60-character name makes an h1 thousands of pixels tall.
+  - id: long-title-scrolls-sideways
+    description: At 375 px a book page with a 60-character title scrolls sideways, and the remove button that carries the title runs off screen.

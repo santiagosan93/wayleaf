@@ -32,6 +32,7 @@ Timers are banned in the JavaScript the scripts run (`spec/lib/javascript_rules_
 - **Failed save.** Make every save fail four ways, for autosaved controls and for every form that writes (create and edit forms included): offline (`SlowNetwork.offline(page, true)`), a 422 (a stale form token), a 500 (`SlowNetwork.set(page, match:, status: 500)`) and an expired session (delete the cookies). The screen must never keep a state the database lacks without saying so.
   - An autosaved control goes back to its saved state and a short message shows.
   - A form's button comes back with its label, a short message shows, and what was typed stays in the form. Where a case lands on another page instead (Rails' 422 page, sign-in), report what was lost.
+  - An expired session lands on sign-in saying the user was signed out, never on "Not saved, try again.", which can never work. A save to a record another tab removed lands on a page that says it is gone. Keep the retry message for offline, 422 and 500.
 - **Replay.** Send the same request twice, including a create sent again from the same rendered form (not a second form). The second one changes nothing and makes no second record.
 
 ## Pass

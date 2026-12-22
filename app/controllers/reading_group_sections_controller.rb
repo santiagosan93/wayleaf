@@ -13,7 +13,8 @@ class ReadingGroupSectionsController < ApplicationController
   private
 
     def set_reading_group
-      @reading_group = Current.grown_up.reading_groups.find(params[:reading_group_id])
+      @reading_group = Current.grown_up.reading_groups.find_by(id: params[:reading_group_id])
+      group_gone unless @reading_group
     end
 
     def on

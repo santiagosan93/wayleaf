@@ -178,7 +178,7 @@ begin
   check(out, "uploaded book has cover and source file blobs on disk", blob_keys.size == 2 && blob_paths.all? { |path| File.exist?(path) })
   page.visit("/grown_up_books/#{wendy_shelf}")
   shot(page, out, "10-remove-before")
-  page.accept_confirm { page.click_button("Remove Peter and Wendy") }
+  page.accept_confirm { page.click_button("Remove book") }
   page.assert_text("Peter and Wendy is out of your library.")
   shot(page, out, "11-remove-after")
   after = psql(database_url, counts)
@@ -189,7 +189,7 @@ begin
   check(out, "Peter Pan and Mia and Leo are untouched", psql(database_url, "select count(*) from books where gutenberg_id = 16") == "1" && psql(database_url, "select count(*) from reading_groups") == "2")
 
   page.visit("/grown_up_books/#{shelf_id}")
-  page.accept_confirm { page.click_button("Remove Peter Pan") }
+  page.accept_confirm { page.click_button("Remove book") }
   page.assert_text("Peter Pan is out of your library.")
   shot(page, out, "12-catalog-book-removed")
   check(out, "removing the catalog book keeps the book and chapters, drops its groups", psql(database_url, "select (select count(*) from books where gutenberg_id = 16) || ',' || (select count(*) from chapters where book_id = #{peter_pan_id}) || ',' || (select count(*) from reading_groups)") == "1,17,0")

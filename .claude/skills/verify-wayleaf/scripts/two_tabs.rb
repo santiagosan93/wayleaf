@@ -123,7 +123,7 @@ begin
     wendy = upload_wendy(a)
     a.visit("/grown_up_books/#{wendy}")
     b.visit("/grown_up_books/#{wendy}")
-    at_once(-> { a.accept_confirm { a.click_button("Remove Peter and Wendy") } }, -> { b.accept_confirm { b.click_button("Remove Peter and Wendy") } })
+    at_once(-> { a.accept_confirm { a.click_button("Remove book") } }, -> { b.accept_confirm { b.click_button("Remove book") } })
     a.assert_text("out of your library")
     b.assert_text("out of your library")
     pages = [ status_of(a), status_of(b) ]
@@ -139,7 +139,7 @@ begin
     a.fill_in("Name this reading group", with: "Created while removed")
     a.choose("4 to 5")
     b.visit("/grown_up_books/#{wendy}")
-    at_once(-> { a.click_button("Create reading group") }, -> { b.accept_confirm { b.click_button("Remove Peter and Wendy") } })
+    at_once(-> { a.click_button("Create reading group") }, -> { b.accept_confirm { b.click_button("Remove book") } })
     b.assert_text("out of your library")
     sleep 1
     landed = status_of(a)
@@ -155,7 +155,7 @@ begin
   a.fill_in("Name this reading group", with: "Created after removal")
   a.choose("4 to 5")
   b.visit("/grown_up_books/#{wendy}")
-  b.accept_confirm { b.click_button("Remove Peter and Wendy") }
+  b.accept_confirm { b.click_button("Remove book") }
   b.assert_text("out of your library")
   a.click_button("Create reading group")
   told = a.has_css?("[role=status]", text: "That book is already out of your library.")

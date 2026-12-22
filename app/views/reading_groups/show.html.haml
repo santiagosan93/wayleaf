@@ -4,10 +4,10 @@
   %meta{name: "turbo-refresh-method", content: "morph"}
   %meta{name: "turbo-refresh-scroll", content: "preserve"}
 
-.mb-8.flex.items-start.justify-between.gap-6
+.mb-8.flex.flex-col.gap-4.sm:flex-row.sm:items-start.sm:justify-between.sm:gap-6
   .min-w-0
     = link_to "← #{book.title}", grown_up_book_path(@reading_group.grown_up_book), class: "block break-words text-sm text-muted hover:text-ink"
-    %h1.mt-1.break-words.font-heading.text-3xl.font-semibold.tracking-tight= @reading_group.name
+    %h1.mt-1.break-words.font-heading.text-2xl.font-semibold.sm:text-3xl.tracking-tight= @reading_group.name
     %p.mt-2.flex.flex-wrap.gap-2
       %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent Ages #{@reading_group.age_range_label}
       %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent= @reading_group.score_mode_label
@@ -22,15 +22,15 @@
       Making packs isn't switched on yet, so the buttons wait.
     %ol.overflow-hidden.rounded-panel.border.border-line.bg-surface
       - @chapters.each do |chapter|
-        %li.flex.items-center.gap-4.border-b.border-line.px-5.py-3.last:border-b-0{id: dom_id(chapter)}
+        %li.flex.flex-wrap.items-center.gap-x-4.gap-y-2.border-b.border-line.px-5.py-3.last:border-b-0{id: dom_id(chapter)}
           %span.w-8.shrink-0.text-right.text-sm.text-muted= chapter.position
-          .min-w-0.flex-1
+          .min-w-0.flex-1.basis-48
             %p.font-medium
               = chapter.title
               - if chapter.position == 1
                 %span.ml-2.rounded-full.bg-soft.px-2.py-0.5.align-middle.text-xs.font-medium.text-accent Start here
             %p.truncate.text-sm.text-muted= chapter.first_line
-          %button.shrink-0.rounded-panel.border.border-line.px-3.py-1.5.text-sm.font-medium.text-muted.opacity-60{type: "button", disabled: true, title: "Making packs isn't switched on yet"}
+          %button.ml-12.shrink-0.rounded-panel.sm:ml-0.border.border-line.px-3.py-1.5.text-sm.font-medium.text-muted.opacity-60{type: "button", disabled: true, title: "Making packs isn't switched on yet"}
             Make pack
             %span.sr-only for #{chapter.title}
 

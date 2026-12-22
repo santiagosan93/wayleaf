@@ -61,14 +61,6 @@ class ReadingGroupsController < ApplicationController
       group_gone unless @reading_group
     end
 
-    def book_gone
-      redirect_to root_path, notice: "That book is already out of your library.", status: :see_other
-    end
-
-    def group_gone
-      redirect_to root_path, notice: "That reading group has been removed.", status: :see_other
-    end
-
     def reading_group_params
       params.expect(reading_group: [ :name, :age_range, :score_mode, :creation_token, sections: [] ])
     end

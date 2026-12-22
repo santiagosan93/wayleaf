@@ -32,4 +32,6 @@ A form that edits an existing record sends the values it opened with next to wha
 
 A form that creates a record carries a token made when the form was rendered, and a create whose token already made a record returns that record (see `GrownUpBook#add_reading_group`), so a replayed request makes nothing new.
 
-A request for a record that is gone, because another tab removed it or it was never this grown-up's, redirects to the library with a plain notice ("That reading group has been removed.", "That book is already out of your library."), never a bare 404.
+A request for a record that is gone, because another tab removed it or it was never this grown-up's, redirects to the library with a plain notice ("That reading group has been removed.", "That book is already out of your library."), never a bare 404. That includes autosave endpoints such as `ReadingGroupSectionsController`.
+
+The sign-in check runs before the forgery check (`prepend_before_action` in `Authentication`), so a write from a tab whose session ended lands on sign-in with "You were signed out. Sign in again to carry on." instead of failing on its stale token.

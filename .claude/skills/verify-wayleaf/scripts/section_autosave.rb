@@ -127,8 +127,7 @@ begin
   failed_saves = {
     "offline" => [ -> { SlowNetwork.offline(page, true) }, -> { SlowNetwork.offline(page, false) } ],
     "422 from a stale form token" => [ -> { page.execute_script("const list = document.querySelector('[data-controller=section-autosave]'); if (list) list.dataset.sectionAutosaveTokenValue = 'stale'") }, -> {} ],
-    "500 from the server" => [ -> { SlowNetwork.set(page, match: "/sections/", status: 500) }, -> {} ],
-    "expired session" => [ -> { page.driver.browser.manage.delete_all_cookies }, -> { LibrarySetup.sign_in(page) } ]
+    "500 from the server" => [ -> { SlowNetwork.set(page, match: "/sections/", status: 500) }, -> {} ]
   }
 
   failed_saves.each do |name, (break_it, mend_it)|
@@ -144,6 +143,38 @@ begin
     failures += 1 unless ok
     log("failed save, #{name}: message shown=#{shown} box back to ticked=#{reverted} db=#{db.join(',')} #{ok ? 'AGREE' : 'MISMATCH'}")
   end
+
+  other_tab = Capybara::Session.new(:selenium_chrome_headless)
+  other_tab.config.app_host = ENV.fetch("VERIFY_URL")
+  LibrarySetup.sign_in(other_tab)
+
+  2.times do |round|
+    open_group(page, group_id, KEYS)
+    page.driver.browser.manage.delete_all_cookies
+    click(page, "making")
+    told = page.has_current_path?("/sign_in", wait: 5) && page.has_text?("You were signed out. Sign in again to carry on.")
+    page.save_screenshot("#{OUT}/left-expired-session-#{round}.png")
+    db = db_keys(group_id)
+    LibrarySetup.sign_in(page)
+    ok = told && db == KEYS.sort
+    failures += 1 unless ok
+    log("expired session (run #{round + 1}): on #{page.current_path} told signed out=#{told} db=#{db.join(',')} #{ok ? 'AGREE' : 'MISMATCH'}")
+
+    removed = LibrarySetup.group(page, LibrarySetup.peter_pan_shelf(page), "Removed in another tab #{round}")
+    page.visit("/reading_groups/#{removed}")
+    page.assert_selector("input#section_play")
+    other_tab.visit("/reading_groups/#{removed}")
+    other_tab.accept_confirm { other_tab.click_button("Remove group") }
+    other_tab.assert_text("is removed.")
+    click(page, "play")
+    told = page.has_current_path?("/", wait: 5) && page.has_text?("That reading group has been removed.")
+    stuck = page.has_css?(MESSAGE, wait: 0)
+    page.save_screenshot("#{OUT}/left-removed-group-#{round}.png")
+    ok = told && !stuck
+    failures += 1 unless ok
+    log("tick on a group removed in another tab (run #{round + 1}): on #{page.current_path} told removed=#{told} not-saved message=#{stuck} #{ok ? 'AGREE' : 'MISMATCH'}")
+  end
+  other_tab.quit
 
   page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 500, height: 700, deviceScaleFactor: 1, mobile: false)
   open_group(page, group_id, KEYS)

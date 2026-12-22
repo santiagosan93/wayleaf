@@ -26,7 +26,7 @@
     = render "layouts/header"
 
     - if notice || alert
-      %p{class: ["mx-auto mt-6 max-w-page px-12 text-sm", alert ? "text-red-700" : "text-muted"], role: "status"}= notice || alert
+      %p{class: ["mx-auto mt-6 max-w-page px-5 text-sm sm:px-12", alert ? "text-red-700" : "text-muted"], role: "status"}= notice || alert
 
-    %main.mx-auto.max-w-page.px-12.pt-10.pb-28
+    %main.mx-auto.max-w-page.px-5.pt-10.pb-28.sm:px-12
       = yield
