@@ -7,7 +7,7 @@ The rules live in [.claude/rules/](../.claude/rules/), one file per topic. Claud
 | Rule | Applies to |
 |---|---|
 | [Comments](../.claude/rules/comments.md) | every file |
-| [Ruby](../.claude/rules/ruby.md): no `tap`, a blank line around `private`, environment variables | `**/*.rb` |
+| [Ruby](../.claude/rules/ruby.md): no `tap`, a blank line around `private` and multi-line blocks, environment variables | `**/*.rb` |
 | [Controllers](../.claude/rules/controllers.md) | `app/controllers/` |
 | [Views](../.claude/rules/views.md): HAML, instance variables for full views, locals for partials | `app/views/`, `app/controllers/` |
 | [Stimulus controllers](../.claude/rules/stimulus.md) | `app/javascript/`, `app/views/` |

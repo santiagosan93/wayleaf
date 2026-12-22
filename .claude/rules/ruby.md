@@ -21,6 +21,22 @@ Enforced by `Wayleaf/AvoidTap`.
 
 `private`, `protected` and `public` always have an empty line before and after them. Enforced by `Layout/EmptyLinesAroundAccessModifier`, and `bin/rubocop -a` fixes it.
 
+## A blank line around multi-line blocks
+
+A multi-line `do ... end` block has an empty line before it and after its `end`, like `private`. No empty line is needed when the block is the first or last statement of its body, and a comment directly above the block counts as part of it. One-line blocks and `{ }` blocks are not affected.
+
+```ruby
+chapters.where(id: removing).delete_all
+
+kept.each.with_index(1) do |chapter, position|
+  chapter.update!(position: position) unless chapter.position == position
+end
+
+update!(chapters_approved_at: Time.current)
+```
+
+Enforced by `Wayleaf/EmptyLinesAroundMultilineBlock`, and `bin/rubocop -a` fixes it.
+
 ## Environment variables
 
 **Read them with `ENV.fetch("NAME", default)`, never `ENV["NAME"]`.** Pass the default the app should use when the variable is missing, or `nil` when there is none. Leave the default out only when the app must not start without the variable, so `ENV.fetch` raises. Setting a variable with `ENV["NAME"] ||= value` is allowed. Enforced by `Wayleaf/EnvFetch`.
