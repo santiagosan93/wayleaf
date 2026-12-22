@@ -118,7 +118,7 @@ begin
     page.visit("/reading_groups/#{mia}")
     page.execute_script("document.getElementById('section_making').click(); setTimeout(() => document.getElementById('section_before_reading').click(), #{gap})")
     sleep 2.5
-    ui = page.all("input[name='reading_group[sections][]'][type=checkbox]:checked").map { |box| box[:value] }.sort
+    ui = page.all("input[name=on][type=checkbox]:checked").map { |box| box[:id].delete_prefix("section_") }.sort
     db = q("select array_to_string(sections, ',') from reading_groups where id = #{mia}").split(",").sort
     agree = ui == db
     failures += 1 unless agree

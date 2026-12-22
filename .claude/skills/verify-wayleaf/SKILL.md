@@ -42,6 +42,13 @@ Read [features/README.md](features/README.md) and the matching feature file firs
 - Wayleaf has no system specs (`Wayleaf/NoSystemSpecs`), so browser-only behaviour is checked here.
 - For clicks and forms, write a script next to `browse.rb` that reuses its Capybara session. Find elements by label, link text, id or `data-*` attribute, never by position. Link a reused script from its feature file.
 
+## Checklists
+
+Run the matching checklist for any change that writes data or changes a layout:
+
+- [checklists/concurrency.md](checklists/concurrency.md): double submit, two tabs, two holders of one book, overlapping autosaves.
+- [checklists/narrow-widths.md](checklists/narrow-widths.md): no horizontal scroll at 375, 768, 1024 and 1280 px, long names, empty states.
+
 ## Evidence
 
 Save everything under `tmp/verify-evidence/<feature-id>/`. Git ignores it, and cleanup keeps it. A proof shows:

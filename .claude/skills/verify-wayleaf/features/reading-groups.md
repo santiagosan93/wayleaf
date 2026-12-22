@@ -7,9 +7,9 @@ A grown-up opens a book from the library, makes named reading groups for it, and
 - `book-page` `GET /grown_up_books/:id` shows the book's reading groups, or "No reading groups yet" with a "Make your first reading group" button. An unapproved book redirects to its chapter check. The library cover links here.
 - `new-group` `GET /grown_up_books/:id/reading_groups/new` and `POST` ask for a name, one of four age ranges and a score mode. An invalid group shows the reasons.
 - `group-page` `GET /reading_groups/:id` lists the chapters (number, title, first line), a "Start here" hint on chapter 1, a disabled "Make pack" button per chapter (inert, packs are not built yet) and the six section checkboxes.
-- `sections-autosave` unticking or ticking a section saves at once through the `auto-submit` Stimulus controller, with no button. Only a real browser shows this.
+- `sections-autosave` unticking or ticking a section saves at once through its own form and the `auto-submit` Stimulus controller, with no button: `PATCH /reading_groups/:id/sections/:key` with `on=true` or `on=false`. A form never has two requests in flight, and a tick answers 204 so nothing re-renders. Only a real browser shows this.
 - `no-sideways-scroll` no page is wider than the window at 375, 768, 1024 and 1280 px, including a 60-character name with no spaces, whose Edit and Remove buttons stay on screen.
-- `tick-keeps-scroll` ticking a section saves through a Turbo page refresh with morphing (`turbo-refresh-method` and `turbo-refresh-scroll` metas on the group page), so the scroll position stays at every width.
+- `tick-keeps-scroll` ticking a section re-renders nothing (204), so the scroll position stays at every width. The group page keeps its morph metas for the rest of its saves.
 - `edit-group` `GET /reading_groups/:id/edit` and `PATCH` change name, age range and score mode, which show after a reload.
 - `remove-group` "Remove group" on the group page asks for confirmation, then returns to the book page.
 - `remove-book` "Remove <title>" on the book page asks for confirmation. A catalog book stays in Wayleaf. An uploaded book, its chapters, groups, cover and source file are deleted, from the tables and from disk.
@@ -26,6 +26,8 @@ A grown-up opens a book from the library, makes named reading groups for it, and
 
 - Run `scripts/reading_group_layout.sh <label>` against the same instance (set `BOOKS_DIR`). It sets up Peter Pan with "Bedtime with Mia" and a 60-letter group, measures `scrollWidth` against `clientWidth` for the library, add-book, book, new group, group, long-name group and edit pages at 375, 768, 1024 and 1280 px, ticks "Play" at 375, 500, 768, 900, 1024 and 1280 px and compares `scrollY` before and after, then ticks two sections 0 to 150 ms apart and checks the database and the boxes agree. It prints `LAYOUT PASS` and saves screenshots and `<label>-results.txt` to `tmp/verify-evidence/reading-group-layout/` (`EVIDENCE_SUBDIR` changes the folder).
 - Pass if every page fits, every tick keeps `scrollY` within 2 px, and the quick ticks agree.
+
+- Run `scripts/section_autosave.sh` after `reading_group_layout.sh` has set up Mia, against the same instance. It ticks sections 0 to 30 ms apart, the same box two and three times, all six boxes once and twice, then compares the screen and the database with the state the clicks should leave, and checks `scrollY`. It prints `AUTOSAVE PASS` and saves `results.txt` and screenshots to `tmp/verify-evidence/pr3-autosave-race/` (`EVIDENCE_SUBDIR` changes the folder). Pass if every scenario's screen, database and expected state match.
 
 ## Gotchas
 
