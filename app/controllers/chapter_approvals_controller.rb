@@ -1,6 +1,8 @@
 class ChapterApprovalsController < ApplicationController
   def create
-    @book = Current.grown_up.books.find(params[:book_id])
+    @book = Current.grown_up.books.find_by(id: params[:book_id])
+    return book_gone unless @book
+
     removing = approval_params.fetch(:remove_chapter_ids, [])
     case @book.approve_chapters!(removing: removing, shown: approval_params.fetch(:shown_chapter_ids, []))
     when :approved, :already_approved

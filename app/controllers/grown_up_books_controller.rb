@@ -9,9 +9,13 @@ class GrownUpBooksController < ApplicationController
   end
 
   def create
-    book = Book.catalog.approved.find(params[:book_id])
-    Current.grown_up.shelve!(book)
-    redirect_to root_path, notice: "#{book.title} is in your library."
+    book = Book.catalog.approved.find_by(id: params[:book_id])
+    if book
+      Current.grown_up.shelve!(book)
+      redirect_to root_path, notice: "#{book.title} is in your library."
+    else
+      redirect_to new_book_path, alert: "That book isn't in Wayleaf's catalog."
+    end
   end
 
   def destroy
