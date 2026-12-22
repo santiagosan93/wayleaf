@@ -1,6 +1,8 @@
 require "capybara"
 require "selenium-webdriver"
 require "fileutils"
+require_relative "slow_network"
+require_relative "library_setup"
 
 LABEL = ARGV.fetch(0, "after")
 OUT = File.join(ENV.fetch("VERIFY_EVIDENCE"), ENV.fetch("EVIDENCE_SUBDIR", "reading-group-layout"))
@@ -14,17 +16,6 @@ Capybara.run_server = false
 Capybara.default_max_wait_time = 15
 
 def q(sql) = `psql "#{DB}" -Atc "#{sql}"`.strip
-def settle
-  attempts = 0
-  begin
-    yield
-  rescue Selenium::WebDriver::Error::WebDriverError
-    attempts += 1
-    retry if attempts < 3
-    raise
-  end
-end
-
 def set_window(page, width, height)
   page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: false)
 end
@@ -37,38 +28,11 @@ page.config.app_host = ENV.fetch("VERIFY_URL")
 failures = 0
 
 begin
-  page.visit("/sign_in")
-  page.click_button("Sign in with Google")
-  page.assert_text("Your library")
-
-  if q("select count(*) from books where title = 'Peter Pan' and chapters_approved_at is not null") == "0"
-    page.visit("/books/new")
-    page.attach_file("EPUB file", File.join(ENV.fetch("BOOKS_DIR"), "gutenberg-16-peter-pan.epub"), make_visible: true)
-    page.click_button("Upload book")
-    settle { page.assert_text("Check the chapters of Peter Pan") }
-    rows = settle { page.evaluate_script("Array.from(document.querySelectorAll(\"li[id^='chapter_']\")).map((item) => [item.id, item.querySelector('p.font-medium').textContent.trim()])") }
-    rows.each do |id, title|
-      page.within("##{id}") { page.check("remove_#{id}") } unless title =~ /\AChapter [IVXL]+\./
-    end
-    page.click_button("Approve chapter list")
-    settle { page.assert_text("Peter Pan is in your library.") }
-  end
-
-  if q("select count(*) from reading_groups") == "0"
-    book_id = q("select id from books where title = 'Peter Pan'")
-    shelf_id = q("select id from grown_up_books where book_id = #{book_id}")
-    [ "Bedtime with Mia", LONG_NAME ].each do |name|
-      page.visit("/grown_up_books/#{shelf_id}/reading_groups/new")
-      page.fill_in("Name this reading group", with: name)
-      page.choose("4 to 5")
-      page.click_button("Create reading group")
-      settle { page.assert_text("Start here") }
-    end
-  end
-
-  mia = q("select id from reading_groups where name = 'Bedtime with Mia'")
-  long = q("select id from reading_groups where name = '#{LONG_NAME}'")
-  shelf = q("select grown_up_book_id from reading_groups where id = #{mia}")
+  LibrarySetup.sign_in(page)
+  SlowNetwork.install(page)
+  shelf = LibrarySetup.peter_pan_shelf(page)
+  mia = LibrarySetup.group(page, shelf, "Bedtime with Mia")
+  long = LibrarySetup.group(page, shelf, LONG_NAME)
   pages = {
     "library" => "/", "add-book" => "/books/new", "book" => "/grown_up_books/#{shelf}",
     "new-group" => "/grown_up_books/#{shelf}/reading_groups/new",
@@ -114,15 +78,21 @@ begin
   end
 
   set_window(page, 500, 900)
-  [ 0, 30, 80, 150 ].each do |gap|
+  { "back to back" => [], "first save held" => [ 0 ] }.each do |how, hold|
     page.visit("/reading_groups/#{mia}")
-    page.execute_script("document.getElementById('section_making').click(); setTimeout(() => document.getElementById('section_before_reading').click(), #{gap})")
+    page.assert_selector("input#section_making")
+    SlowNetwork.set(page, match: "/sections/", hold: hold)
+    page.execute_script("document.getElementById('section_making').click(); document.getElementById('section_before_reading').click()")
+    if hold.any?
+      SlowNetwork.wait_for_log(page, /#0 .* held/)
+      SlowNetwork.release(page, 0)
+    end
     sleep 2.5
-    ui = page.all("input[name=on][type=checkbox]:checked").map { |box| box[:id].delete_prefix("section_") }.sort
+    ui = page.all("input[id^=section_][type=checkbox]:checked", minimum: 0).map { |box| box[:id].delete_prefix("section_") }.sort
     db = q("select array_to_string(sections, ',') from reading_groups where id = #{mia}").split(",").sort
     agree = ui == db
     failures += 1 unless agree
-    log("two quick ticks #{gap}ms apart: db=#{db.join(',')} ui=#{ui.join(',')} #{agree ? 'consistent' : 'MISMATCH'}")
+    log("two quick ticks, #{how}: db=#{db.join(',')} ui=#{ui.join(',')} #{agree ? 'consistent' : 'MISMATCH'}")
   end
 ensure
   page.quit

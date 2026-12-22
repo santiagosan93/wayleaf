@@ -77,7 +77,7 @@ begin
   page.visit("/")
   page.click_button("Sign in with Google")
   page.assert_text("Alex Rivera")
-  page.assert_text("Your library is empty")
+  check(out, "the library starts empty (run this script first, on a fresh database)", page.has_text?("Your library is empty"))
   shot(page, out, "00-empty-library")
 
   upload_and_approve(page, File.join(books_dir, "gutenberg-16-peter-pan.epub"), "Peter Pan", /\AChapter [IVXL]+\./)

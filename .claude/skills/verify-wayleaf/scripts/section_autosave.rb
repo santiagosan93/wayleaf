@@ -1,10 +1,13 @@
 require "capybara"
 require "selenium-webdriver"
 require "fileutils"
+require_relative "slow_network"
+require_relative "library_setup"
 
 OUT = File.join(ENV.fetch("VERIFY_EVIDENCE"), ENV.fetch("EVIDENCE_SUBDIR", "pr3-autosave-race"))
 DB = ENV.fetch("DATABASE_URL")
 KEYS = %w[ before_reading during_reading after_reading thinking_and_talking making play ]
+MESSAGE = "[data-section-autosave-target=message]:not([hidden])"
 
 FileUtils.mkdir_p(OUT)
 Capybara.threadsafe = true
@@ -15,76 +18,128 @@ def q(sql) = `psql "#{DB}" -Atc "#{sql}"`.strip
 def log(line) = (puts line; File.open("#{OUT}/results.txt", "a") { |file| file.puts line })
 
 def screen_keys(page)
-  page.all("input[name=on][type=checkbox]:checked", minimum: 0).map { |box| box[:id].delete_prefix("section_") }
+  page.all("input[id^=section_][type=checkbox]:checked", minimum: 0).map { |box| box[:id].delete_prefix("section_") }.sort
 end
 
 def db_keys(group_id)
-  q("select array_to_string(sections, ',') from reading_groups where id = #{group_id}").split(",")
+  q("select array_to_string(sections, ',') from reading_groups where id = #{group_id}").split(",").sort
 end
 
-def click_script(steps)
-  calls = steps.map { |key, delay| "setTimeout(() => document.getElementById('section_#{key}').click(), #{delay})" }
-  calls.join(";")
+def click(page, *keys)
+  page.execute_script(keys.map { |key| "document.getElementById('section_#{key}').click()" }.join(";"))
+end
+
+def expected_after(start, clicks)
+  odd = clicks.tally.select { |_, count| count.odd? }.keys
+  ((start - odd) + (odd - start)).sort
+end
+
+def open_group(page, group_id, sections)
+  q("update reading_groups set sections = '{#{sections.join(',')}}' where id = #{group_id}")
+  page.visit("/reading_groups/#{group_id}")
+  page.assert_selector("input#section_play")
 end
 
 File.write("#{OUT}/results.txt", "")
 page = Capybara::Session.new(:selenium_chrome_headless)
 page.config.app_host = ENV.fetch("VERIFY_URL")
 failures = 0
-group_id = q("select id from reading_groups where name = 'Bedtime with Mia' order by id limit 1")
+
+judge = lambda do |name, group_id, expected, extra = true|
+  sleep 2
+  screen = screen_keys(page)
+  db = db_keys(group_id)
+  page.visit("/reading_groups/#{group_id}")
+  reloaded = screen_keys(page)
+  agree = screen == db && db == expected && reloaded == db && extra
+  failures += 1 unless agree
+  log("#{name}: screen=#{screen.join(',')} db=#{db.join(',')} expected=#{expected.join(',')} after-reload=#{reloaded.join(',')} #{agree ? 'AGREE' : 'MISMATCH'}")
+end
 
 begin
-  page.visit("/sign_in")
-  page.click_button("Sign in with Google")
-  page.assert_text("Your library")
+  LibrarySetup.sign_in(page)
+  SlowNetwork.install(page)
+  group_id = LibrarySetup.group(page, LibrarySetup.peter_pan_shelf(page), "Bedtime with Mia")
 
-  scenarios = {
-    "untick Making then Play 30ms later" => [ [ "making", 0 ], [ "play", 30 ] ],
-    "untick Making then Play 0ms later" => [ [ "making", 0 ], [ "play", 0 ] ],
-    "same box twice, 20ms apart" => [ [ "making", 0 ], [ "making", 20 ] ],
-    "same box three times, 15ms apart" => [ [ "play", 0 ], [ "play", 15 ], [ "play", 30 ] ],
-    "same box twice, then another" => [ [ "making", 0 ], [ "making", 10 ], [ "play", 20 ] ],
-    "all six, 10ms apart" => KEYS.each_with_index.map { |key, index| [ key, index * 10 ] },
-    "all six twice, 7ms apart" => (KEYS + KEYS).each_with_index.map { |key, index| [ key, index * 7 ] }
+  back_to_back = {
+    "untick Making and Play back to back" => %w[ making play ],
+    "same box twice" => %w[ making making ],
+    "same box three times" => %w[ play play play ],
+    "same box twice, then another" => %w[ making making play ],
+    "all six" => KEYS,
+    "all six twice" => KEYS + KEYS
   }
 
-  scenarios.each do |name, steps|
+  back_to_back.each do |name, clicks|
     2.times do |round|
-      page.visit("/reading_groups/#{group_id}")
-      page.assert_selector("input#section_play")
-      start = db_keys(group_id)
-      odd = steps.map(&:first).tally.select { |_, count| count.odd? }.keys
-      expected = ((start - odd) + (odd - start)).sort
-      page.execute_script(click_script(steps))
-      sleep 3
-      screen = screen_keys(page).sort
-      db = db_keys(group_id).sort
-      agree = screen == db && db == expected
-      failures += 1 unless agree
-      log("#{name} (run #{round + 1}): screen=#{screen.join(',')} db=#{db.join(',')} expected=#{expected.join(',')} #{agree ? 'AGREE' : 'MISMATCH'}")
-      page.save_screenshot("#{OUT}/#{name.gsub(/\W+/, '-')}-#{round + 1}.png")
+      open_group(page, group_id, KEYS)
+      click(page, *clicks)
+      judge.call("#{name} (run #{round + 1})", group_id, expected_after(KEYS, clicks))
     end
   end
 
-  page.visit("/reading_groups/#{group_id}")
+  2.times do |round|
+    open_group(page, group_id, KEYS)
+    SlowNetwork.set(page, match: "/sections/", hold: [ 0 ])
+    click(page, "making")
+    SlowNetwork.wait_for_log(page, /#0 .* held/)
+    click(page, "play")
+    sleep 0.3
+    SlowNetwork.release(page, 0)
+    log("  network: #{SlowNetwork.log(page).inspect}") if SlowNetwork.wait_for_log(page, /answered|aborted/)
+    judge.call("slow first save, untick Making then Play while it is held (run #{round + 1})", group_id, expected_after(KEYS, %w[ making play ]))
+  end
+
+  2.times do |round|
+    open_group(page, group_id, KEYS)
+    SlowNetwork.set(page, match: "/sections/", hold: [ 0 ], abort: "late")
+    click(page, "making")
+    SlowNetwork.wait_for_log(page, /#0 .* held/)
+    click(page, "play")
+    sleep 0.3
+    click(page, "making")
+    sleep 0.5
+    SlowNetwork.release(page, 0)
+    sleep 0.5
+    log("  network: #{SlowNetwork.log(page).inspect}")
+    judge.call("slow first save arrives late, untick Making, untick Play, re-tick Making (run #{round + 1})", group_id, expected_after(KEYS, %w[ making play making ]))
+  end
+
+  failed_saves = {
+    "offline" => [ -> { SlowNetwork.offline(page, true) }, -> { SlowNetwork.offline(page, false) } ],
+    "422 from a stale form token" => [ -> { page.execute_script("const list = document.querySelector('[data-controller=section-autosave]'); if (list) list.dataset.sectionAutosaveTokenValue = 'stale'") }, -> {} ],
+    "500 from the server" => [ -> { SlowNetwork.set(page, match: "/sections/", status: 500) }, -> {} ],
+    "expired session" => [ -> { page.driver.browser.manage.delete_all_cookies }, -> { LibrarySetup.sign_in(page) } ]
+  }
+
+  failed_saves.each do |name, (break_it, mend_it)|
+    open_group(page, group_id, KEYS)
+    break_it.call
+    click(page, "making")
+    shown = page.has_css?(MESSAGE, text: "Not saved, try again.", wait: 5)
+    reverted = page.find("#section_making", visible: :all).checked?
+    page.save_screenshot("#{OUT}/failed-#{name.gsub(/\W+/, '-')}.png")
+    db = db_keys(group_id)
+    mend_it.call
+    ok = shown && reverted && db == KEYS.sort
+    failures += 1 unless ok
+    log("failed save, #{name}: message shown=#{shown} box back to ticked=#{reverted} db=#{db.join(',')} #{ok ? 'AGREE' : 'MISMATCH'}")
+  end
+
+  open_group(page, group_id, KEYS)
   page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 500, height: 700, deviceScaleFactor: 1, mobile: false)
   page.visit("/reading_groups/#{group_id}")
   page.execute_script("document.getElementById('section_play').scrollIntoView({block: 'center'})")
   sleep 0.3
   before_y = page.evaluate_script("Math.round(window.scrollY)")
-  page.execute_script(click_script([ [ "play", 0 ], [ "making", 20 ], [ "play", 40 ] ]))
-  sleep 3
+  click(page, "play", "making", "play")
+  sleep 2
   after_y = page.evaluate_script("Math.round(window.scrollY)")
   kept = (before_y - after_y).abs <= 2
-  agree = screen_keys(page).sort == db_keys(group_id).sort
+  agree = screen_keys(page) == db_keys(group_id)
   failures += 1 unless kept && agree
   log("scroll after quick ticks: scrollY #{before_y} -> #{after_y} #{kept ? 'kept' : 'JUMPED'}, screen and db #{agree ? 'AGREE' : 'MISMATCH'}")
   page.save_screenshot("#{OUT}/scroll-kept.png")
-
-  page.visit("/reading_groups/#{group_id}")
-  settled = screen_keys(page).sort == db_keys(group_id).sort
-  failures += 1 unless settled
-  log("fresh reload: screen and db #{settled ? 'AGREE' : 'MISMATCH'}")
 ensure
   page.quit
 end

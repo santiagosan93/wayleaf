@@ -23,7 +23,7 @@ Wayleaf is a Rails 8.1 app with Postgres, Tailwind and Hotwire. Run every comman
 
 From nothing, it creates the database, loads the schema, runs `db/seeds.rb`, builds Tailwind, and starts the server. It waits until `doctor.sh` passes, then prints `READY`. If the server dies or never gets healthy, it prints the doctor output and the end of `tmp/verify/server.log`.
 
-It needs local Postgres running and `bundle install` done. Features that call AI providers read `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` from `.env`. None needs them today.
+It sets `WAYLEAF_FAKE_GOOGLE=true` unless the environment already sets it, so sign-in works in a worktree with no `.env`. It needs local Postgres running and `bundle install` done. Features that call AI providers read `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` from `.env`. None needs them today.
 
 ## Doctor
 
@@ -40,13 +40,15 @@ Read [features/README.md](features/README.md) and the matching feature file firs
 - For status codes and headers, run `scripts/http.sh <path> <evidence-subdir>`.
 - For rendered pages, run `scripts/browse.sh <path> <evidence-subdir> [css-selector-to-wait-for]`. It opens headless Chrome through Capybara (the `capybara` and `selenium-webdriver` gems are in the Gemfile `development` group with `require: false`, and `bundle exec` loads them) and saves `page.png`, `page.txt` and `meta.txt`. On a new machine, selenium-manager downloads chromedriver once, which needs network access.
 - Wayleaf has no system specs (`Wayleaf/NoSystemSpecs`), so browser-only behaviour is checked here.
+- To hold, release, abort or fail requests, or to go offline, use `scripts/slow_network.rb` (see the concurrency checklist). To get a signed-in grown-up with Peter Pan and a reading group on any database, use `scripts/library_setup.rb`.
+- Before handing a PR over, run `bin/verify-all`. It launches a fresh instance, runs every feature script that needs no second server in order, and prints `VERIFY-ALL PASS` or which script failed.
 - For clicks and forms, write a script next to `browse.rb` that reuses its Capybara session. Find elements by label, link text, id or `data-*` attribute, never by position. Link a reused script from its feature file.
 
 ## Checklists
 
 Run the matching checklist for any change that writes data or changes a layout:
 
-- [checklists/concurrency.md](checklists/concurrency.md): double submit, two tabs, two holders of one book, overlapping autosaves.
+- [checklists/concurrency.md](checklists/concurrency.md): double submit, two tabs, two holders of one book, overlapping autosaves, slow network, failed saves.
 - [checklists/narrow-widths.md](checklists/narrow-widths.md): no horizontal scroll at 375, 768, 1024 and 1280 px, long names, empty states.
 
 ## Evidence

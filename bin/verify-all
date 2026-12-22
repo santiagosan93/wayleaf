@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -uo pipefail
+cd "$(dirname "$0")/.."
+scripts=.claude/skills/verify-wayleaf/scripts
+export VERIFY_DB="${VERIFY_DB:-wayleaf_verify_all}"
+source "$scripts/env.sh" || exit 1
+
+"$scripts/cleanup.sh" >/dev/null
+"$scripts/launch.sh" || exit 1
+
+failed=0
+for script in sign_in.sh reading_groups.sh reading_group_layout.sh section_autosave.sh; do
+  if "$scripts/$script" >"$VERIFY_DIR/$script.out" 2>&1; then
+    echo "PASS $script: $(tail -1 "$VERIFY_DIR/$script.out")"
+  else
+    failed=1
+    echo "FAIL $script, last lines:"
+    tail -15 "$VERIFY_DIR/$script.out"
+  fi
+done
+
+mkdir -p "$VERIFY_EVIDENCE/verify-all"
+/bin/cp -f "$VERIFY_DIR"/*.out "$VERIFY_DIR/server.log" "$VERIFY_EVIDENCE/verify-all/"
+"$scripts/cleanup.sh" >/dev/null
+[ "$failed" = 0 ] && echo "VERIFY-ALL PASS" || echo "VERIFY-ALL FAIL"
+exit "$failed"

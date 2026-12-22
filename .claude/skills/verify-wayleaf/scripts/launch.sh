@@ -12,6 +12,7 @@ if [ -n "$(port_owner)" ]; then
   echo "port $VERIFY_PORT is taken; pick another with VERIFY_PORT=<n>"; exit 1
 fi
 
+export WAYLEAF_FAKE_GOOGLE="${WAYLEAF_FAKE_GOOGLE:-true}"
 bin/rails db:prepare tailwindcss:build
 
 nohup bin/rails server -b 127.0.0.1 -p "$VERIFY_PORT" -P "$VERIFY_DIR/server.pid" >"$VERIFY_DIR/server.log" 2>&1 &
