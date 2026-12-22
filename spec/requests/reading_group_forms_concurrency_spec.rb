@@ -12,6 +12,27 @@ RSpec.describe "Saving reading group forms from two tabs at the same time", :con
     end
   end
 
+  def save_edit_form(session, **typed)
+    lambda do
+      opened = { name: "Bedtime with Mia", age_range: "4_5", score_mode: "everyone" }
+      session.patch "/reading_groups/#{group.id}", params: { reading_group: opened.merge(typed), opened: opened }
+      session.response
+    end
+  end
+
+  it "keeps both tabs' changes when edit forms opened together save different fields at once" do
+    first, second = Array.new(2) { signed_in_session }
+
+    10.times do
+      group.update!(name: "Bedtime with Mia", age_range: "4_5", score_mode: "everyone")
+
+      responses = concurrently(save_edit_form(first, name: "Bedtime with Mia and Leo"), save_edit_form(second, age_range: "8_10"))
+
+      expect(responses.map(&:status)).to all(eq(303))
+      expect(group.reload).to have_attributes(name: "Bedtime with Mia and Leo", age_range: "8_10")
+    end
+  end
+
   it "keeps both tabs' unticked sections when the no-JavaScript form is saved in both at once" do
     first, second = Array.new(2) { signed_in_session }
 

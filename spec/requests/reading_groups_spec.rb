@@ -31,6 +31,11 @@ RSpec.describe "Reading groups" do
     patch reading_group_path(group), params: Rack::Utils.parse_nested_query(URI.encode_www_form(pairs))
   end
 
+  def edit_form(group)
+    get edit_reading_group_path(group)
+    form_fields("form[action='#{reading_group_path(group)}']")
+  end
+
   def sections_form(group)
     get reading_group_path(group)
     form_fields("form[data-controller='section-autosave']")
@@ -129,33 +134,46 @@ RSpec.describe "Reading groups" do
       expect(group.reload).to have_attributes(age_range: "6_7", score_mode: "team")
     end
 
-    it "refuses a save from an edit form opened before another tab saved, and keeps what was typed" do
+    it "keeps another tab's rename when an edit form opened before it saves a different field" do
       group = create_group(alex.shelve!(book))
-      get edit_reading_group_path(group)
-      opened_at = page.at_css("input[name='reading_group[lock_version]']")["value"]
+      tab_a = edit_form(group)
+      tab_b = edit_form(group)
 
-      patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia and Leo", age_range: "4_5", score_mode: "everyone", lock_version: opened_at } }
+      submit_form(group, tab_a, "reading_group[name]" => "Bedtime with Mia and Leo")
+      submit_form(group, tab_b, "reading_group[age_range]" => "8_10")
+
+      expect(response).to redirect_to(reading_group_path(group))
+      expect(flash[:notice]).to eq("Saved.")
+      expect(group.reload).to have_attributes(name: "Bedtime with Mia and Leo", age_range: "8_10")
+    end
+
+    it "refuses a save that changes what another tab changed, shows both changes, and saving again keeps the other tab's other change" do
+      group = create_group(alex.shelve!(book))
+      tab_a = edit_form(group)
+      tab_b = edit_form(group)
+
+      submit_form(group, tab_a, "reading_group[name]" => "Bedtime with Mia and Leo", "reading_group[age_range]" => "6_7")
       follow_redirect!
-      patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia", age_range: "8_10", score_mode: "everyone", lock_version: opened_at } }
+      submit_form(group, tab_b, "reading_group[name]" => "Mia's group")
 
       expect(response).to have_http_status(:conflict)
       expect(response.body).to include("This group was changed somewhere else while you were editing, so nothing was saved.")
-      expect(page.at_css("input[name='reading_group[age_range]'][value='8_10']")["checked"]).to eq("checked")
-      expect(group.reload).to have_attributes(name: "Bedtime with Mia and Leo", age_range: "4_5")
+      expect(page.at_css("input[name='reading_group[name]']")["value"]).to eq("Mia's group")
+      expect(page.at_css("input[name='reading_group[age_range]'][checked]")["value"]).to eq("6_7")
+      expect(group.reload).to have_attributes(name: "Bedtime with Mia and Leo", age_range: "6_7")
 
-      patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia", age_range: "8_10", score_mode: "everyone", lock_version: page.at_css("input[name='reading_group[lock_version]']")["value"] } }
+      submit_form(group, form_fields("form[action='#{reading_group_path(group)}']"))
 
       expect(response).to redirect_to(reading_group_path(group))
-      expect(group.reload).to have_attributes(name: "Bedtime with Mia", age_range: "8_10")
+      expect(group.reload).to have_attributes(name: "Mia's group", age_range: "6_7")
     end
 
     it "keeps an open edit form saveable after a section tick in another tab" do
       group = create_group(alex.shelve!(book))
-      get edit_reading_group_path(group)
-      opened_at = page.at_css("input[name='reading_group[lock_version]']")["value"]
+      tab = edit_form(group)
 
       set_section(group, "play", false)
-      patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia", age_range: "8_10", score_mode: "everyone", lock_version: opened_at } }
+      submit_form(group, tab, "reading_group[age_range]" => "8_10")
 
       expect(response).to redirect_to(reading_group_path(group))
       expect(group.reload).to have_attributes(age_range: "8_10", sections: ActivitySection.keys - %w[ play ])
