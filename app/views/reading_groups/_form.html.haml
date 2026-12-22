@@ -1,0 +1,29 @@
+= form_with model: reading_group, url: url, class: "max-w-2xl", data: {controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore", submit_once_busy_text_value: "Saving…"} do |form|
+  - if reading_group.errors.any?
+    %ul.mb-6.rounded-panel.border.border-red-200.bg-red-50.px-5.py-3.text-sm.text-red-700
+      - reading_group.errors.full_messages.each do |message|
+        %li= message
+
+  .mb-8
+    = form.label :name, "Name this reading group", class: "mb-2 block font-medium"
+    = form.text_field :name, placeholder: "Bedtime with Mia", maxlength: 60, class: "w-full rounded-panel border border-line bg-surface px-4 py-2"
+
+  %fieldset.mb-8
+    %legend.mb-2.font-medium How old are the kids?
+    .grid.gap-3.sm:grid-cols-2
+      - AgeRange::ALL.each do |age_range|
+        %label{class: "flex cursor-pointer items-start gap-3 rounded-panel border border-line bg-surface p-4 has-[:checked]:border-accent has-[:checked]:bg-soft"}
+          = form.radio_button :age_range, age_range.key, class: "mt-1 cursor-pointer"
+          %span
+            %span.block.font-medium= age_range.label
+            %span.block.text-sm.text-muted= age_range.listeners
+
+  %fieldset.mb-8
+    %legend.mb-2.font-medium How do the kids play for points?
+    .grid.gap-3.sm:grid-cols-2
+      - ReadingGroup::SCORE_MODE_LABELS.each do |mode, label|
+        %label{class: "flex cursor-pointer items-center gap-3 rounded-panel border border-line bg-surface p-4 has-[:checked]:border-accent has-[:checked]:bg-soft"}
+          = form.radio_button :score_mode, mode, class: "cursor-pointer"
+          %span.font-medium= label
+
+  = form.submit submit_label, class: "cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink", data: {submit_once_target: "button"}

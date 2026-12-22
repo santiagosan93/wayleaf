@@ -13,5 +13,9 @@ Rails.application.routes.draw do
     resource :chapter_approval, only: :create
   end
 
-  resources :grown_up_books, only: :create
+  resources :grown_up_books, only: %i[ show create destroy ] do
+    resources :reading_groups, only: %i[ new create ]
+  end
+
+  resources :reading_groups, only: %i[ show edit update destroy ]
 end

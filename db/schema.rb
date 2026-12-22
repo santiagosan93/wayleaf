@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_21_200003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_22_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -87,10 +87,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_21_200003) do
     t.index ["google_uid"], name: "index_grown_ups_on_google_uid", unique: true
   end
 
+  create_table "reading_groups", force: :cascade do |t|
+    t.bigint "grown_up_book_id", null: false
+    t.string "name", null: false
+    t.string "age_range", null: false
+    t.string "score_mode", default: "everyone", null: false
+    t.string "sections", default: [], null: false, array: true
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["grown_up_book_id"], name: "index_reading_groups_on_grown_up_book_id"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "books", "grown_ups", column: "uploader_id"
   add_foreign_key "chapters", "books"
   add_foreign_key "grown_up_books", "books"
   add_foreign_key "grown_up_books", "grown_ups"
+  add_foreign_key "reading_groups", "grown_up_books"
 end

@@ -6,16 +6,22 @@
     %p.mt-1.text-muted Your books, ready for reading groups.
   = link_to "+ Add a book", new_book_path, class: "rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
 
-- if @books.empty?
+- if @grown_up_books.empty?
   %section.rounded-panel.border.border-dashed.border-line.bg-surface.px-8.py-16.text-center
     %h2.font-heading.text-lg.font-semibold Your library is empty
     %p.mt-1.text-muted Use "+ Add a book" above to search the books other grown-ups have added, or to upload an EPUB.
 - else
   %ul.grid.grid-cols-2.gap-8.sm:grid-cols-3.lg:grid-cols-5
-    - @books.each do |book|
+    - @grown_up_books.each do |grown_up_book|
+      - book = grown_up_book.book
       %li{id: dom_id(book)}
-        = render "books/cover", book: book
-        %p.mt-3.text-sm.font-medium.leading-snug= book.title
+        - if book.chapters_approved?
+          = link_to grown_up_book_path(grown_up_book), class: "block" do
+            = render "books/cover", book: book
+            %p.mt-3.text-sm.font-medium.leading-snug= book.title
+        - else
+          = render "books/cover", book: book
+          %p.mt-3.text-sm.font-medium.leading-snug= book.title
         - if book.author.present?
           %p.text-xs.text-muted= book.author
         - unless book.chapters_approved?

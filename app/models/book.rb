@@ -5,8 +5,8 @@ class Book < ApplicationRecord
   has_many :grown_up_books, dependent: :destroy
   has_many :chapters, -> { order(:position) }, dependent: :destroy, inverse_of: :book
 
-  has_one_attached :cover
-  has_one_attached :source_file
+  has_one_attached :cover, dependent: :purge
+  has_one_attached :source_file, dependent: :purge
 
   validates :title, presence: true, length: { maximum: 200 }
   validates :author, length: { maximum: 200 }
@@ -48,6 +48,10 @@ class Book < ApplicationRecord
       update!(chapters_approved_at: Time.current)
       :approved
     end
+  end
+
+  def discard_if_unused!
+    destroy! unless in_catalog? || grown_up_books.exists?
   end
 
   private

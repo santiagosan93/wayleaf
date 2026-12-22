@@ -1,0 +1,211 @@
+require "rails_helper"
+
+RSpec.describe "Reading groups" do
+  let(:alex) { create_grown_up(google_uid: "test-uid-alex@example.com") }
+  let(:book) { create_book(uploader: alex, title: "Peter Pan", gutenberg_id: 16, chapter_titles: [ "Chapter I", "Chapter II", "Chapter III" ]) }
+
+  def sign_in_as(grown_up)
+    mock_google_sign_in(name: grown_up.name, email: grown_up.email)
+    get "/auth/google_oauth2/callback"
+  end
+
+  def page
+    Nokogiri::HTML(response.body)
+  end
+
+  def create_group(shelf, **attributes)
+    shelf.reading_groups.create!({ name: "Bedtime with Mia", age_range: "4_5" }.merge(attributes))
+  end
+
+  describe "the first visit, from an empty library" do
+    it "goes from a book to a reading group to its chapters" do
+      sign_in_as(alex)
+      get root_path
+      expect(response.body).to include("Your library is empty")
+
+      shelf = alex.shelve!(book)
+      get root_path
+      expect(page.at_css("a[href='#{grown_up_book_path(shelf)}']")).to be_present
+
+      get grown_up_book_path(shelf)
+      expect(response.body).to include("No reading groups yet", "Make your first reading group")
+
+      get new_grown_up_book_reading_group_path(shelf)
+      expect(response.body).to include("Name this reading group", "4 to 5", "11 to 13", "Everyone for themselves", "One team")
+
+      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Bedtime with Mia", age_range: "4_5", score_mode: "everyone" } }
+      group = ReadingGroup.find_by!(name: "Bedtime with Mia")
+      expect(response).to redirect_to(reading_group_path(group))
+
+      follow_redirect!
+      expect(page.css("ol li").map { |item| item.at_css("span.text-right").text }).to eq(%w[ 1 2 3 ])
+      expect(page.css("ol li").map { |item| item.at_css("p.font-medium").text.squish }).to eq([ "Chapter I Start here", "Chapter II", "Chapter III" ])
+      expect(page.css("ol li p.truncate").map(&:text)).to all(eq("Once upon a time."))
+      expect(response.body.scan("Start here").size).to eq(1)
+      expect(page.css("button[disabled]").map { |button| button.text.squish }).to all(start_with("Make pack"))
+      expect(page.css("button[disabled]").size).to eq(3)
+      expect(page.css("input[type=checkbox][name='reading_group[sections][]']").map { |box| box["value"] }).to eq(ActivitySection.keys)
+      expect(page.css("input[type=checkbox][checked]").size).to eq(6)
+    end
+  end
+
+  describe "two groups on one book" do
+    before { sign_in_as(alex) }
+
+    it "keeps each group's age range, score mode and sections apart" do
+      shelf = alex.shelve!(book)
+      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Bedtime with Mia", age_range: "4_5" } }
+      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Saturdays with Leo", age_range: "8_10", score_mode: "team" } }
+      mia = ReadingGroup.find_by!(name: "Bedtime with Mia")
+      leo = ReadingGroup.find_by!(name: "Saturdays with Leo")
+
+      patch reading_group_path(mia), params: { reading_group: { sections: [ "", "before_reading", "making" ] } }
+
+      expect(mia.reload.sections).to eq(%w[ before_reading making ])
+      expect(leo.reload.sections).to eq(ActivitySection.keys)
+      expect([ leo.age_range, leo.score_mode ]).to eq([ "8_10", "team" ])
+
+      get grown_up_book_path(shelf)
+      expect(page.css("li[id^=reading_group_]").map { |item| item.text.squish }).to eq([ "Bedtime with Mia Ages 4 to 5 Everyone for themselves", "Saturdays with Leo Ages 8 to 10 One team" ])
+    end
+
+    it "remembers unticking every section" do
+      group = create_group(alex.shelve!(book))
+
+      patch reading_group_path(group), params: { reading_group: { sections: [ "" ] } }
+
+      expect(response).to redirect_to(reading_group_path(group))
+      expect(group.reload.sections).to eq([])
+      get reading_group_path(group)
+      expect(page.css("input[type=checkbox][checked]")).to be_empty
+    end
+
+    it "changes the age range and score mode, which show after reloading" do
+      group = create_group(alex.shelve!(book))
+
+      patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia", age_range: "6_7", score_mode: "team" } }
+      follow_redirect!
+
+      expect(response.body).to include("Ages 6 to 7", "One team")
+      expect(group.reload).to have_attributes(age_range: "6_7", score_mode: "team")
+    end
+
+    it "shows the form again with the reason when the group is not valid" do
+      shelf = alex.shelve!(book)
+
+      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "", age_range: "4_5" } }
+
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(response.body).to include("Name can&#39;t be blank")
+      expect(ReadingGroup.count).to eq(0)
+    end
+
+    it "refuses an age range, score mode or section outside the lists" do
+      shelf = alex.shelve!(book)
+      group = create_group(shelf)
+
+      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Odd", age_range: "2_3" } }
+      expect(response).to have_http_status(:unprocessable_entity)
+
+      patch reading_group_path(group), params: { reading_group: { score_mode: "boss_fight" } }
+      expect(response).to have_http_status(:unprocessable_entity)
+
+      patch reading_group_path(group), params: { reading_group: { sections: [ "homework" ] } }
+      expect(response).to have_http_status(:unprocessable_entity)
+      expect(group.reload).to have_attributes(age_range: "4_5", score_mode: "everyone", sections: ActivitySection.keys)
+    end
+
+    it "removes a group and returns to the book" do
+      shelf = alex.shelve!(book)
+      group = create_group(shelf)
+
+      delete reading_group_path(group)
+
+      expect(response).to redirect_to(grown_up_book_path(shelf))
+      expect(ReadingGroup.exists?(group.id)).to be(false)
+    end
+
+    it "sends an unapproved book to its chapter check instead of making groups" do
+      unapproved = create_book(uploader: alex, title: "Fresh upload", approved: false)
+      shelf = alex.shelve!(unapproved)
+
+      get grown_up_book_path(shelf)
+      expect(response).to redirect_to(book_chapters_path(unapproved))
+
+      get new_grown_up_book_reading_group_path(shelf)
+      expect(response).to redirect_to(book_chapters_path(unapproved))
+
+      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Too soon", age_range: "4_5" } }
+      expect(response).to redirect_to(book_chapters_path(unapproved))
+      expect(ReadingGroup.count).to eq(0)
+    end
+  end
+
+  describe "another grown-up" do
+    let(:sam) { create_grown_up(name: "Sam Lee", email: "sam@example.com") }
+    let!(:shelf) { alex.shelve!(book) }
+    let!(:group) { create_group(shelf) }
+
+    before { sign_in_as(sam) }
+
+    it "cannot see, edit, change or remove your book page, groups or book" do
+      get grown_up_book_path(shelf)
+      expect(response).to have_http_status(:not_found)
+
+      get new_grown_up_book_reading_group_path(shelf)
+      expect(response).to have_http_status(:not_found)
+
+      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Sneaky", age_range: "4_5" } }
+      expect(response).to have_http_status(:not_found)
+
+      get reading_group_path(group)
+      expect(response).to have_http_status(:not_found)
+
+      get edit_reading_group_path(group)
+      expect(response).to have_http_status(:not_found)
+
+      patch reading_group_path(group), params: { reading_group: { name: "Mine now" } }
+      expect(response).to have_http_status(:not_found)
+
+      delete reading_group_path(group)
+      expect(response).to have_http_status(:not_found)
+
+      delete grown_up_book_path(shelf)
+      expect(response).to have_http_status(:not_found)
+
+      expect(group.reload.name).to eq("Bedtime with Mia")
+      expect(GrownUpBook.exists?(shelf.id)).to be(true)
+      expect(ReadingGroup.count).to eq(1)
+    end
+  end
+
+  describe "removing a book from the library" do
+    before { sign_in_as(alex) }
+
+    it "removes a catalog book and its groups from the library but keeps the book" do
+      shelf = alex.shelve!(book)
+      create_group(shelf)
+
+      delete grown_up_book_path(shelf)
+
+      expect(response).to redirect_to(root_path)
+      follow_redirect!
+      expect(response.body).to include("Peter Pan is out of your library.", "Your library is empty")
+      expect(ReadingGroup.count).to eq(0)
+      expect(Book.exists?(book.id)).to be(true)
+    end
+
+    it "deletes an uploaded book, its groups and its files" do
+      private_book = create_book(uploader: alex, title: "Private tale")
+      private_book.source_file.attach(io: StringIO.new("epub bytes"), filename: "book.epub", content_type: "application/epub+zip")
+      shelf = alex.shelve!(private_book)
+      create_group(shelf)
+
+      delete grown_up_book_path(shelf)
+
+      expect(Book.exists?(private_book.id)).to be(false)
+      expect(ReadingGroup.count).to eq(0)
+      expect(ActiveStorage::Blob.count).to eq(0)
+    end
+  end
+end
