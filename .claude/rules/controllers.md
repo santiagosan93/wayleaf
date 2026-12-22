@@ -25,3 +25,5 @@ Controllers use only the standard actions. An action that doesn't fit becomes it
 Private controller methods are limited to reading params (strong parameters, one `*_params` method per action where possible, `params.expect` when the key is required) and response helpers such as a repeated flash text. A private method that serves one action is fine for that reason.
 
 Checks on input that no model backs, such as an uploaded file, live in the service that receives the input and raise an error the controller rescues, not inline in the action.
+
+An autosaved field sends one per-field set operation (`on=true` for one key), never the whole collection. Last write wins on a whole set, and per-key sets commute.
