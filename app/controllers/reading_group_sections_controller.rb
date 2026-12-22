@@ -13,7 +13,8 @@ class ReadingGroupSectionsController < ApplicationController
   private
 
     def set_reading_group
-      @reading_group = Current.grown_up.reading_groups.find(params[:reading_group_id])
+      @reading_group = Current.grown_up.reading_groups.find_by(id: params[:reading_group_id])
+      redirect_to root_path, notice: "That reading group has been removed.", status: :see_other unless @reading_group
     end
 
     def on

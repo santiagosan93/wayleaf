@@ -1,4 +1,5 @@
 import { Controller } from "@hotwired/stimulus"
+import { Turbo } from "@hotwired/turbo-rails"
 
 export default class extends Controller {
   static targets = ["box", "message"]
@@ -24,8 +25,13 @@ export default class extends Controller {
       const [key, { on, url }] = this.wanted.entries().next().value
       this.wanted.delete(key)
 
-      if (await this.save(url, on)) {
+      const response = await this.save(url, on)
+      if (response?.ok) {
         this.saved.set(key, on)
+      } else if (response?.type === "opaqueredirect") {
+        this.wanted.clear()
+        Turbo.visit(window.location.href, { action: "replace" })
+        break
       } else {
         this.revert()
         break
@@ -36,16 +42,15 @@ export default class extends Controller {
 
   async save(url, on) {
     try {
-      const response = await fetch(url, {
+      return await fetch(url, {
         method: "PATCH",
         headers: { "X-CSRF-Token": this.tokenValue },
         body: new URLSearchParams({ on }),
         redirect: "manual",
         keepalive: true
       })
-      return response.ok
     } catch {
-      return false
+      return null
     }
   }
 

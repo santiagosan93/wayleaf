@@ -281,7 +281,8 @@ RSpec.describe "Reading groups" do
 
       set_section(group, "play", false)
 
-      expect(response).to have_http_status(:not_found)
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("That reading group has been removed.")
       expect(group.reload.sections).to include("play")
     end
 

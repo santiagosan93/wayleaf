@@ -2,8 +2,8 @@ module Authentication
   extend ActiveSupport::Concern
 
   included do
-    before_action :set_current_grown_up
-    before_action :require_sign_in
+    prepend_before_action :require_sign_in
+    prepend_before_action :set_current_grown_up
     helper_method :signed_in?
   end
 
@@ -20,7 +20,10 @@ module Authentication
     end
 
     def require_sign_in
-      redirect_to sign_in_path unless signed_in?
+      return if signed_in?
+
+      request.get? ? flash.keep : flash[:notice] = "You were signed out. Sign in again to carry on."
+      redirect_to sign_in_path
     end
 
     def signed_in?
