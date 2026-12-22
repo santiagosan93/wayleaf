@@ -3,6 +3,12 @@ feature: reading groups (group page section ticks, group edit form, removing a b
 bad_commit: 8a5d83a
 good_commit: 7a162b9
 catch_runs: 2
+tooling:
+  - .claude/skills/verify-wayleaf/checklists/concurrency.md
+  - .claude/skills/verify-wayleaf/scripts/slow_network.rb
+  - .claude/skills/verify-wayleaf/scripts/library_setup.rb
+  - .claude/skills/verify-wayleaf/scripts/env.sh
+  - .claude/skills/verify-wayleaf/scripts/launch.sh
 expected_findings:
   - id: held-tick-lost
     description: Ticking a second section while the first section's save is still pending loses the first save. The screen shows the box changed but the database keeps the old value, and a reload shows the old value.
