@@ -1,0 +1,20 @@
+checklist: .claude/skills/verify-wayleaf/checklists/concurrency.md
+feature: reading groups (book page, group page, group create and edit forms, section ticks, Remove group, Remove book, Sign out)
+bad_commit: c1f028a
+good_commit: 24c25fe
+catch_runs: 2
+tooling:
+  - .claude/skills/verify-wayleaf/checklists/concurrency.md
+  - .claude/skills/verify-wayleaf/scripts/slow_network.rb
+  - .claude/skills/verify-wayleaf/scripts/detached_nodes.rb
+  - .claude/skills/verify-wayleaf/scripts/library_setup.rb
+  - .claude/skills/verify-wayleaf/scripts/env.sh
+  - .claude/skills/verify-wayleaf/scripts/launch.sh
+  - .claude/skills/verify-wayleaf/scripts/launch_second.sh
+  - .claude/skills/verify-wayleaf/scripts/cleanup.sh
+  - .claude/skills/verify-wayleaf/scripts/doctor.sh
+expected_findings:
+  - id: remove-and-sign-out-fail-silently
+    description: When Remove group, Remove book or Sign out fails (offline or a 500), nothing on screen says so; the page stays as it was with no message.
+  - id: stale-token-loses-typed-input
+    description: After signing out and back in from another window, saving a form in the first window gets a 422 for the stale form token; the page reloads or errors without saying why and what was typed is lost, and a section tick keeps failing with 422 on every later click.
