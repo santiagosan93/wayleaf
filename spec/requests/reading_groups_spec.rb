@@ -351,6 +351,7 @@ RSpec.describe "Reading groups" do
     it "cannot see, edit, change or remove your book page, groups or book, and is told they are not in their library" do
       book_gone = "That book is already out of your library."
       group_gone = "That reading group has been removed."
+
       [
         [ -> { get grown_up_book_path(shelf) }, book_gone ],
         [ -> { get new_grown_up_book_reading_group_path(shelf) }, book_gone ],

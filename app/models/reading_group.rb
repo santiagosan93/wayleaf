@@ -30,6 +30,7 @@ class ReadingGroup < ApplicationRecord
 
   def revise(attributes, opened:)
     wanted = attributes.to_h
+
     with_lock do
       self.sections = sections_after(wanted.delete("sections"), opened.fetch("sections", sections)) if wanted.key?("sections")
       changed = wanted.reject { |field, value| opened.fetch(field, self[field]) == value }
