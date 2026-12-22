@@ -1,6 +1,6 @@
 class GrownUpBooksController < ApplicationController
   def show
-    @grown_up_book = Current.grown_up.grown_up_books.find_by(id: params[:id])
+    @grown_up_book = Current.grown_up.grown_up_books.eager_load(:book).find_by(id: params[:id])
     if @grown_up_book.nil?
       book_gone
     elsif !@grown_up_book.book.chapters_approved?

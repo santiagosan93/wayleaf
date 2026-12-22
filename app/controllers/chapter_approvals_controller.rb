@@ -9,6 +9,8 @@ class ChapterApprovalsController < ApplicationController
       redirect_to root_path, notice: "#{@book.title} is in your library."
     when :approved_by_someone_else
       redirect_to root_path, alert: "Another grown-up with this book approved its chapter list first, so your changes weren't applied. #{@book.title} is in your library with the chapter list they approved."
+    when :removed
+      book_gone
     when :nothing_left
       flash.now[:alert] = "Keep at least one chapter before approving."
       @chapters = @book.chapters

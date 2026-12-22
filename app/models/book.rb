@@ -48,6 +48,8 @@ class Book < ApplicationRecord
       update!(chapters_approved_at: Time.current)
       :approved
     end
+  rescue ActiveRecord::RecordNotFound
+    :removed
   end
 
   def discard_if_unused!
