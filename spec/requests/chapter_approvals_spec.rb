@@ -106,9 +106,23 @@ RSpec.describe "Approving a chapter list" do
 
     post book_chapter_approval_path(book), params: { remove_chapter_ids: [ chapter_id("One") ] }
 
-    expect(response).to have_http_status(:not_found)
+    expect(response).to redirect_to(root_path)
+    expect(flash[:notice]).to eq("That book is already out of your library.")
     expect(book.chapters.reload.count).to eq(4)
     expect(book.reload).not_to be_chapters_approved
+  end
+
+  it "sends a tab left on the chapter check to the library with a notice once the book is removed" do
+    shelf = alex.grown_up_books.find_by!(book: book)
+    delete grown_up_book_path(shelf)
+
+    get book_chapters_path(book)
+    expect(response).to redirect_to(root_path)
+    expect(flash[:notice]).to eq("That book is already out of your library.")
+
+    post book_chapter_approval_path(book), params: { remove_chapter_ids: [] }
+    expect(response).to redirect_to(root_path)
+    expect(flash[:notice]).to eq("That book is already out of your library.")
   end
 
   it "no longer routes a delete to a single chapter" do

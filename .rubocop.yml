@@ -7,6 +7,7 @@ require:
   - ./lib/rubocop/cop/wayleaf/env_fetch.rb
   - ./lib/rubocop/cop/wayleaf/empty_lines_around_multiline_block.rb
   - ./lib/rubocop/cop/wayleaf/no_system_specs.rb
+  - ./lib/rubocop/cop/wayleaf/no_find_in_controllers.rb
 
 Layout/EmptyLinesAroundAccessModifier:
   Enabled: true
@@ -31,3 +32,8 @@ Wayleaf/NoSystemSpecs:
   Enabled: true
   Include:
     - spec/**/*
+
+Wayleaf/NoFindInControllers:
+  Enabled: true
+  Include:
+    - app/controllers/**/*
