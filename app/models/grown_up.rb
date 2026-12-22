@@ -12,6 +12,12 @@ class GrownUp < ApplicationRecord
     grown_up
   end
 
+  def shelve!(book)
+    grown_up_books.find_or_create_by!(book: book)
+  rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
+    grown_up_books.find_by!(book: book)
+  end
+
   def initials
     source = name.presence || email
     source.split.first(2).map { |word| word[0].upcase }.join

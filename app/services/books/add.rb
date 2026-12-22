@@ -12,16 +12,10 @@ module Books
     def call
       epub = Epub::Reader.read(@file.path)
       book = catalog_copy(epub) || create_book(epub)
-      shelve(book)
+      @grown_up.shelve!(book)
     end
 
     private
-
-      def shelve(book)
-        @grown_up.grown_up_books.find_or_create_by!(book: book)
-      rescue ActiveRecord::RecordNotUnique, ActiveRecord::RecordInvalid
-        @grown_up.grown_up_books.find_by!(book: book)
-      end
 
       def catalog_copy(epub)
         Book.catalog.find_by(gutenberg_id: epub.gutenberg_id) if epub.gutenberg_id
