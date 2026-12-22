@@ -7,8 +7,10 @@ class ReadingGroup < ApplicationRecord
   enum :score_mode, { everyone: "everyone", team: "team" }, default: :everyone, validate: { message: "isn't one of the two choices" }
 
   attribute :sections, default: -> { ActivitySection.keys }
+  attribute :creation_token, default: -> { SecureRandom.uuid }
 
   validates :name, presence: true, length: { maximum: 60 }
+  validates :creation_token, presence: true
   validate :age_range_is_chosen
   validate :sections_come_from_the_list
 

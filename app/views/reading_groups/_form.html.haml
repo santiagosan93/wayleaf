@@ -4,7 +4,9 @@
       - reading_group.errors.full_messages.each do |message|
         %li= message
 
-  - if reading_group.persisted?
+  - if reading_group.new_record?
+    = form.hidden_field :creation_token
+  - else
     - %w[ name age_range score_mode ].each do |field|
       = hidden_field_tag "opened[#{field}]", reading_group.attribute_in_database(field), id: nil
 

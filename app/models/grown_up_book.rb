@@ -19,6 +19,14 @@ class GrownUpBook < ApplicationRecord
   end
 
   def add_reading_group(attributes)
-    with_lock { reading_groups.create(attributes) }
+    group = reading_groups.build(attributes)
+
+    with_lock do
+      sent_before = reading_groups.find_by(creation_token: group.creation_token)
+      next sent_before if sent_before
+
+      group.save
+      group
+    end
   end
 end
