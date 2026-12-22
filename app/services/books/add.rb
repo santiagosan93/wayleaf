@@ -1,5 +1,9 @@
 module Books
   class Add
+    MAX_UPLOAD_BYTES = 50.megabytes
+
+    class Invalid < Epub::Error; end
+
     def self.call(grown_up:, file:)
       new(grown_up, file).call
     end
@@ -10,6 +14,9 @@ module Books
     end
 
     def call
+      raise Invalid, "Choose an EPUB file to upload." unless @file.respond_to?(:path)
+      raise Invalid, "That file is larger than 50 MB." if @file.size > MAX_UPLOAD_BYTES
+
       epub = Epub::Reader.read(@file.path)
       book = catalog_copy(epub) || create_book(epub)
       @grown_up.shelve!(book)

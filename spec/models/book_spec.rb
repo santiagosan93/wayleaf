@@ -97,9 +97,37 @@ RSpec.describe Book do
       second = ids_of("Three")
 
       expect(book.approve_chapters!(removing: first)).to eq(:approved)
-      expect(stale.approve_chapters!(removing: second)).to eq(:already_approved)
+      expect(stale.approve_chapters!(removing: second, shown: book.chapters.reload.pluck(:id) + first)).to eq(:approved_by_someone_else)
 
       expect(book.chapters.reload.map { |chapter| [ chapter.position, chapter.title ] }).to eq([ [ 1, "Three" ], [ 2, "Four" ] ])
+    end
+
+    context "when the book is already approved" do
+      let(:shown) { book.chapters.pluck(:id) }
+      let(:removing) { ids_of("One", "Four") }
+
+      before { book.approve_chapters!(removing: removing) }
+
+      it "says it was already approved when the shown list minus the removals is the saved list" do
+        stale = Book.find(book.id)
+
+        expect(stale.approve_chapters!(removing: removing, shown: shown + removing)).to eq(:already_approved)
+      end
+
+      it "compares ids as strings and ignores order and repeats" do
+        stale = Book.find(book.id)
+        ids = (shown + removing).reverse.map(&:to_s) + shown.map(&:to_s)
+
+        expect(stale.approve_chapters!(removing: removing.map(&:to_s), shown: ids)).to eq(:already_approved)
+      end
+
+      it "says someone else approved it when the removals differ from the saved list" do
+        expect(book.approve_chapters!(removing: ids_of("Two"), shown: shown + removing)).to eq(:approved_by_someone_else)
+      end
+
+      it "says someone else approved it when no shown ids were sent" do
+        expect(book.approve_chapters!(removing: removing)).to eq(:approved_by_someone_else)
+      end
     end
 
     it "rolls back the removals when approving fails" do

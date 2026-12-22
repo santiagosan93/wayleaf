@@ -71,4 +71,28 @@ RSpec.describe Books::Add do
     expect(Book.count).to eq(0)
     expect(GrownUpBook.count).to eq(0)
   end
+
+  it "refuses a missing file, storing nothing" do
+    expect { described_class.call(grown_up: first_grown_up, file: nil) }
+      .to raise_error(Books::Add::Invalid, "Choose an EPUB file to upload.")
+
+    expect(Book.count).to eq(0)
+  end
+
+  it "refuses a file larger than 50 MB, storing nothing" do
+    file = uploaded_epub(build_epub)
+    allow(file).to receive(:size).and_return(50.megabytes + 1)
+
+    expect { described_class.call(grown_up: first_grown_up, file: file) }
+      .to raise_error(Books::Add::Invalid, "That file is larger than 50 MB.")
+
+    expect(Book.count).to eq(0)
+  end
+
+  it "accepts a file of exactly 50 MB" do
+    file = uploaded_epub(build_epub)
+    allow(file).to receive(:size).and_return(50.megabytes)
+
+    expect(described_class.call(grown_up: first_grown_up, file: file).book).to be_persisted
+  end
 end

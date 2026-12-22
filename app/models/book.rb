@@ -32,9 +32,9 @@ class Book < ApplicationRecord
     chapters_approved_at.present?
   end
 
-  def approve_chapters!(removing: [])
+  def approve_chapters!(removing: [], shown: [])
     with_lock do
-      next :already_approved if chapters_approved?
+      next approved_list_outcome(removing: removing, shown: shown) if chapters_approved?
 
       kept = chapters.where.not(id: removing).to_a
       next :nothing_left if kept.empty?
@@ -47,4 +47,13 @@ class Book < ApplicationRecord
       :approved
     end
   end
+
+  private
+
+    def approved_list_outcome(removing:, shown:)
+      return :approved_by_someone_else if shown.empty?
+
+      wanted = shown.map(&:to_s) - removing.map(&:to_s)
+      wanted.to_set == chapters.pluck(:id).map(&:to_s).to_set ? :already_approved : :approved_by_someone_else
+    end
 end

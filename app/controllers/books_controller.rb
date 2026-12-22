@@ -1,5 +1,4 @@
 class BooksController < ApplicationController
-  MAX_UPLOAD_BYTES = 50.megabytes
   SEARCH_LIMIT = 24
 
   def new
@@ -13,12 +12,7 @@ class BooksController < ApplicationController
   end
 
   def create
-    file = params[:epub]
-    return redirect_to(new_book_path, alert: "Choose an EPUB file to upload.") unless file.respond_to?(:path)
-    return redirect_to(new_book_path, alert: "That file is larger than 50 MB.") if file.size > MAX_UPLOAD_BYTES
-
-    grown_up_book = Books::Add.call(grown_up: Current.grown_up, file: file)
-    book = grown_up_book.book
+    book = Books::Add.call(grown_up: Current.grown_up, file: params[:epub]).book
     if book.chapters_approved?
       redirect_to root_path, notice: "#{book.title} is in your library."
     else
