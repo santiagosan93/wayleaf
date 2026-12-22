@@ -30,6 +30,8 @@ A grown-up opens a book from the library, makes named reading groups for it, and
 
 - Run `scripts/section_autosave.sh`. It sets up its own state too. It ticks sections back to back, the same box two and three times, all six boxes once and twice. With `scripts/slow_network.rb` it holds the first save while Play is unticked, and lets an aborted save arrive late after Making is ticked again. It makes a save fail offline, with a 422, a 500 and an expired session, and checks the box goes back and the message shows. It compares the screen, the database and the expected state, again after a reload, and checks `scrollY`. It prints `AUTOSAVE PASS` and saves `results.txt` and screenshots to `tmp/verify-evidence/pr3-autosave-race/` (`EVIDENCE_SUBDIR` changes the folder). Pass if every scenario's screen, database and expected state match.
 
+- Run `scripts/two_tabs.sh`. It sets up its own state. It saves the edit form in two tabs and checks the second gets the stale message, keeps what was typed and overwrites nothing. It uploads *Peter and Wendy* and removes it from two tabs at once, twice, then creates a group while the book is removed, at once and from a tab opened before the removal. It counts 500s in the server log and prints `TWO-TABS PASS`.
+
 ## Gotchas
 
 - Widths below 500 px come from Chrome device emulation, because a headless window cannot be narrower than 500 px.
