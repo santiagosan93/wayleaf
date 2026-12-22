@@ -179,6 +179,25 @@ RSpec.describe "Reading groups" do
       expect(group.reload).to have_attributes(age_range: "8_10", sections: ActivitySection.keys - %w[ play ])
     end
 
+    it "makes one group when the same create request is sent twice" do
+      shelf = alex.shelve!(book)
+      get new_grown_up_book_reading_group_path(shelf)
+      fields = form_fields("form[action='#{grown_up_book_reading_groups_path(shelf)}']") + [ [ "reading_group[name]", "Bedtime with Mia" ], [ "reading_group[age_range]", "4_5" ] ]
+      replay = -> { post grown_up_book_reading_groups_path(shelf), params: Rack::Utils.parse_nested_query(URI.encode_www_form(fields)) }
+
+      replay.call
+      first = response.location
+      replay.call
+
+      expect(response.location).to eq(first)
+      expect(shelf.reading_groups.count).to eq(1)
+
+      get new_grown_up_book_reading_group_path(shelf)
+      post grown_up_book_reading_groups_path(shelf), params: Rack::Utils.parse_nested_query(URI.encode_www_form(form_fields("form[action='#{grown_up_book_reading_groups_path(shelf)}']") + [ [ "reading_group[name]", "Saturdays with Leo" ], [ "reading_group[age_range]", "8_10" ] ]))
+
+      expect(shelf.reading_groups.count).to eq(2)
+    end
+
     it "shows the form again with the reason when the group is not valid" do
       shelf = alex.shelve!(book)
 
