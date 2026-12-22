@@ -13,4 +13,6 @@ A controller reaches the elements it works on through targets, never through `do
   = form.submit "Upload book", data: {submit_once_target: "button"}
 ```
 
-An autosave never sends overlapping requests. It waits for `turbo:submit-end`, declared as an action in the view, then sends the latest state once (see `auto_submit_controller.js`).
+An autosave never goes through Turbo form submits. Turbo Drive keeps one form submission at a time and cancels the one in flight when another form is submitted or a link is followed, so overlapping autosave forms lose saves. A list of autosaved controls gets one controller that sends its own `fetch` requests through one queue: one request in flight, the latest wanted state per control, sent in order (see `section_autosave_controller.js`). When a save fails it puts the unsaved controls back to their last saved state and shows a short message in a target. The view keeps a button inside `%noscript` that saves the whole form without JavaScript.
+
+No `setTimeout` or `setInterval`. React to events through Stimulus actions, and wait on the promise a request returns. Enforced by `spec/lib/javascript_rules_spec.rb`, which also scans the JavaScript the verify scripts run.
