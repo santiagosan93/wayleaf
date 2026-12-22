@@ -242,6 +242,39 @@ RSpec.describe "Reading groups" do
       expect(ReadingGroup.exists?(group.id)).to be(false)
     end
 
+    it "tells a tab opened before the group was removed that it is gone, whether it removes, saves or opens it" do
+      shelf = alex.shelve!(book)
+      group = create_group(shelf)
+      group.destroy!
+
+      delete reading_group_path(group)
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("That reading group has been removed.")
+
+      patch reading_group_path(group), params: { reading_group: { name: "Renamed", age_range: "8_10" } }
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("That reading group has been removed.")
+
+      get edit_reading_group_path(group)
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("That reading group has been removed.")
+      expect(ReadingGroup.count).to eq(0)
+    end
+
+    it "tells a tab opened before the book was removed that the book is gone instead of making a group" do
+      shelf = alex.shelve!(book)
+      shelf.remove!
+
+      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Too late", age_range: "4_5" } }
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("That book is already out of your library.")
+
+      get grown_up_book_path(shelf)
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("That book is already out of your library.")
+      expect(ReadingGroup.count).to eq(0)
+    end
+
     it "sends an unapproved book to its chapter check instead of making groups" do
       unapproved = create_book(uploader: alex, title: "Fresh upload", approved: false)
       shelf = alex.shelve!(unapproved)
