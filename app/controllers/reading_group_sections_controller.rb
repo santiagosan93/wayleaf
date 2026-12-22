@@ -7,6 +7,8 @@ class ReadingGroupSectionsController < ApplicationController
       head :no_content
     when :unknown_section
       head :unprocessable_entity
+    when :removed
+      group_gone
     end
   end
 

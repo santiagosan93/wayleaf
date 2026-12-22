@@ -40,9 +40,12 @@ class ReadingGroupsController < ApplicationController
   end
 
   def destroy
-    grown_up_book = @reading_group.grown_up_book
-    @reading_group.destroy!
-    redirect_to grown_up_book, notice: "#{@reading_group.name} is removed.", status: :see_other
+    case @reading_group.remove!
+    when :removed
+      redirect_to grown_up_book_path(@reading_group.grown_up_book_id), notice: "#{@reading_group.name} is removed.", status: :see_other
+    when :already_removed
+      group_gone
+    end
   end
 
   private
@@ -57,7 +60,7 @@ class ReadingGroupsController < ApplicationController
     end
 
     def set_reading_group
-      @reading_group = Current.grown_up.reading_groups.find_by(id: params[:id])
+      @reading_group = Current.grown_up.reading_groups.eager_load(:grown_up_book, :book).find_by(id: params[:id])
       group_gone unless @reading_group
     end
 

@@ -28,6 +28,15 @@ class ReadingGroup < ApplicationRecord
     end
 
     :saved
+  rescue ActiveRecord::RecordNotFound
+    :removed
+  end
+
+  def remove!
+    with_lock { destroy! }
+    :removed
+  rescue ActiveRecord::RecordNotFound
+    :already_removed
   end
 
   def revise(attributes, opened:)
