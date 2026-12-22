@@ -2,7 +2,7 @@ class GrownUpBooksController < ApplicationController
   def show
     @grown_up_book = Current.grown_up.grown_up_books.find_by(id: params[:id])
     if @grown_up_book.nil?
-      redirect_to root_path, notice: "That book is already out of your library."
+      book_gone
     elsif !@grown_up_book.book.chapters_approved?
       redirect_to book_chapters_path(@grown_up_book.book)
     end
@@ -20,7 +20,7 @@ class GrownUpBooksController < ApplicationController
     when :removed
       redirect_to root_path, notice: "#{grown_up_book.book.title} is out of your library.", status: :see_other
     when :already_removed
-      redirect_to root_path, notice: "That book is already out of your library.", status: :see_other
+      book_gone
     end
   end
 end

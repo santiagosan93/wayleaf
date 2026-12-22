@@ -144,6 +144,10 @@ begin
     log("failed save, #{name}: message shown=#{shown} box back to ticked=#{reverted} db=#{db.join(',')} #{ok ? 'AGREE' : 'MISMATCH'}")
   end
 
+  other_tab = Capybara::Session.new(:selenium_chrome_headless)
+  other_tab.config.app_host = ENV.fetch("VERIFY_URL")
+  LibrarySetup.sign_in(other_tab)
+
   2.times do |round|
     open_group(page, group_id, KEYS)
     page.driver.browser.manage.delete_all_cookies
@@ -159,13 +163,9 @@ begin
     removed = LibrarySetup.group(page, LibrarySetup.peter_pan_shelf(page), "Removed in another tab #{round}")
     page.visit("/reading_groups/#{removed}")
     page.assert_selector("input#section_play")
-    other_tab = Capybara::Session.new(:selenium_chrome_headless)
-    other_tab.config.app_host = ENV.fetch("VERIFY_URL")
-    LibrarySetup.sign_in(other_tab)
     other_tab.visit("/reading_groups/#{removed}")
     other_tab.accept_confirm { other_tab.click_button("Remove group") }
     other_tab.assert_text("is removed.")
-    other_tab.quit
     click(page, "play")
     told = page.has_current_path?("/", wait: 5) && page.has_text?("That reading group has been removed.")
     stuck = page.has_css?(MESSAGE, wait: 0)
@@ -174,6 +174,7 @@ begin
     failures += 1 unless ok
     log("tick on a group removed in another tab (run #{round + 1}): on #{page.current_path} told removed=#{told} not-saved message=#{stuck} #{ok ? 'AGREE' : 'MISMATCH'}")
   end
+  other_tab.quit
 
   page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 500, height: 700, deviceScaleFactor: 1, mobile: false)
   open_group(page, group_id, KEYS)

@@ -74,16 +74,16 @@ begin
       page.visit(path)
       page.assert_selector("body")
       found = page.evaluate_script(MEASURE)
-      tall = found["headings"].select { |heading| heading["lines"] > MAX_HEADING_LINES || heading["width"] < MIN_TEXT_WIDTH }
+      heading = ->(h) { "#{h['name']} #{h['width']}x#{h['height']} #{h['lines']} lines" }
+      tall = found["headings"].select { |h| h["lines"] > MAX_HEADING_LINES || h["width"] < MIN_TEXT_WIDTH }
       problems = []
       problems << "scroll #{found['scroll']} > client #{found['client']}" if found["scroll"] > found["client"]
-      problems << "headings too narrow or tall #{tall.map { |h| "#{h['name']} #{h['width']}x#{h['height']} #{h['lines']} lines" }}" if tall.any?
-      problems << "squeezed text #{found['squeezed'].first(5)}#{" and #{found['squeezed'].size - 5} more" if found['squeezed'].size > 5}" if found["squeezed"].any?
+      problems << "headings too narrow or tall #{tall.map(&heading)}" if tall.any?
+      problems << "#{found['squeezed'].size} squeezed text, first #{found['squeezed'].first(5)}" if found["squeezed"].any?
       problems << "off screen #{found['offscreen']}" if found["offscreen"].any?
       failures += 1 if problems.any?
-      headings = found["headings"].map { |h| "#{h['name']} #{h['width']}x#{h['height']}/#{h['lines']}" }
       log(results, "width #{width} #{path} client=#{found['client']} scroll=#{found['scroll']} #{problems.empty? ? 'ok' : "FAIL #{problems.join('; ')}"}")
-      log(results, "  headings #{headings.join(' | ')}")
+      log(results, "  headings #{found['headings'].map(&heading).join(' | ')}")
       page.save_screenshot(File.join(OUT, "#{label}-#{width}-#{path.delete_prefix('/').tr('/', '-').then { |name| name.empty? ? 'root' : name }}.png"))
     end
   end

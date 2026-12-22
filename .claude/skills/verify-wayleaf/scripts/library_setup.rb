@@ -35,7 +35,8 @@ module LibrarySetup
 
   def self.long_book_shelf(page)
     sql = "select gb.id from grown_up_books gb join books b on b.id = gb.book_id where b.title = '#{LONG_TITLE}' and b.chapters_approved_at is not null"
-    return q(sql) unless q(sql).empty?
+    shelf = q(sql)
+    return shelf unless shelf.empty?
 
     file = File.join(ENV.fetch("BOOKS_DIR"), LONG_BOOK)
     system("ruby", File.join(__dir__, "make_epub.rb"), file, LONG_TITLE, "A" * 60, "45", exception: true) unless File.exist?(file)
