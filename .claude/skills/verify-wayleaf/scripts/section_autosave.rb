@@ -124,17 +124,18 @@ begin
   end
   other_tab.quit
 
+  not_saved = -> { page.has_css?(MESSAGE, text: "Not saved, try again.", wait: 5) }
   failed_saves = {
-    "offline" => [ -> { SlowNetwork.offline(page, true) }, -> { SlowNetwork.offline(page, false) } ],
-    "422 from a stale form token" => [ -> { page.execute_script("const list = document.querySelector('[data-controller=section-autosave]'); if (list) list.dataset.sectionAutosaveTokenValue = 'stale'") }, -> {} ],
-    "500 from the server" => [ -> { SlowNetwork.set(page, match: "/sections/", status: 500) }, -> {} ]
+    "offline" => [ -> { SlowNetwork.offline(page, true) }, -> { SlowNetwork.offline(page, false) }, not_saved ],
+    "422 from a stale form token, which reloads the page with the reason" => [ -> { page.execute_script("const list = document.querySelector('[data-controller=section-autosave]'); if (list) list.dataset.sectionAutosaveTokenValue = 'stale'") }, -> {}, -> { page.has_css?("#flash", text: "This page was open too long. Check your changes and save again.", wait: 5) } ],
+    "500 from the server" => [ -> { SlowNetwork.set(page, match: "/sections/", status: 500) }, -> {}, not_saved ]
   }
 
-  failed_saves.each do |name, (break_it, mend_it)|
+  failed_saves.each do |name, (break_it, mend_it, says)|
     open_group(page, group_id, KEYS)
     break_it.call
     click(page, "making")
-    shown = page.has_css?(MESSAGE, text: "Not saved, try again.", wait: 5)
+    shown = says.call
     reverted = page.has_css?("#section_making:checked", wait: 0)
     page.save_screenshot("#{OUT}/failed-#{name.gsub(/\W+/, '-')}.png")
     db = db_keys(group_id)
