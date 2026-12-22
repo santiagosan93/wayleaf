@@ -62,6 +62,18 @@ RSpec.describe "Book requests racing the removal of the book", :concurrent, type
       end
 
       it_behaves_like "a request racing a removal", reads: "books", removing: [ "the book" ]
+
+      it "sends the grown-up to the library saying the book is gone when the book is removed just after the request read it" do
+        requester, remover = Array.new(2) { signed_in_session }
+        shelf = fresh_record
+
+        pausing_after_read("books", 1, request: -> { send_request(requester, shelf) }, meanwhile: -> { remover.delete("/grown_up_books/#{shelf.id}") })
+
+        expect(requester.response.status).to eq(303)
+        expect(requester.response.location).to eq("http://www.example.com/")
+        expect(requester.flash[:notice]).to eq("That book is already out of your library.")
+        expect(Book.exists?(shelf.book_id)).to be(false)
+      end
     end
   end
 end
