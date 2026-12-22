@@ -117,7 +117,7 @@ begin
     break_it.call
     click(page, "making")
     shown = page.has_css?(MESSAGE, text: "Not saved, try again.", wait: 5)
-    reverted = page.find("#section_making", visible: :all).checked?
+    reverted = page.has_css?("#section_making:checked", wait: 0)
     page.save_screenshot("#{OUT}/failed-#{name.gsub(/\W+/, '-')}.png")
     db = db_keys(group_id)
     mend_it.call

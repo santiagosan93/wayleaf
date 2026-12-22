@@ -9,7 +9,7 @@ source "$scripts/env.sh" || exit 1
 "$scripts/launch.sh" || exit 1
 
 failed=0
-for script in sign_in.sh reading_groups.sh reading_group_layout.sh section_autosave.sh; do
+for script in sign_in.sh reading_groups.sh reading_group_layout.sh section_autosave.sh two_tabs.sh; do
   if "$scripts/$script" >"$VERIFY_DIR/$script.out" 2>&1; then
     echo "PASS $script: $(tail -1 "$VERIFY_DIR/$script.out")"
   else
