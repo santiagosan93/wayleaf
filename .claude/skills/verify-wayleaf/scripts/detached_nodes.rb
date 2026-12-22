@@ -1,16 +1,14 @@
-require "capybara"
-require "capybara/selenium/node"
+require "selenium-webdriver"
 
 module DetachedNodes
   DETACHED = "does not belong to the document"
 
-  def visible?
-    super
-  rescue Selenium::WebDriver::Error::UnknownError => error
-    raise unless error.message.include?(DETACHED)
+  def error
+    found = super
+    return found unless found.is_a?(Selenium::WebDriver::Error::UnknownError) && found.message.include?(DETACHED)
 
-    raise Selenium::WebDriver::Error::StaleElementReferenceError, error.message
+    Selenium::WebDriver::Error::StaleElementReferenceError.new(found.message)
   end
 end
 
-Capybara::Selenium::Node.prepend(DetachedNodes)
+Selenium::WebDriver::Remote::Response.prepend(DetachedNodes)
