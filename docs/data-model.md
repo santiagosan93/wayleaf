@@ -11,8 +11,8 @@ The tables Wayleaf needs for its first version, and the rules they follow. Terms
 | `grown_up_books` | `grown_up_id`, `book_id`, unique together | PR 2 |
 | `chapters` | `book_id`, `position` (unique per book), `title`, `text`, `analysis` (JSON), `analyzed_at` | PR 2 |
 | `reading_groups` | `grown_up_book_id`, `name`, `age_range`, `score_mode` (`everyone` or `team`), `sections` (list of section keys, all six by default) | PR 3 |
-| `subjects` | `book_id`, `kind` (`character`, `place` or `object`), `name`, `first_chapter_id` | PR 4 |
-| `looks` | `subject_id`, `from_chapter_id`, `design_card` (JSON) | PR 4 |
+| `subjects` | `book_id`, `kind` (`character`, `place` or `object`), `key` (a slug the analysis gives it, unique per book), `name`, `first_chapter_id` | PR 4 |
+| `looks` | `subject_id`, `from_chapter_id`, `design_card` (JSON: `book_description`, `signature_colours`, `signature_detail`, `build`), unique on subject and from chapter | PR 4 |
 | `sheets` | `look_id`, `age_range`, `status` (`pending`, `drawn` or `refused`), unique on look and age range. Attachment: `image` | PR 4 |
 | `chapter_packs` | `chapter_id`, `age_range`, `guide_intro` (JSON), unique on chapter and age range | PR 5 |
 | `pictures` | `chapter_pack_id`, `kind` (`scene`, `coloring` or `intro`), `position`, `description`, `status` (`pending`, `drawn` or `refused`). Attachment: `image` | PR 5 |
