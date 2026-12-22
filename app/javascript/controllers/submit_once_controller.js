@@ -1,11 +1,10 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["button", "message"]
+  static targets = ["button"]
   static values = { busyText: String }
 
   disable() {
-    if (this.hasMessageTarget) this.messageTarget.hidden = true
     this.label = this.labelOf(this.buttonTarget)
     this.buttonTarget.disabled = true
     if (this.hasBusyTextValue) this.setLabel(this.buttonTarget, this.busyTextValue)
@@ -21,7 +20,6 @@ export default class extends Controller {
     if (success || this.label === undefined) return
 
     this.enable()
-    if (this.hasMessageTarget) this.messageTarget.hidden = false
   }
 
   enable() {

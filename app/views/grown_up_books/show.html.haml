@@ -35,4 +35,4 @@
       This removes #{book.title} and its reading groups from your library. It stays in Wayleaf's shared catalog, so you can add it again.
     - else
       This removes #{book.title} and its reading groups. It is your own upload, so the book and its files are deleted from Wayleaf for good.
-  = button_to "Remove book", grown_up_book_path(@grown_up_book), method: :delete, class: "mt-3 cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium text-red-700 hover:border-red-700", form: {data: {turbo_confirm: "Remove #{book.title} and its reading groups?"}}
+  = button_to "Remove book", grown_up_book_path(@grown_up_book), method: :delete, class: "mt-3 cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium text-red-700 hover:border-red-700", data: {submit_once_target: "button"}, form: {data: {turbo_confirm: "Remove #{book.title} and its reading groups?", controller: "submit-once", action: "turbo:submit-start->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Removing…"}}

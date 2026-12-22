@@ -4,7 +4,7 @@ The `submit-once` Stimulus controller (`app/javascript/controllers/submit_once_c
 
 ## Sub-features
 
-- `disable-on-submit` "Upload book" (`/books/new`) becomes disabled and reads "Uploading…". "Approve chapter list" (`/books/:id/chapters`) reads "Approving…". "Add to my library" (search results) reads "Adding…". The reading group form (`/grown_up_books/:id/reading_groups/new` and `/reading_groups/:id/edit`) reads "Saving…".
+- `disable-on-submit` "Upload book" (`/books/new`) becomes disabled and reads "Uploading…". "Approve chapter list" (`/books/:id/chapters`) reads "Approving…". "Add to my library" (search results) reads "Adding…". The reading group form (`/grown_up_books/:id/reading_groups/new` and `/reading_groups/:id/edit`) reads "Saving…". "Remove group" and "Remove book" read "Removing…" once the confirm is accepted, and "Sign out" reads "Signing out…".
 - `single-post` a double click sends exactly one `POST`.
 - `restore-on-back` pressing Back to the form restores the enabled button with its original label.
 

@@ -13,7 +13,7 @@
       %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent= @reading_group.score_mode_label
   .flex.shrink-0.items-center.gap-3
     = link_to "Edit group", edit_reading_group_path(@reading_group), class: "rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium"
-    = button_to "Remove group", reading_group_path(@reading_group), method: :delete, class: "cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium text-red-700", form: {data: {turbo_confirm: "Remove #{@reading_group.name}?"}}
+    = button_to "Remove group", reading_group_path(@reading_group), method: :delete, class: "cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium text-red-700", data: {submit_once_target: "button"}, form: {data: {turbo_confirm: "Remove #{@reading_group.name}?", controller: "submit-once", action: "turbo:submit-start->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Removing…"}}
 
 %div{class: "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]"}
   %section.min-w-0
