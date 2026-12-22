@@ -47,6 +47,15 @@ Enforced by `Wayleaf/EnvBoolean`, which flags `"1"` or `"0"` as a default, a fal
 
 Views are written in HAML, and generators produce HAML through `haml-rails`. Plain-text and JSON templates, such as the text mailer layout and the PWA manifest, stay ERB.
 
+## Stimulus controllers
+
+A controller reaches the elements it works on through targets, never through `document.querySelector`, `querySelectorAll` or `getElementById`. A controller listens to events through actions declared in the view, including global ones such as `pageshow@window->submit-once#restore`, never through `addEventListener` or `removeEventListener`.
+
+```haml
+= form_with url: books_path, data: {controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore"} do |form|
+  = form.submit "Upload book", data: {submit_once_target: "button"}
+```
+
 ## Tests
 
 Tests are RSpec specs in `spec/`: model specs, request specs and system specs. A spec checks what a user or caller can observe, not how the code does it.

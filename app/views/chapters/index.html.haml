@@ -7,7 +7,7 @@
     such as the title page, the contents or the licence. Nothing is removed until you approve the list,
     so you can untick a row if you change your mind.
 
-= form_with url: book_chapter_approval_path(@book), data: {turbo: false, controller: "submit-once", action: "submit->submit-once#disable", submit_once_busy_text_value: "Approving…"} do |form|
+= form_with url: book_chapter_approval_path(@book), data: {turbo: false, controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore", submit_once_busy_text_value: "Approving…"} do |form|
   - @chapters.each do |chapter|
     = hidden_field_tag "shown_chapter_ids[]", chapter.id, id: nil
   %section.mb-8.overflow-hidden.rounded-panel.border.border-line.bg-surface
@@ -23,4 +23,4 @@
             Remove
             %span.sr-only= chapter.title
 
-  = form.submit "Approve chapter list", class: "cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink"
+  = form.submit "Approve chapter list", class: "cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink", data: {submit_once_target: "button"}

@@ -1,32 +1,20 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
+  static targets = ["button"]
   static values = { busyText: String }
 
-  connect() {
-    this.restore = this.restore.bind(this)
-    window.addEventListener("pageshow", this.restore)
-  }
-
-  disconnect() {
-    window.removeEventListener("pageshow", this.restore)
-  }
-
-  disable(event) {
-    const button = event.submitter
-    if (!button) return
-
-    this.button = button
-    this.label = this.labelOf(button)
-    button.disabled = true
-    if (this.hasBusyTextValue) this.setLabel(button, this.busyTextValue)
+  disable() {
+    this.label = this.labelOf(this.buttonTarget)
+    this.buttonTarget.disabled = true
+    if (this.hasBusyTextValue) this.setLabel(this.buttonTarget, this.busyTextValue)
   }
 
   restore(event) {
-    if (!event.persisted || !this.button) return
+    if (!event.persisted || this.label === undefined) return
 
-    this.button.disabled = false
-    this.setLabel(this.button, this.label)
+    this.buttonTarget.disabled = false
+    this.setLabel(this.buttonTarget, this.label)
   }
 
   labelOf(button) {

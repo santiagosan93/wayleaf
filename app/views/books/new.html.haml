@@ -29,10 +29,10 @@
   %p.mt-1.text-sm.text-muted
     Books must be DRM-free. Free ones can be found at Standard Ebooks and Project Gutenberg.
     Books from Project Gutenberg are shared with every grown-up once their chapters are checked.
-  = form_with url: books_path, multipart: true, class: "mt-4 flex flex-wrap items-center gap-3", data: {turbo: false, controller: "submit-once", action: "submit->submit-once#disable", submit_once_busy_text_value: "Uploading…"} do |form|
+  = form_with url: books_path, multipart: true, class: "mt-4 flex flex-wrap items-center gap-3", data: {turbo: false, controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore", submit_once_busy_text_value: "Uploading…"} do |form|
     = form.label :epub, "EPUB file", class: "sr-only"
     = form.file_field :epub, accept: ".epub,application/epub+zip", class: "text-sm"
-    = form.submit "Upload book", class: "cursor-pointer rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
+    = form.submit "Upload book", class: "cursor-pointer rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink", data: {submit_once_target: "button"}
   - if @query.present? && @results.none?
     %p.mt-4.text-sm
       Looking for it on Project Gutenberg?
