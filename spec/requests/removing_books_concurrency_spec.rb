@@ -21,6 +21,54 @@ RSpec.describe "Removing a book while another tab uses it", :concurrent, type: :
     end
   end
 
+  def shelf_with_groups
+    shelf = uploaded_shelf
+    3.times { |number| shelf.reading_groups.create!(name: "Group #{number + 1}", age_range: "4_5") }
+    shelf
+  end
+
+  def edit_group(session, group)
+    lambda do
+      session.patch "/reading_groups/#{group.id}", params: { reading_group: { name: "Renamed", age_range: "8_10", score_mode: "team" } }
+      session.response
+    end
+  end
+
+  def remove_group(session, group)
+    lambda do
+      session.delete "/reading_groups/#{group.id}"
+      session.response
+    end
+  end
+
+  it "removes the book while one of its groups is being edited" do
+    first, second = Array.new(2) { signed_in_session }
+
+    20.times do
+      shelf = shelf_with_groups
+
+      removed, = concurrently(remove(first, shelf), edit_group(second, shelf.reading_groups.last))
+
+      expect([ removed.status, removed.location ]).to eq([ 303, "http://www.example.com/" ])
+      expect(GrownUpBook.exists?(shelf.id)).to be(false)
+      expect(ReadingGroup.where(grown_up_book_id: shelf.id)).to be_empty
+    end
+  end
+
+  it "removes the book while one of its groups is being removed" do
+    first, second = Array.new(2) { signed_in_session }
+
+    20.times do
+      shelf = shelf_with_groups
+
+      removed, = concurrently(remove(first, shelf), remove_group(second, shelf.reading_groups.last))
+
+      expect([ removed.status, removed.location ]).to eq([ 303, "http://www.example.com/" ])
+      expect(GrownUpBook.exists?(shelf.id)).to be(false)
+      expect(ReadingGroup.where(grown_up_book_id: shelf.id)).to be_empty
+    end
+  end
+
   it "sends both tabs back to the library when they remove the same uploaded book together" do
     first, second = Array.new(2) { signed_in_session }
 
