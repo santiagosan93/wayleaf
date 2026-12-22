@@ -22,7 +22,11 @@ module Authentication
     def require_sign_in
       return if signed_in?
 
-      request.get? ? flash.keep : flash[:notice] = "You were signed out. Sign in again to carry on."
+      if request.get? || request.head?
+        flash.keep
+      else
+        flash[:notice] = "You were signed out. Sign in again to carry on."
+      end
       redirect_to sign_in_path
     end
 
