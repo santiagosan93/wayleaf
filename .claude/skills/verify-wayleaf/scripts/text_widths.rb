@@ -36,10 +36,33 @@ MEASURE = <<~JS
       const lines = Math.max(...nodes.map(lineCount))
       return lines > 1 || width === 0 ? [`${name(element)} ${width}px ${lines} lines`] : []
     })
+    const style = (element) => getComputedStyle(element)
+    const clips = (element) => [style(element).overflowX, style(element).overflowY].some((overflow) => overflow === "hidden" || overflow === "clip")
+    const ellipsized = (element) => style(element).webkitLineClamp !== "none" || style(element).textOverflow === "ellipsis"
+    const clipper = (node) => {
+      let element = node.parentElement
+      while (element && element !== document.body && !clips(element)) element = element.parentElement
+      return element === document.body ? null : element
+    }
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+    const clipped = []
+    while (walker.nextNode()) {
+      const node = walker.currentNode
+      const parent = node.parentElement
+      if (!node.textContent.trim() || !parent.checkVisibility() || parent.closest("noscript, [hidden], .sr-only")) continue
+      const holder = clipper(node)
+      if (!holder || ellipsized(holder)) continue
+      const edge = box(holder)
+      const range = document.createRange()
+      range.selectNodeContents(node)
+      const cut = [...range.getClientRects()].filter((r) => r.width > 0)
+        .some((r) => r.top < edge.top - 1 || r.bottom > edge.bottom + 1 || r.left < edge.left - 1 || r.right > edge.right + 1)
+      if (cut) clipped.push(`${name(parent)} cut by ${name(holder)} ${holder.scrollWidth}x${holder.scrollHeight} in ${holder.clientWidth}x${holder.clientHeight}`)
+    }
     const client = document.documentElement.clientWidth
     const offscreen = [...document.querySelectorAll("a, button, input, select, textarea")].filter(visible)
       .filter((control) => box(control).right > client + 1 || box(control).left < -1).map(name)
-    return { client, scroll: document.documentElement.scrollWidth, headings, squeezed, offscreen }
+    return { client, scroll: document.documentElement.scrollWidth, headings, squeezed, offscreen, clipped }
   })()
 JS
 
@@ -83,6 +106,7 @@ begin
     problems << "headings too narrow or tall #{tall.map(&heading)}" if tall.any?
     problems << "#{found['squeezed'].size} squeezed text, first #{found['squeezed'].first(5)}" if found["squeezed"].any?
     problems << "off screen #{found['offscreen']}" if found["offscreen"].any?
+    problems << "#{found['clipped'].size} clipped text, first #{found['clipped'].first(5)}" if found["clipped"].any?
     failures += 1 if problems.any?
     log(results, "width #{width} #{where} client=#{found['client']} scroll=#{found['scroll']} #{problems.empty? ? 'ok' : "FAIL #{problems.join('; ')}"}")
     log(results, "  headings #{found['headings'].map(&heading).join(' | ')}")
