@@ -14,6 +14,7 @@ RSpec.describe Book, "approving chapters from two connections at once" do
   def approve_together(*removals)
     ready = Queue.new
     start = Queue.new
+
     threads = removals.map do |ids|
       Thread.new do
         Rails.application.executor.wrap do
@@ -24,6 +25,7 @@ RSpec.describe Book, "approving chapters from two connections at once" do
         end
       end
     end
+
     removals.size.times { ready.pop }
     removals.size.times { start << true }
     threads.each(&:join)

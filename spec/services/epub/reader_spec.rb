@@ -185,6 +185,7 @@ RSpec.describe Epub::Reader do
 
   describe "metadata length" do
     let(:long) { "word " * 400 }
+
     let(:book) do
       read(build_epub(title: long, author: long, chapters: [ { title: long, body: "Text." } ]))
     end

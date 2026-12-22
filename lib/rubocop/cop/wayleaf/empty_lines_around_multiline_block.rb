@@ -39,6 +39,7 @@ module RuboCop
           return if blank?(line - 1)
 
           range = processed_source.buffer.line_range(line)
+
           add_offense(trimmed(range), message: MSG_BEFORE) do |corrector|
             corrector.insert_before(range, "\n")
           end
@@ -49,6 +50,7 @@ module RuboCop
           return if blank?(line + 1)
 
           range = processed_source.buffer.line_range(line)
+
           add_offense(trimmed(range), message: MSG_AFTER) do |corrector|
             corrector.insert_after(range, "\n")
           end

@@ -16,6 +16,7 @@ RSpec.describe Books::Add, "adding the same Gutenberg book at once" do
   def add_together(*grown_ups)
     ready = Queue.new
     start = Queue.new
+
     threads = grown_ups.map do |grown_up|
       Thread.new do
         Rails.application.executor.wrap do
@@ -26,6 +27,7 @@ RSpec.describe Books::Add, "adding the same Gutenberg book at once" do
         end
       end
     end
+
     grown_ups.size.times { ready.pop }
     grown_ups.size.times { start << true }
     threads.each(&:join)

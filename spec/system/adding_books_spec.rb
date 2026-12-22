@@ -43,6 +43,7 @@ RSpec.describe "Adding a book from an EPUB" do
     expect(page).to have_text("Check the chapters of Peter Pan")
     expect(page).to have_css("li[id^='chapter_']", count: 21)
     chapter_one = Book.find_by!(gutenberg_id: 16).chapters.find_by!(position: 4)
+
     within("#chapter_#{chapter_one.id}") do
       expect(page).to have_text("Chapter I. PETER BREAKS THROUGH")
       expect(page).to have_text("All children, except one, grow up.")

@@ -65,10 +65,12 @@ module Epub
 
       def entries_for(archive, package, targets)
         extractor = TextExtractor.new
+
         documents = package.spine_paths.filter_map do |path|
           html = archive.read(path, max_bytes: MAX_SPINE_FILE_BYTES)
           [ path, html ] if html
         end
+
         offsets = documents.each_with_object({}) do |(path, html), found|
           found[path] = extractor.add(html)
           raise Unreadable, "This book has too much text for Wayleaf to read." if extractor.text.length > MAX_TEXT_CHARS

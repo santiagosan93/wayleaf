@@ -6,6 +6,7 @@ RSpec.describe Books::Add, "when the shelf entry appears after the lookup" do
   def stub_first_lookup_missing
     shelf = grown_up.grown_up_books
     calls = 0
+
     allow(shelf).to receive(:find_by).and_wrap_original do |original, *args, **kwargs|
       calls += 1
       calls == 1 ? nil : original.call(*args, **kwargs)

@@ -29,6 +29,7 @@ module Epub
         match = GUTENBERG_IDENTIFIER.match(identifier.text.strip)
         return match[1].to_i if match
       end
+
       nil
     end
 

@@ -40,9 +40,11 @@ class Book < ApplicationRecord
       next :nothing_left if kept.empty?
 
       chapters.where(id: removing).delete_all
+
       kept.each.with_index(1) do |chapter, position|
         chapter.update!(position: position) unless chapter.position == position
       end
+
       update!(chapters_approved_at: Time.current)
       :approved
     end

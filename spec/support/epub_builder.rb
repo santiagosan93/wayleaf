@@ -26,12 +26,14 @@ class EpubBuilder
 
   def write(directory = Dir.mktmpdir)
     path = File.join(directory, "book.epub")
+
     Zip::OutputStream.open(path) do |zip|
       files.each do |name, content|
         zip.put_next_entry(name)
         zip.write(content)
       end
     end
+
     path
   end
 
@@ -99,6 +101,7 @@ class EpubBuilder
       points = sections.each_with_index.map do |entry, index|
         %(<navPoint id="n#{index}" playOrder="#{index + 1}"><navLabel><text>#{entry[:title]}</text></navLabel><content src="#{target(index)}"/></navPoint>)
       end
+
       %(<?xml version="1.0"?><ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><navMap>#{points.join}</navMap></ncx>)
     end
 end
