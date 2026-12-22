@@ -10,7 +10,7 @@ The tables Wayleaf needs for its first version, and the rules they follow. Terms
 | `books` | `title`, `author`, `gutenberg_id` (unique when present, read from the EPUB's identifier), `uploader_id` (the grown-up who uploaded it), `chapters_approved_at`. Attachments: `cover`, `source_file` | PR 2 |
 | `grown_up_books` | `grown_up_id`, `book_id`, unique together | PR 2 |
 | `chapters` | `book_id`, `position` (unique per book), `title`, `text`, `analysis` (JSON), `analyzed_at` | PR 2 |
-| `reading_groups` | `grown_up_book_id`, `name`, `age_range`, `score_mode` (`everyone` or `team`), `sections` (list of section keys) | PR 3 |
+| `reading_groups` | `grown_up_book_id`, `name`, `age_range`, `score_mode` (`everyone` or `team`), `sections` (list of section keys, all six by default) | PR 3 |
 | `subjects` | `book_id`, `kind` (`character`, `place` or `object`), `name`, `first_chapter_id` | PR 4 |
 | `looks` | `subject_id`, `from_chapter_id`, `design_card` (JSON) | PR 4 |
 | `sheets` | `look_id`, `age_range`, `status` (`pending`, `drawn` or `refused`), unique on look and age range. Attachment: `image` | PR 4 |

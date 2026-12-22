@@ -12,7 +12,7 @@
     = link_to "Edit group", edit_reading_group_path(@reading_group), class: "rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium"
     = button_to "Remove group", reading_group_path(@reading_group), method: :delete, class: "cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium text-red-700", form: {data: {turbo_confirm: "Remove #{@reading_group.name}?"}}
 
-%div{class: "grid items-start gap-8 lg:grid-cols-[1fr_300px]"}
+%div{class: "grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_300px]"}
   %section
     %p.mb-4.rounded-panel.bg-soft.px-5.py-3.text-sm.text-accent
       Start with chapter 1. Choose what goes in each pack on the right, then make the first pack.

@@ -65,6 +65,8 @@ Landed on 2026-12-21 as GitHub PR #5, together with the switch to RSpec, HAML vi
 
 ## PR 2: add a book from an EPUB and check its chapter list
 
+Landed on 2026-12-22 as GitHub PR #10.
+
 - [x] Depends on: PR 1.
 - [x] Files: `db/migrate/`, `app/models/` (`book`, `chapter`, `grown_up_book`), `app/services/epub/`, `app/controllers/`, `app/views/books/`, `app/views/library/`, `spec/`.
 - [x] Change: `books`, `chapters` and `grown_up_books` tables. EPUB upload, with a DRM-locked file refused with a clear message. Wayleaf reads the chapter list from the EPUB's table of contents and the cover from inside the file. An EPUB whose identifier names a Gutenberg book (`http://www.gutenberg.org/<id>`) joins the catalog, stored once by `gutenberg_id`. Any other EPUB stays private to the grown-up who uploaded it. Search looks only at catalog books, with a shortlist of well-loved classics shown before typing: a fixed list of Gutenberg ids, showing those already in the catalog. When search finds nothing, it links to Gutenberg's own search for the same words, next to the upload button. Wayleaf never calls gutenberg.org itself. The first grown-up to add a book sees its chapter list (number, title, first line), marks entries that aren't chapters, and approves it, which removes the marked entries and numbers the rest from 1. Later grown-ups adding a catalog book skip the check. The library shows a grid of covers, with a Wayleaf placeholder when there is none.
@@ -75,13 +77,13 @@ Landed on 2026-12-21 as GitHub PR #5, together with the switch to RSpec, HAML vi
 
 ## PR 3: reading groups and the chapter screen
 
-- [ ] Depends on: PR 2.
-- [ ] Files: `db/migrate/`, `app/models/` (`reading_group`, `age_range`, `activity_section`, `grown_up_book`, `book`), `app/controllers/`, `app/views/books/`, `app/views/reading_groups/`, `spec/`.
-- [ ] Change: a `reading_groups` table (name, age range, score mode, chosen sections). The four age ranges and six activity sections as fixed lists in code. On a book's page, the grown-up creates, edits and removes named reading groups. A group's page shows the chapter list with numbers and titles, the six section checkboxes remembered from last time, and a "make pack" button that does nothing yet. Removing a book from the library removes the grown-up book and its groups, and the book follows only if it isn't in the catalog and no grown-up book points to it. The three-step first visit: pick a book, create a group, see the chapters with a hint on chapter 1.
-- [ ] Result you see: two groups on *Peter Pan*, "Bedtime with Mia" (4 to 5) and "Saturdays with Leo" (8 to 10), each with its own chapter list and section choices.
-- [ ] Unit: a request spec walks the first visit from an empty library. A model spec checks the removal rule for a catalog book and for an uploaded book.
-- [ ] Live: in the verify instance, a new grown-up goes from empty library to a group's chapter list in three screens. Pass if the screenshots show exactly book, group, then chapters, and changing a group's age range persists after reload.
-- [ ] Perf: n/a.
+- [x] Depends on: PR 2.
+- [x] Files: `db/migrate/`, `app/models/` (`reading_group`, `age_range`, `activity_section`, `grown_up_book`, `book`), `app/controllers/`, `app/views/grown_up_books/`, `app/views/reading_groups/`, `app/javascript/controllers/`, `spec/`.
+- [x] Change: a `reading_groups` table (name, age range, score mode, chosen sections). The four age ranges and six activity sections as fixed lists in code. On a book's page (`/grown_up_books/:id`, the grown-up's own entry, reached from the library cover), the grown-up creates, edits and removes named reading groups. A group's page shows the chapter list with numbers and titles, the six section checkboxes remembered from last time, and a "make pack" button that does nothing yet (rendered disabled, one per chapter). Removing a book from the library removes the grown-up book and its groups, and the book follows only if it isn't in the catalog and no grown-up book points to it. The three-step first visit: pick a book, create a group, see the chapters with a hint on chapter 1.
+- [x] Result you see: two groups on *Peter Pan*, "Bedtime with Mia" (4 to 5) and "Saturdays with Leo" (8 to 10), each with its own chapter list and section choices.
+- [x] Unit: a request spec walks the first visit from an empty library. A model spec checks the removal rule for a catalog book and for an uploaded book.
+- [x] Live: in the verify instance, a new grown-up goes from empty library to a group's chapter list in three screens. Pass if the screenshots show exactly book, group, then chapters, and changing a group's age range persists after reload.
+- [x] Perf: n/a.
 
 ## PR 4: AI client, chapter analysis and reference sheets
 
