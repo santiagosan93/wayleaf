@@ -27,6 +27,24 @@ module Concurrently
     threads.map(&:value)
   end
 
+  def pausing_after_first_read(table, request:, meanwhile:)
+    requester = Thread.current
+    meanwhile_result = nil
+
+    pause = lambda do |*, payload|
+      next unless Thread.current == requester && meanwhile_result.nil? && payload[:sql].match?(/\ASELECT\b.*\bFROM "#{table}"/m)
+
+      meanwhile_result = :running
+      other = Thread.new { ActiveRecord::Base.connection_pool.with_connection { meanwhile.call } }
+      raise "the request held a lock the other block needed" unless other.join(10)
+
+      meanwhile_result = other.value
+    end
+
+    request_result = ActiveSupport::Notifications.subscribed(pause, "sql.active_record") { request.call }
+    [ request_result, meanwhile_result ]
+  end
+
   def self.truncate_all
     tables = ActiveRecord::Base.connection.tables - TABLES_TO_KEEP
     ActiveRecord::Base.connection.execute("TRUNCATE #{tables.map { |table| ActiveRecord::Base.connection.quote_table_name(table) }.join(", ")} RESTART IDENTITY CASCADE")
