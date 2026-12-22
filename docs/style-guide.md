@@ -11,6 +11,6 @@ The rules live in [.claude/rules/](../.claude/rules/), one file per topic. Claud
 | [Controllers](../.claude/rules/controllers.md) | `app/controllers/` |
 | [Views](../.claude/rules/views.md): HAML, instance variables for full views, locals for partials | `app/views/`, `app/controllers/` |
 | [Stimulus controllers](../.claude/rules/stimulus.md) | `app/javascript/`, `app/views/` |
-| [Tests](../.claude/rules/tests.md) | `spec/` |
+| [Tests](../.claude/rules/tests.md): no system specs, browser checks go through `verify-wayleaf` | `spec/` |
 
 To add a rule, put it in the matching file, or in a new file with a `paths` list, and add a row here.

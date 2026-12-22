@@ -39,11 +39,9 @@ end
 
 group :development do
   gem "web-console"
-end
 
-group :test do
-  gem "capybara"
-  gem "selenium-webdriver"
+  gem "capybara", require: false
+  gem "selenium-webdriver", require: false
 end
 
 gem "dotenv", "~> 3.2", groups: [ :development, :test ]

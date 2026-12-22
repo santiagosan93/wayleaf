@@ -14,18 +14,16 @@ module OmniauthHelpers
 end
 
 RSpec.configure do |config|
-  %i[system request].each do |type|
-    config.include OmniauthHelpers, type: type
+  config.include OmniauthHelpers, type: :request
 
-    config.before(:each, type: type) do
-      OmniAuth.config.test_mode = true
-      mock_google_sign_in
-    end
+  config.before(:each, type: :request) do
+    OmniAuth.config.test_mode = true
+    mock_google_sign_in
+  end
 
-    config.after(:each, type: type) do
-      OmniAuth.config.test_mode = false
-      OmniAuth.config.mock_auth[:google_oauth2] = nil
-      OmniAuth.config.logger = Rails.logger
-    end
+  config.after(:each, type: :request) do
+    OmniAuth.config.test_mode = false
+    OmniAuth.config.mock_auth[:google_oauth2] = nil
+    OmniAuth.config.logger = Rails.logger
   end
 end
