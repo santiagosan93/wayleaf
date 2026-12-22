@@ -29,9 +29,9 @@ Timers are banned in the JavaScript the scripts run (`spec/lib/javascript_rules_
   5. expect X in the database and on screen to equal the last click.
 
   If the design never aborts a request (check `SlowNetwork.log` for "aborted"), report this case as "not applicable" with that reason, not as a pass.
-- **Failed save.** Make every save fail four ways, for autosaved controls and for every form that writes (create and edit forms included): offline (`SlowNetwork.offline(page, true)`), a 422 (a stale form token), a 500 (`SlowNetwork.set(page, match:, status: 500)`) and an expired session (delete the cookies). The screen must never keep a state the database lacks without saying so.
-  - An autosaved control goes back to its saved state and a short message shows.
-  - A form's button comes back with its label, a short message shows, and what was typed stays in the form. A 422 that comes back to the same form keeps what was typed and shows a message. Where a case lands on another page instead (Rails' 422 page, sign-in), report what was lost.
+- **Failed save.** Make every save fail four ways, for autosaved controls and for every form and button that writes (create and edit forms, remove buttons and "Sign out" included): offline (`SlowNetwork.offline(page, true)`), a 422 (a stale form token: sign out and back in from a second window of the same browser, then save in the first), a 500 (`SlowNetwork.set(page, match:, status: 500)`) and an expired session (delete the cookies). The screen must never keep a state the database lacks without saying so.
+  - An autosaved control goes back to its saved state and a short message shows. With a stale token it reloads its page, which says why, and the next tick saves.
+  - The button comes back with its label, a short message shows, and what was typed stays in the form. After the stale-token message, pressing save again works. A 422 that comes back to the same form keeps what was typed and shows a message. Where a case lands on another page instead (Rails' 422 page, sign-in), report what was lost.
   - An expired session lands on sign-in saying the user was signed out, never on "Not saved, try again.", which can never work. A save to a record another tab removed lands on a page that says it is gone. Keep the retry message for offline, 422 and 500.
 - **Replay.** Send the same request twice, including a create sent again from the same rendered form (not a second form). The second one changes nothing and makes no second record.
 
