@@ -1,10 +1,10 @@
 - content_for :title, "Your library · Wayleaf"
 
-.mb-8.flex.items-end.justify-between
-  %div
+.mb-8.flex.items-end.justify-between.gap-4
+  .min-w-0
     %h1.font-heading.text-3xl.font-semibold.tracking-tight Your library
     %p.mt-1.text-muted Your books, ready for reading groups.
-  = link_to "+ Add a book", new_book_path, class: "rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
+  = link_to "+ Add a book", new_book_path, class: "shrink-0 rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
 
 - if @grown_up_books.empty?
   %section.rounded-panel.border.border-dashed.border-line.bg-surface.px-8.py-16.text-center

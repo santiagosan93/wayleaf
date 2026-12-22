@@ -395,6 +395,16 @@ RSpec.describe "Reading groups" do
   describe "removing a book from the library" do
     before { sign_in_as(alex) }
 
+    it "offers a short remove button and names the book in its confirmation" do
+      shelf = alex.shelve!(book)
+
+      get grown_up_book_path(shelf)
+
+      form = page.at_css("form[action='#{grown_up_book_path(shelf)}']")
+      expect(form.at_css("button").text).to eq("Remove book")
+      expect(form["data-turbo-confirm"]).to eq("Remove Peter Pan and its reading groups?")
+    end
+
     it "removes a catalog book and its groups from the library but keeps the book" do
       shelf = alex.shelve!(book)
       create_group(shelf)
