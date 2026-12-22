@@ -4,6 +4,9 @@
       - reading_group.errors.full_messages.each do |message|
         %li= message
 
+  - if reading_group.persisted?
+    = form.hidden_field :lock_version
+
   .mb-8
     = form.label :name, "Name this reading group", class: "mb-2 block font-medium"
     = form.text_field :name, placeholder: "Bedtime with Mia", maxlength: 60, class: "w-full rounded-panel border border-line bg-surface px-4 py-2"

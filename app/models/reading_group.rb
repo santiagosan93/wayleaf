@@ -21,10 +21,18 @@ class ReadingGroup < ApplicationRecord
     return :unknown_section unless ActivitySection.keys.include?(key)
 
     with_lock do
-      update!(sections: on ? sections | [ key ] : sections - [ key ])
+      self.sections = on ? sections | [ key ] : sections - [ key ]
+      update_columns(sections: sections, updated_at: Time.current)
     end
 
     :saved
+  end
+
+  def revise(attributes)
+    update(attributes) ? :saved : :invalid
+  rescue ActiveRecord::StaleObjectError
+    self.lock_version = self.class.where(id: id).pick(:lock_version)
+    :stale
   end
 
   def age_range_label

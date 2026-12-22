@@ -116,6 +116,7 @@ RSpec.describe "Reading groups" do
       opened_at = page.at_css("input[name='reading_group[lock_version]']")["value"]
 
       patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia and Leo", age_range: "4_5", score_mode: "everyone", lock_version: opened_at } }
+      follow_redirect!
       patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia", age_range: "8_10", score_mode: "everyone", lock_version: opened_at } }
 
       expect(response).to have_http_status(:conflict)

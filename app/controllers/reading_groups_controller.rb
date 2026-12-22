@@ -24,10 +24,14 @@ class ReadingGroupsController < ApplicationController
   end
 
   def update
-    if @reading_group.update(reading_group_params)
+    case @reading_group.revise(reading_group_params)
+    when :saved
       redirect_to @reading_group, notice: "Saved.", status: :see_other
-    else
+    when :invalid
       render :edit, status: :unprocessable_entity
+    when :stale
+      flash.now[:alert] = "This group was changed somewhere else while you were editing, so nothing was saved. Your changes are still below. Save again to keep them."
+      render :edit, status: :conflict
     end
   end
 
@@ -52,6 +56,6 @@ class ReadingGroupsController < ApplicationController
     end
 
     def reading_group_params
-      params.expect(reading_group: [ :name, :age_range, :score_mode ])
+      params.expect(reading_group: [ :name, :age_range, :score_mode, :lock_version ])
     end
 end
