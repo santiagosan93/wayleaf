@@ -5,12 +5,6 @@ RSpec.describe "Ticking sections at the same time", :concurrent, type: :request 
   let(:book) { create_book(uploader: alex, title: "Peter Pan", gutenberg_id: 16) }
   let!(:group) { alex.shelve!(book).reading_groups.create!(name: "Bedtime with Mia", age_range: "4_5") }
 
-  def signed_in_session
-    session = open_session
-    session.get "/auth/google_oauth2/callback"
-    session
-  end
-
   def sessions(count)
     Array.new(count) { signed_in_session }
   end

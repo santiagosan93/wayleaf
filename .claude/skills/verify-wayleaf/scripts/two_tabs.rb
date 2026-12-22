@@ -19,12 +19,10 @@ def browser
   page
 end
 
+SERVER_LOG = File.join(ENV.fetch("VERIFY_DIR"), "server.log")
+
 def upload_wendy(page)
-  page.visit("/books/new")
-  page.attach_file("EPUB file", File.join(ENV.fetch("BOOKS_DIR"), "peter-and-wendy.epub"), make_visible: true)
-  page.click_button("Upload book")
-  page.click_button("Approve chapter list")
-  page.assert_text("Peter and Wendy is in your library.")
+  LibrarySetup.upload(page, "peter-and-wendy.epub", "Peter and Wendy")
   q("select gb.id from grown_up_books gb join books b on b.id = gb.book_id where b.title = 'Peter and Wendy' order by gb.id desc limit 1")
 end
 
@@ -40,7 +38,7 @@ def status_of(page)
 end
 
 File.write("#{OUT}/results.txt", "")
-log_start = File.size(File.join(ENV.fetch("VERIFY_DIR"), "server.log"))
+log_start = File.size(SERVER_LOG)
 failures = 0
 a = browser
 b = browser
@@ -58,14 +56,14 @@ begin
   b.choose("8 to 10")
   b.click_button("Save changes")
   stale = b.has_text?("This group was changed somewhere else while you were editing, so nothing was saved.")
-  kept = b.find_field("8 to 10", visible: :all).checked? && b.find_field("Name this reading group").value == "Two tabs group"
+  kept = b.has_checked_field?("8 to 10", visible: :all, wait: 0) && b.has_field?("Name this reading group", with: "Two tabs group", wait: 0)
   b.save_screenshot("#{OUT}/edit-stale-tab-b.png")
   db = q("select name || ' | ' || age_range from reading_groups where id = #{group}")
   ok = stale && kept && db == "Two tabs group renamed | 4_5"
   failures += 1 unless ok
   log("edit form in two tabs: A renamed, then B changed only the age range -> stale message=#{stale} B kept what was typed=#{kept} db=#{db} #{ok ? 'PASS' : 'FAIL'}")
 
-  b.click_button("Save changes")
+  b.click_button("Save changes") if stale
   b.assert_text("Saved.")
   db = q("select name || ' | ' || age_range from reading_groups where id = #{group}")
   log("  B saved again on purpose -> db=#{db}")
@@ -108,10 +106,10 @@ begin
   b.visit("/grown_up_books/#{wendy}")
   b.accept_confirm { b.click_button("Remove Peter and Wendy") }
   b.assert_text("out of your library")
-  before_click = File.size(File.join(ENV.fetch("VERIFY_DIR"), "server.log"))
+  before_click = File.size(SERVER_LOG)
   a.click_button("Create reading group")
   sleep 1
-  after_post = File.binread(File.join(ENV.fetch("VERIFY_DIR"), "server.log"))[before_click..].split(%r{Started POST "/grown_up_books/\d+/reading_groups"}, 2).last
+  after_post = File.binread(SERVER_LOG)[before_click..].split(%r{Started POST "/grown_up_books/\d+/reading_groups"}, 2).last
   answered = after_post.to_s[/Completed \d{3}/]
   ok = answered == "Completed 404" && q("select count(*) from reading_groups where grown_up_book_id = #{wendy}") == "0"
   failures += 1 unless ok
@@ -122,7 +120,7 @@ ensure
   b.quit
 end
 
-server_errors = File.binread(File.join(ENV.fetch("VERIFY_DIR"), "server.log"))[log_start..].lines.grep(/Completed 500/)
+server_errors = File.binread(SERVER_LOG)[log_start..].lines.grep(/Completed 500/)
 failures += server_errors.size
 log("500s in server.log during this run: #{server_errors.size}")
 log(failures.zero? ? "TWO-TABS PASS" : "TWO-TABS FAIL (#{failures})")

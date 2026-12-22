@@ -3,12 +3,6 @@ require "rails_helper"
 RSpec.describe "Removing a book while another tab uses it", :concurrent, type: :request do
   let!(:alex) { create_grown_up(google_uid: "test-uid-alex@example.com") }
 
-  def signed_in_session
-    session = open_session
-    session.get "/auth/google_oauth2/callback"
-    session
-  end
-
   def uploaded_shelf
     alex.shelve!(create_book(uploader: alex, title: "Our own story"))
   end

@@ -5,7 +5,6 @@ require_relative "slow_network"
 require_relative "library_setup"
 
 OUT = File.join(ENV.fetch("VERIFY_EVIDENCE"), ENV.fetch("EVIDENCE_SUBDIR", "pr3-autosave-race"))
-DB = ENV.fetch("DATABASE_URL")
 KEYS = %w[ before_reading during_reading after_reading thinking_and_talking making play ]
 MESSAGE = "[data-section-autosave-target=message]:not([hidden])"
 
@@ -14,7 +13,7 @@ Capybara.threadsafe = true
 Capybara.run_server = false
 Capybara.default_max_wait_time = 15
 
-def q(sql) = `psql "#{DB}" -Atc "#{sql}"`.strip
+def q(sql) = LibrarySetup.q(sql)
 def log(line) = (puts line; File.open("#{OUT}/results.txt", "a") { |file| file.puts line })
 
 def screen_keys(page)
@@ -45,13 +44,13 @@ page = Capybara::Session.new(:selenium_chrome_headless)
 page.config.app_host = ENV.fetch("VERIFY_URL")
 failures = 0
 
-judge = lambda do |name, group_id, expected, extra = true|
+judge = lambda do |name, group_id, expected|
   sleep 2
   screen = screen_keys(page)
   db = db_keys(group_id)
   page.visit("/reading_groups/#{group_id}")
   reloaded = screen_keys(page)
-  agree = screen == db && db == expected && reloaded == db && extra
+  agree = screen == db && db == expected && reloaded == db
   failures += 1 unless agree
   log("#{name}: screen=#{screen.join(',')} db=#{db.join(',')} expected=#{expected.join(',')} after-reload=#{reloaded.join(',')} #{agree ? 'AGREE' : 'MISMATCH'}")
 end
@@ -78,31 +77,28 @@ begin
     end
   end
 
-  2.times do |round|
-    open_group(page, group_id, KEYS)
-    SlowNetwork.set(page, match: "/sections/", hold: [ 0 ])
-    click(page, "making")
-    SlowNetwork.wait_for_log(page, /#0 .* held/)
-    click(page, "play")
-    sleep 0.3
-    SlowNetwork.release(page, 0)
-    log("  network: #{SlowNetwork.log(page).inspect}") if SlowNetwork.wait_for_log(page, /answered|aborted/)
-    judge.call("slow first save, untick Making then Play while it is held (run #{round + 1})", group_id, expected_after(KEYS, %w[ making play ]))
-  end
+  held = {
+    "slow first save, untick Making then Play while it is held" => [ "honor", %w[ play ] ],
+    "slow first save arrives late, untick Making, untick Play, re-tick Making" => [ "late", %w[ play making ] ]
+  }
 
-  2.times do |round|
-    open_group(page, group_id, KEYS)
-    SlowNetwork.set(page, match: "/sections/", hold: [ 0 ], abort: "late")
-    click(page, "making")
-    SlowNetwork.wait_for_log(page, /#0 .* held/)
-    click(page, "play")
-    sleep 0.3
-    click(page, "making")
-    sleep 0.5
-    SlowNetwork.release(page, 0)
-    sleep 0.5
-    log("  network: #{SlowNetwork.log(page).inspect}")
-    judge.call("slow first save arrives late, untick Making, untick Play, re-tick Making (run #{round + 1})", group_id, expected_after(KEYS, %w[ making play making ]))
+  held.each do |name, (abort, while_held)|
+    2.times do |round|
+      open_group(page, group_id, KEYS)
+      SlowNetwork.set(page, match: "/sections/", hold: [ 0 ], abort: abort)
+      click(page, "making")
+      SlowNetwork.wait_for_log(page, /#0 .* held/)
+
+      while_held.each do |key|
+        click(page, key)
+        sleep 0.3
+      end
+
+      SlowNetwork.release(page, 0)
+      sleep 0.5
+      log("  network: #{SlowNetwork.log(page).inspect}")
+      judge.call("#{name} (run #{round + 1})", group_id, expected_after(KEYS, [ "making", *while_held ]))
+    end
   end
 
   failed_saves = {
@@ -126,9 +122,8 @@ begin
     log("failed save, #{name}: message shown=#{shown} box back to ticked=#{reverted} db=#{db.join(',')} #{ok ? 'AGREE' : 'MISMATCH'}")
   end
 
-  open_group(page, group_id, KEYS)
   page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 500, height: 700, deviceScaleFactor: 1, mobile: false)
-  page.visit("/reading_groups/#{group_id}")
+  open_group(page, group_id, KEYS)
   page.execute_script("document.getElementById('section_play').scrollIntoView({block: 'center'})")
   sleep 0.3
   before_y = page.evaluate_script("Math.round(window.scrollY)")

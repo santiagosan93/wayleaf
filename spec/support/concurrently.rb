@@ -1,6 +1,12 @@
 module Concurrently
   TABLES_TO_KEEP = %w[ schema_migrations ar_internal_metadata ].freeze
 
+  def signed_in_session
+    session = open_session
+    session.get "/auth/google_oauth2/callback"
+    session
+  end
+
   def concurrently(*blocks)
     start = Queue.new
 

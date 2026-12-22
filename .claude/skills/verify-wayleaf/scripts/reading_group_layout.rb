@@ -6,7 +6,6 @@ require_relative "library_setup"
 
 LABEL = ARGV.fetch(0, "after")
 OUT = File.join(ENV.fetch("VERIFY_EVIDENCE"), ENV.fetch("EVIDENCE_SUBDIR", "reading-group-layout"))
-DB = ENV.fetch("DATABASE_URL")
 WIDTHS = [ 375, 768, 1024, 1280 ]
 LONG_NAME = "W" * 60
 
@@ -15,7 +14,7 @@ Capybara.threadsafe = true
 Capybara.run_server = false
 Capybara.default_max_wait_time = 15
 
-def q(sql) = `psql "#{DB}" -Atc "#{sql}"`.strip
+def q(sql) = LibrarySetup.q(sql)
 def set_window(page, width, height)
   page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: false)
 end
