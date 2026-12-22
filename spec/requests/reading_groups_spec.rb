@@ -48,7 +48,7 @@ RSpec.describe "Reading groups" do
       expect(response.body.scan("Start here").size).to eq(1)
       expect(page.css("button[disabled]").map { |button| button.text.squish }).to all(start_with("Make pack"))
       expect(page.css("button[disabled]").size).to eq(3)
-      expect(page.css("input[type=checkbox][name=on]").map { |box| box["id"] }).to eq(ActivitySection.keys.map { |key| "section_#{key}" })
+      expect(page.css("input[type=checkbox][name='reading_group[sections][]']").map { |box| box["id"] }).to eq(ActivitySection.keys.map { |key| "section_#{key}" })
       expect(page.css("input[type=checkbox][checked]").size).to eq(6)
     end
   end
@@ -173,10 +173,37 @@ RSpec.describe "Reading groups" do
     it "answers a tick from the page with no content, so nothing re-renders over a newer tick" do
       group = create_group(alex.shelve!(book))
 
-      patch reading_group_section_path(group, "play"), params: { on: false }, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+      patch reading_group_section_path(group, "play"), params: { on: false }, headers: { "Accept" => "*/*" }
 
       expect(response).to have_http_status(:no_content)
       expect(group.reload.sections).not_to include("play")
+    end
+
+    it "puts every section in one list that autosaves through one queue and says when a save fails" do
+      group = create_group(alex.shelve!(book))
+
+      get reading_group_path(group)
+
+      list = page.at_css("form[data-controller='section-autosave']")
+      expect(list["action"]).to eq(reading_group_path(group))
+      expect(list["data-section-autosave-token-value"]).to be_present
+      expect(list.css("input[type=checkbox]").map { |box| [ box["value"], box["data-section-autosave-target"], box["data-action"], box["data-section-autosave-url-param"] ] }).to eq(ActivitySection.keys.map { |key| [ key, "box", "change->section-autosave#queue", reading_group_section_path(group, key) ] })
+      expect(list.at_css("[data-section-autosave-target=message]")).to have_attributes(text: "Not saved, try again.")
+      expect(list.at_css("[data-section-autosave-target=message]")["hidden"]).to be_present
+      expect(list.css("noscript input[type=submit]").map { |button| button["value"] }).to eq([ "Save choices" ])
+    end
+
+    it "saves every section at once from the no-JavaScript button" do
+      group = create_group(alex.shelve!(book))
+
+      patch reading_group_path(group), params: { reading_group: { sections: [ "", "play", "making" ] } }
+
+      expect(response).to redirect_to(reading_group_path(group))
+      expect(group.reload.sections).to eq(%w[ making play ])
+
+      patch reading_group_path(group), params: { reading_group: { sections: [ "" ] } }
+
+      expect(group.reload.sections).to eq([])
     end
 
     it "keeps another grown-up's group out of reach" do
