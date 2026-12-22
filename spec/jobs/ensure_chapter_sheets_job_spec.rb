@@ -68,7 +68,7 @@ RSpec.describe EnsureChapterSheetsJob do
     end
 
     perform_enqueued_jobs(only: [ described_class, EnsureSheetJob ]) do
-      described_class.perform_later(book.chapters.second.id, "4-5")
+      described_class.perform_later(book.chapters.second.id, "4_5")
     end
 
     expect(book.chapters.second.reload).to be_analysed
@@ -80,7 +80,7 @@ RSpec.describe EnsureChapterSheetsJob do
     allow(fake_ai).to receive(:text).and_raise(Ai::Error, "Anthropic failed")
 
     perform_enqueued_jobs(only: described_class) do
-      expect { described_class.perform_later(book.chapters.first.id, "4-5") }.to raise_error(Ai::Error)
+      expect { described_class.perform_later(book.chapters.first.id, "4_5") }.to raise_error(Ai::Error)
     end
 
     expect(book.chapters.first.reload).not_to be_analysed
@@ -97,7 +97,7 @@ RSpec.describe EnsureChapterSheetsJob do
     end
 
     it "records the refusal, makes no sheets and does not retry" do
-      result = described_class.perform_now(book.chapters.third.id, "4-5")
+      result = described_class.perform_now(book.chapters.third.id, "4_5")
 
       expect(result).to eq(:analysis_refused)
       expect(book.chapters.second.reload).to be_analysis_refused
@@ -108,16 +108,16 @@ RSpec.describe EnsureChapterSheetsJob do
     end
 
     it "never asks Claude again, for that chapter or a later one" do
-      described_class.perform_now(book.chapters.second.id, "4-5")
+      described_class.perform_now(book.chapters.second.id, "4_5")
       calls = fake_ai.calls
 
-      expect(described_class.perform_now(book.chapters.second.id, "4-5")).to eq(:analysis_refused)
-      expect(described_class.perform_now(book.chapters.third.id, "4-5")).to eq(:analysis_refused)
+      expect(described_class.perform_now(book.chapters.second.id, "4_5")).to eq(:analysis_refused)
+      expect(described_class.perform_now(book.chapters.third.id, "4_5")).to eq(:analysis_refused)
       expect(fake_ai.calls).to eq(calls)
     end
 
     it "still serves the chapters before the refused one" do
-      expect(described_class.perform_now(book.chapters.first.id, "4-5")).to eq(:enqueued)
+      expect(described_class.perform_now(book.chapters.first.id, "4_5")).to eq(:enqueued)
       expect { run_sheet_jobs }.to change { Sheet.drawn.count }.from(0)
     end
   end

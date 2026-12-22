@@ -59,7 +59,7 @@ end
 
 out = ENV.fetch("AI_RUN_OUT")
 cap = ENV.fetch("AI_RUN_CAP", 3.0).to_f
-age_range = ENV.fetch("AI_RUN_AGE_RANGE", "4-5")
+age_range = ENV.fetch("AI_RUN_AGE_RANGE", "4_5")
 FileUtils.mkdir_p(out)
 log = File.join(out, "calls.jsonl")
 FileUtils.rm_f(log)

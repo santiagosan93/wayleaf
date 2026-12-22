@@ -88,6 +88,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
     t.index ["google_uid"], name: "index_grown_ups_on_google_uid", unique: true
   end
 
+  create_table "looks", force: :cascade do |t|
+    t.bigint "subject_id", null: false
+    t.bigint "from_chapter_id", null: false
+    t.jsonb "design_card", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["from_chapter_id"], name: "index_looks_on_from_chapter_id"
+    t.index ["subject_id", "from_chapter_id"], name: "index_looks_on_subject_id_and_from_chapter_id", unique: true
+    t.index ["subject_id"], name: "index_looks_on_subject_id"
+  end
+
   create_table "reading_groups", force: :cascade do |t|
     t.bigint "grown_up_book_id", null: false
     t.string "name", null: false
@@ -99,17 +110,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
     t.string "creation_token", null: false
     t.index ["grown_up_book_id", "creation_token"], name: "index_reading_groups_on_grown_up_book_id_and_creation_token", unique: true
     t.index ["grown_up_book_id"], name: "index_reading_groups_on_grown_up_book_id"
-  end
-
-  create_table "looks", force: :cascade do |t|
-    t.bigint "subject_id", null: false
-    t.bigint "from_chapter_id", null: false
-    t.jsonb "design_card", default: {}, null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["from_chapter_id"], name: "index_looks_on_from_chapter_id"
-    t.index ["subject_id", "from_chapter_id"], name: "index_looks_on_subject_id_and_from_chapter_id", unique: true
-    t.index ["subject_id"], name: "index_looks_on_subject_id"
   end
 
   create_table "sheets", force: :cascade do |t|
@@ -141,9 +141,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
   add_foreign_key "chapters", "books"
   add_foreign_key "grown_up_books", "books"
   add_foreign_key "grown_up_books", "grown_ups"
-  add_foreign_key "reading_groups", "grown_up_books"
   add_foreign_key "looks", "chapters", column: "from_chapter_id"
   add_foreign_key "looks", "subjects"
+  add_foreign_key "reading_groups", "grown_up_books"
   add_foreign_key "sheets", "looks"
   add_foreign_key "subjects", "books"
   add_foreign_key "subjects", "chapters", column: "first_chapter_id"

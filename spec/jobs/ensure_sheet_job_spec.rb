@@ -63,10 +63,10 @@ RSpec.describe EnsureSheetJob do
   it "names and types the attachment from the mime type the provider returned" do
     allow(fake_ai).to receive(:image).and_return(Ai::Reply.new(content: "jpeg-bytes", usage: {}, content_type: "image/jpeg"))
 
-    described_class.perform_now(peter.id, "4-5")
+    described_class.perform_now(peter.id, "4_5")
 
-    image = peter.sheets.find_by!(age_range: "4-5").image
-    expect(image.filename.to_s).to eq("peter_pan-4-5.jpeg")
+    image = peter.sheets.find_by!(age_range: "4_5").image
+    expect(image.filename.to_s).to eq("peter_pan-4_5.jpeg")
     expect(image.content_type).to eq("image/jpeg")
   end
 end
