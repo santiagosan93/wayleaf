@@ -1,7 +1,11 @@
 class GrownUpBooksController < ApplicationController
   def show
-    @grown_up_book = Current.grown_up.grown_up_books.find(params[:id])
-    redirect_to book_chapters_path(@grown_up_book.book) unless @grown_up_book.book.chapters_approved?
+    @grown_up_book = Current.grown_up.grown_up_books.find_by(id: params[:id])
+    if @grown_up_book.nil?
+      redirect_to root_path, notice: "That book is already out of your library."
+    elsif !@grown_up_book.book.chapters_approved?
+      redirect_to book_chapters_path(@grown_up_book.book)
+    end
   end
 
   def create

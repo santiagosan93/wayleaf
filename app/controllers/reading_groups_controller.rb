@@ -18,6 +18,8 @@ class ReadingGroupsController < ApplicationController
     else
       render :new, status: :unprocessable_entity
     end
+  rescue ActiveRecord::RecordNotFound
+    book_gone
   end
 
   def edit
@@ -33,7 +35,7 @@ class ReadingGroupsController < ApplicationController
       flash.now[:alert] = "This group was changed somewhere else while you were editing, so nothing was saved. The form now shows that change, with yours still typed in. Save again to keep yours."
       render :edit, status: :conflict
     when :removed
-      redirect_to root_path, notice: "That reading group has been removed.", status: :see_other
+      group_gone
     end
   end
 
@@ -46,7 +48,8 @@ class ReadingGroupsController < ApplicationController
   private
 
     def set_grown_up_book
-      @grown_up_book = Current.grown_up.grown_up_books.eager_load(:book).find(params[:grown_up_book_id])
+      @grown_up_book = Current.grown_up.grown_up_books.eager_load(:book).find_by(id: params[:grown_up_book_id])
+      book_gone unless @grown_up_book
     end
 
     def require_approved_book
@@ -54,7 +57,16 @@ class ReadingGroupsController < ApplicationController
     end
 
     def set_reading_group
-      @reading_group = Current.grown_up.reading_groups.find(params[:id])
+      @reading_group = Current.grown_up.reading_groups.find_by(id: params[:id])
+      group_gone unless @reading_group
+    end
+
+    def book_gone
+      redirect_to root_path, notice: "That book is already out of your library.", status: :see_other
+    end
+
+    def group_gone
+      redirect_to root_path, notice: "That reading group has been removed.", status: :see_other
     end
 
     def reading_group_params
