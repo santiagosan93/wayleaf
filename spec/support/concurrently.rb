@@ -8,15 +8,21 @@ module Concurrently
   end
 
   def concurrently(*blocks)
+    ready = Queue.new
     start = Queue.new
 
     threads = blocks.map do |block|
       Thread.new do
-        start.pop
-        ActiveRecord::Base.connection_pool.with_connection { block.call }
+        ActiveRecord::Base.connection_pool.with_connection do |connection|
+          connection.verify!
+          ready << true
+          start.pop
+          block.call
+        end
       end
     end
 
+    blocks.size.times { ready.pop(timeout: 10) }
     blocks.size.times { start << :go }
     threads.map(&:value)
   end
