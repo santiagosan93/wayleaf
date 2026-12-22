@@ -22,6 +22,7 @@ end
 SERVER_LOG = File.join(ENV.fetch("VERIFY_DIR"), "server.log")
 
 def upload_wendy(page)
+  settle(page)
   LibrarySetup.upload(page, "peter-and-wendy.epub", "Peter and Wendy")
   q("select gb.id from grown_up_books gb join books b on b.id = gb.book_id where b.title = 'Peter and Wendy' order by gb.id desc limit 1")
 end
@@ -33,7 +34,25 @@ def at_once(*actions)
   threads.each(&:join)
 end
 
+def settle(*tabs)
+  tabs.each do |tab|
+    settled = 300.times.any? do
+      next true if tab.evaluate_script("document.readyState === 'complete' && !document.querySelector('[aria-busy]')")
+
+      sleep 0.05
+      false
+    end
+    raise "#{tab.current_url} never settled" unless settled
+  end
+end
+
+def notice(tab)
+  settle(tab)
+  tab.evaluate_script("document.querySelector('[role=status]')?.textContent.trim()")
+end
+
 def status_of(page)
+  settle(page)
   page.has_text?("We're sorry, but something went wrong", wait: 0) ? "500 page" : page.current_path
 end
 
@@ -52,6 +71,7 @@ begin
     q("update reading_groups set name = 'Two tabs group', age_range = '4_5' where id = #{group}")
     a.visit("/reading_groups/#{group}/edit")
     b.visit("/reading_groups/#{group}/edit")
+    settle(a, b)
     a.fill_in("Name this reading group", with: "Two tabs group renamed")
     a.click_button("Save changes")
     a.assert_text("Saved.")
@@ -66,6 +86,7 @@ begin
     q("update reading_groups set name = 'Two tabs group', age_range = '4_5' where id = #{group}")
     a.visit("/reading_groups/#{group}/edit")
     b.visit("/reading_groups/#{group}/edit")
+    settle(a, b)
     a.fill_in("Name this reading group", with: "Renamed in A")
     a.choose("6 to 7")
     a.click_button("Save changes")
@@ -89,7 +110,8 @@ begin
     a.visit("/reading_groups/#{doomed}")
     b.visit("/reading_groups/#{doomed}")
     at_once(-> { a.accept_confirm { a.click_button("Remove group") } }, -> { b.accept_confirm { b.click_button("Remove group") } })
-    told = [ a, b ].map { |tab| tab.has_css?("[role=status]", text: /is removed|has been removed/) && tab.find("[role=status]").text }
+    settle(a, b)
+    told = [ a, b ].map { |tab| tab.has_css?("[role=status]", text: /is removed|has been removed/) && notice(tab) }
     left = q("select count(*) from reading_groups where id = #{doomed}")
     ok = told.all? && left == "0" && [ status_of(a), status_of(b) ].none?("500 page")
     failures += 1 unless ok
@@ -124,13 +146,14 @@ begin
     a.visit("/grown_up_books/#{wendy}")
     b.visit("/grown_up_books/#{wendy}")
     at_once(-> { a.accept_confirm { a.click_button("Remove book") } }, -> { b.accept_confirm { b.click_button("Remove book") } })
+    settle(a, b)
     a.assert_text("out of your library")
     b.assert_text("out of your library")
     pages = [ status_of(a), status_of(b) ]
     left = q("select count(*) from grown_up_books where id = #{wendy}")
     ok = pages == [ "/", "/" ] && left == "0"
     failures += 1 unless ok
-    log("remove the same uploaded book from two tabs at once (run #{round + 1}): tabs landed on #{pages.inspect}, notices #{[ a.find('[role=status]').text, b.find('[role=status]').text ].inspect}, grown-up book rows left=#{left} #{ok ? 'PASS' : 'FAIL'}")
+    log("remove the same uploaded book from two tabs at once (run #{round + 1}): tabs landed on #{pages.inspect}, notices #{[ notice(a), notice(b) ].inspect}, grown-up book rows left=#{left} #{ok ? 'PASS' : 'FAIL'}")
   end
 
   2.times do |round|
@@ -141,7 +164,7 @@ begin
     b.visit("/grown_up_books/#{wendy}")
     at_once(-> { a.click_button("Create reading group") }, -> { b.accept_confirm { b.click_button("Remove book") } })
     b.assert_text("out of your library")
-    sleep 1
+    settle(a, b)
     landed = status_of(a)
     groups = q("select count(*) from reading_groups where grown_up_book_id = #{wendy}")
     ok = landed != "500 page" && groups == "0"

@@ -1,3 +1,5 @@
+require_relative "detached_nodes"
+
 module LibrarySetup
   def self.q(sql) = `psql "#{ENV.fetch("DATABASE_URL")}" -Atc "#{sql}"`.strip
 
