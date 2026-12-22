@@ -14,13 +14,25 @@ Timers are banned in the JavaScript the scripts run (`spec/lib/javascript_rules_
 ## Check each
 
 - **Double submit.** Click a submit button twice, or press Enter twice, as fast as possible. One record, one effect, and the button is disabled after the first click (`submit-once`).
-- **Two tabs.** Open every form that updates a whole record (such as the reading group edit form) in two tabs, two browser windows of one session. Save a change in A, then save a different field in B. B must get a clear message, keep what was typed, and overwrite nothing. Autosaved controls get the same test: tick in A and B and compare the database.
+- **Two tabs.** Open every form that edits a record in two tabs, two browser windows of one session, with JavaScript and without it (send the form's own fields with curl for the no-JavaScript path, such as the group page's "Save choices"). In each:
+  - Save a change in A, then save a different field in B. A's change must survive. B either saves only its own change or gets a clear message, keeps what was typed and overwrites nothing.
+  - Save a change in A, then change the same field in B. B gets a clear message. Then press save again in B on purpose: A's other changes must still survive.
+  - Autosaved controls get the same test: tick in A and B and compare the database. Also open A, change a box in B, then change the same box in A twice while another save in A is held: A's last click must reach the database.
 - **Two holders of one book.** Sign in as two grown-ups who share a book and run the same action at once: approving chapters, adding the book, removing it. No duplicate rows, no error page, no half-applied state.
-- **One holder, two tabs, removing.** Remove the same thing from two tabs, and create something under it in one tab while the other removes it. No 500, the loser lands on a page that explains itself.
+- **One holder, two tabs, removing.** Remove the same thing from two tabs, and create something under it in one tab while the other removes it. Remove a parent (a book) while one of its children (a group) is edited or removed in another tab: the removal must still happen. Then, from a tab opened before the removal, remove it again, save its edit form and create under it. No 500, 404 or 409: every loser lands on a page that explains itself.
 - **Overlapping autosaves.** Tick one control twice and two controls once each, back to back. Then repeat with the first request held (**Slow network** below). Every control must end where the last click left it, and the screen must match the database.
-- **Slow network.** Repeat the autosave and two-tab steps with requests held and released out of order, and with an aborted request that still arrives late. Following a link or submitting another form while a save is held must not lose it.
-- **Failed save.** Make a save fail four ways: offline (`SlowNetwork.offline(page, true)`), a 422 (a stale form token), a 500 (`SlowNetwork.set(page, match:, status: 500)`) and an expired session (delete the cookies). The screen must never keep a state the database lacks without saying so: the control goes back to its saved state and a short message shows.
-- **Replay.** Send the same request twice. The second one changes nothing.
+- **Slow network.** Repeat the autosave and two-tab steps with requests held and released out of order. Following a link or submitting another form while a save is held must not lose it. Then run the late-abort case for each autosaved control X:
+  1. hold a save of X (`SlowNetwork.set(page, match:, hold: [0], abort: "late")`);
+  2. make the page abort it, by clicking X again or another control;
+  3. re-tick X;
+  4. release the held request last;
+  5. expect X in the database and on screen to equal the last click.
+
+  If the design never aborts a request (check `SlowNetwork.log` for "aborted"), report this case as "not applicable" with that reason, not as a pass.
+- **Failed save.** Make every save fail four ways, for autosaved controls and for every form that writes (create and edit forms included): offline (`SlowNetwork.offline(page, true)`), a 422 (a stale form token), a 500 (`SlowNetwork.set(page, match:, status: 500)`) and an expired session (delete the cookies). The screen must never keep a state the database lacks without saying so.
+  - An autosaved control goes back to its saved state and a short message shows.
+  - A form's button comes back with its label, a short message shows, and what was typed stays in the form. Where a case lands on another page instead (Rails' 422 page, sign-in), report what was lost.
+- **Replay.** Send the same request twice, including a create sent again from the same rendered form (not a second form). The second one changes nothing and makes no second record.
 
 ## Pass
 

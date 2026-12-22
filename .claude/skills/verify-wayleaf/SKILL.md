@@ -53,6 +53,16 @@ Run the matching checklist for any change that writes data or changes a layout:
 
 When you add or change a checklist item, prove it with the `eval-checklist` skill and add or extend its case in `evals/checklists/`.
 
+## Before handoff (builder)
+
+The builder runs every matching checklist itself before handing a PR to the verifier (see `docs/review-loop.md`). For each item it writes or reuses a probe that exercises the item as written; "the scripts I already had pass" does not count. It writes one line per item to `tmp/verify-evidence/<pr>/checklist-<name>.md`:
+
+```
+- <item>: pass | fail | not applicable (<reason>) — <evidence path>
+```
+
+The blind verifier is still the final gate. It spot-checks these lines and spends its own effort on what they leave out.
+
 ## Evidence
 
 Save everything under `tmp/verify-evidence/<feature-id>/`. Git ignores it, and cleanup keeps it. A proof shows:

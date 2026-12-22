@@ -26,6 +26,10 @@ Private controller methods are limited to reading params (strong parameters, one
 
 Checks on input that no model backs, such as an uploaded file, live in the service that receives the input and raise an error the controller rescues, not inline in the action.
 
-An autosaved field sends one per-field set operation (`on=true` for one key), never the whole collection. Last write wins on a whole set, and per-key sets commute. The no-JavaScript fallback may save the whole set in one submit, because one submit cannot race itself.
+An autosaved field sends one per-field set operation (`on=true` for one key), never the whole collection. Last write wins on a whole set, and per-key sets commute.
 
-A form that updates a whole record carries `lock_version`. A save from a form opened before another save answers 409 with a plain message, keeps what was typed, and overwrites nothing (see `ReadingGroup#revise`).
+A form that edits an existing record sends the values it opened with next to what was typed (`opened[name]`, `opened[sections][]`), and the save applies only what the user changed, under a row lock. Another tab's change to anything else survives. A field another tab also changed answers 409 with a plain message and shows the other change with the typed value on top, so saving again keeps both (see `ReadingGroup#revise`). The no-JavaScript fallback for an autosaved list follows the same rule: it adds and removes only the boxes this page changed. No `lock_version`: a removal must always win over an edit, and optimistic locking makes it fail instead.
+
+A form that creates a record carries a token made when the form was rendered, and a create whose token already made a record returns that record (see `GrownUpBook#add_reading_group`), so a replayed request makes nothing new.
+
+A request for a record that is gone, because another tab removed it or it was never this grown-up's, redirects to the library with a plain notice ("That reading group has been removed.", "That book is already out of your library."), never a bare 404.
