@@ -1,25 +1,25 @@
 - content_for :title, "Check chapters · Wayleaf"
 
 .mb-8
-  %h1.font-heading.text-3xl.font-semibold.tracking-tight Check the chapters of #{book.title}
+  %h1.font-heading.text-3xl.font-semibold.tracking-tight Check the chapters of #{@book.title}
   %p.mt-1.max-w-2xl.text-muted
     Wayleaf cut this book using its table of contents. Tick "Remove" on anything that isn't a chapter,
     such as the title page, the contents or the licence. Nothing is removed until you approve the list,
     so you can untick a row if you change your mind.
 
-= form_with url: book_chapter_approval_path(book), data: {turbo: false, controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore", submit_once_busy_text_value: "Approving…"} do |form|
-  - chapters.each do |chapter|
+= form_with url: book_chapter_approval_path(@book), data: {turbo: false, controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore", submit_once_busy_text_value: "Approving…"} do |form|
+  - @chapters.each do |chapter|
     = hidden_field_tag "shown_chapter_ids[]", chapter.id, id: nil
   %section.mb-8.overflow-hidden.rounded-panel.border.border-line.bg-surface
     %ol
-      - chapters.each do |chapter|
+      - @chapters.each do |chapter|
         %li.group.flex.items-center.gap-4.border-b.border-line.px-5.py-3.last:border-b-0{id: dom_id(chapter)}
           %span.w-8.shrink-0.text-right.text-sm.text-muted{class: "group-has-[:checked]:opacity-40"}= chapter.position
           .min-w-0.flex-1{class: "group-has-[:checked]:line-through group-has-[:checked]:opacity-40"}
             %p.font-medium= chapter.title
             %p.truncate.text-sm.text-muted= chapter.first_line
           %label.flex.shrink-0.cursor-pointer.items-center.gap-2.text-sm.text-muted.hover:text-ink
-            = check_box_tag "remove_chapter_ids[]", chapter.id, removing.include?(chapter.id.to_s), id: "remove_#{dom_id(chapter)}", class: "cursor-pointer"
+            = check_box_tag "remove_chapter_ids[]", chapter.id, @removing.include?(chapter.id.to_s), id: "remove_#{dom_id(chapter)}", class: "cursor-pointer"
             Remove
             %span.sr-only= chapter.title
 

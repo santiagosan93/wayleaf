@@ -3,7 +3,8 @@ class ChaptersController < ApplicationController
   before_action :require_unapproved_book
 
   def index
-    render locals: { book: @book, chapters: @book.chapters, removing: [] }
+    @chapters = @book.chapters
+    @removing = []
   end
 
   private

@@ -47,6 +47,17 @@ Enforced by `Wayleaf/EnvBoolean`, which flags `"1"` or `"0"` as a default, a fal
 
 Views are written in HAML, and generators produce HAML through `haml-rails`. Plain-text and JSON templates, such as the text mailer layout and the PWA manifest, stay ERB.
 
+A full view, such as `chapters/index`, reads instance variables that the controller sets before it renders, including when another controller renders that view. Only partials take `locals`:
+
+```ruby
+@chapters = @book.chapters
+render "chapters/index", status: :unprocessable_entity
+```
+
+```haml
+= render "books/cover", book: book
+```
+
 ## Stimulus controllers
 
 A controller reaches the elements it works on through targets, never through `document.querySelector`, `querySelectorAll` or `getElementById`. A controller listens to events through actions declared in the view, including global ones such as `pageshow@window->submit-once#restore`, never through `addEventListener` or `removeEventListener`.
@@ -62,12 +73,13 @@ A controller reaches the elements it works on through targets, never through `do
 
 ```ruby
 def create
-  book = Current.grown_up.books.find(params[:book_id])
-  case book.approve_chapters!(removing: removing, shown: shown)
+  @book = Current.grown_up.books.find(params[:book_id])
+  case @book.approve_chapters!(removing: removing, shown: shown)
   when :approved, :already_approved
-    redirect_to root_path, notice: "#{book.title} is in your library."
+    redirect_to root_path, notice: "#{@book.title} is in your library."
   when :nothing_left
-    render "chapters/index", locals: { book: book, chapters: book.chapters, removing: removing }, status: :unprocessable_entity
+    @chapters = @book.chapters
+    render "chapters/index", status: :unprocessable_entity
   end
 end
 ```
