@@ -229,7 +229,8 @@ RSpec.describe "Reading groups" do
       expect(response).to have_http_status(:not_found)
 
       delete grown_up_book_path(shelf)
-      expect(response).to have_http_status(:not_found)
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("That book is already out of your library.")
 
       expect(group.reload.name).to eq("Bedtime with Mia")
       expect(GrownUpBook.exists?(shelf.id)).to be(true)

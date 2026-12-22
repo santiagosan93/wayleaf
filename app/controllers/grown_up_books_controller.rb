@@ -11,9 +11,12 @@ class GrownUpBooksController < ApplicationController
   end
 
   def destroy
-    grown_up_book = Current.grown_up.grown_up_books.find(params[:id])
-    title = grown_up_book.book.title
-    grown_up_book.remove!
-    redirect_to root_path, notice: "#{title} is out of your library.", status: :see_other
+    grown_up_book = Current.grown_up.grown_up_books.eager_load(:book).find_by(id: params[:id])
+    case grown_up_book ? grown_up_book.remove! : :already_removed
+    when :removed
+      redirect_to root_path, notice: "#{grown_up_book.book.title} is out of your library.", status: :see_other
+    when :already_removed
+      redirect_to root_path, notice: "That book is already out of your library.", status: :see_other
+    end
   end
 end

@@ -12,8 +12,8 @@ class ReadingGroupsController < ApplicationController
   end
 
   def create
-    @reading_group = @grown_up_book.reading_groups.build(reading_group_params)
-    if @reading_group.save
+    @reading_group = @grown_up_book.add_reading_group(reading_group_params)
+    if @reading_group.persisted?
       redirect_to @reading_group, notice: "#{@reading_group.name} is ready. Here are the chapters."
     else
       render :new, status: :unprocessable_entity
@@ -40,7 +40,7 @@ class ReadingGroupsController < ApplicationController
   private
 
     def set_grown_up_book
-      @grown_up_book = Current.grown_up.grown_up_books.find(params[:grown_up_book_id])
+      @grown_up_book = Current.grown_up.grown_up_books.eager_load(:book).find(params[:grown_up_book_id])
     end
 
     def require_approved_book

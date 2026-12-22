@@ -6,9 +6,19 @@ class GrownUpBook < ApplicationRecord
   validates :book_id, uniqueness: { scope: :grown_up_id }
 
   def remove!
-    book.with_lock do
-      destroy!
-      book.discard_if_unused!
+    transaction do
+      next :already_removed unless self.class.lock.exists?(id)
+
+      book.with_lock do
+        destroy!
+        book.discard_if_unused!
+      end
+
+      :removed
     end
+  end
+
+  def add_reading_group(attributes)
+    with_lock { reading_groups.create(attributes) }
   end
 end
