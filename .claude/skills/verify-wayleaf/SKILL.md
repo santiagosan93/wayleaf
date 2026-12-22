@@ -5,14 +5,14 @@ description: Launch Wayleaf (Rails 8 web app, Postgres) on an isolated port and 
 
 # Verify Wayleaf
 
-Wayleaf is a Rails 8.1 app with Postgres, Tailwind and Hotwire. Run every command from the repo root. The helpers are in `.claude/skills/verify-wayleaf/scripts/`, and `env.sh` defines everything they share: port `3101`, database `wayleaf_verify`, scratch folder `tmp/verify/`, and evidence folder `tmp/verify-evidence/`. Override the port with `VERIFY_PORT` and the database with `VERIFY_DB`.
+Wayleaf is a Rails 8.1 app with Postgres, Tailwind and Hotwire. Run every command from the repo root. The helpers are in `.claude/skills/verify-wayleaf/scripts/`, and `env.sh` defines everything they share: port `3101`, database `wayleaf_verify_<port>`, scratch folder `tmp/verify/<port>/` (`VERIFY_DIR`), and evidence folder `tmp/verify-evidence/`. Override the port with `VERIFY_PORT`, the database with `VERIFY_DB` and the scratch folder with `VERIFY_DIR`. Because the database and scratch folder follow the port, checkers in one checkout that pick different ports never share a server, pid file or database.
 
 ## Isolate
 
 - The user's own server uses port 3000 and the databases `wayleaf_development` and `wayleaf_test`. `env.sh` refuses all three, so every script refuses them too.
 - Before any `bin/rails` command against the verify instance, such as `db:migrate` or `runner`, run `source .claude/skills/verify-wayleaf/scripts/env.sh`. Without it, Rails connects to `wayleaf_development`.
 - Do not edit `.env`. Do not touch `tmp/trial/` or evidence from other runs.
-- Kill only the pid in `tmp/verify/server.pid`, never a process by name.
+- Kill only the pid in `$VERIFY_DIR/server.pid`, never a process by name. `cleanup.sh` stops and deletes only what its own `VERIFY_DIR` and `VERIFY_DB` hold.
 - Do not use `bin/dev`. It runs foreman with a Tailwind watcher, so there is no single pid to own and stop. `launch.sh` builds Tailwind once instead.
 
 ## Launch
@@ -21,7 +21,7 @@ Wayleaf is a Rails 8.1 app with Postgres, Tailwind and Hotwire. Run every comman
 .claude/skills/verify-wayleaf/scripts/launch.sh
 ```
 
-From nothing, it creates the database, loads the schema, runs `db/seeds.rb`, builds Tailwind, and starts the server. It waits until `doctor.sh` passes, then prints `READY`. If the server dies or never gets healthy, it prints the doctor output and the end of `tmp/verify/server.log`.
+From nothing, it creates the database, loads the schema, runs `db/seeds.rb`, builds Tailwind, and starts the server. It waits until `doctor.sh` passes, then prints `READY`. If the server dies or never gets healthy, it prints the doctor output and the end of `$VERIFY_DIR/server.log`.
 
 It sets `WAYLEAF_FAKE_GOOGLE=true` unless the environment already sets it, so sign-in works in a worktree with no `.env`. It needs local Postgres running and `bundle install` done. Features that call AI providers read `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` from `.env`. None needs them today.
 
@@ -41,7 +41,7 @@ Read [features/README.md](features/README.md) and the matching feature file firs
 - For rendered pages, run `scripts/browse.sh <path> <evidence-subdir> [css-selector-to-wait-for]`. It opens headless Chrome through Capybara (the `capybara` and `selenium-webdriver` gems are in the Gemfile `development` group with `require: false`, and `bundle exec` loads them) and saves `page.png`, `page.txt` and `meta.txt`. On a new machine, selenium-manager downloads chromedriver once, which needs network access.
 - Wayleaf has no system specs (`Wayleaf/NoSystemSpecs`), so browser-only behaviour is checked here.
 - To hold, release, abort or fail requests, or to go offline, use `scripts/slow_network.rb` (see the concurrency checklist). To get a signed-in grown-up with Peter Pan and a reading group on any database, use `scripts/library_setup.rb`.
-- Before handing a PR over, run `bin/verify-all`. It launches a fresh instance, runs every feature script that needs no second server in order, and prints `VERIFY-ALL PASS` or which script failed.
+- Before handing a PR over, run `bin/verify-all`. It launches a fresh instance on its own port (`3150` unless `VERIFY_PORT` says otherwise) and database, refuses to start if that port or its pid is already in use, runs every feature script that needs no second server in order, prints `VERIFY-ALL PASS` or which script failed, and cleans up on exit even when the launch fails.
 - For clicks and forms, write a script next to `browse.rb` that reuses its Capybara session. Find elements by label, link text, id or `data-*` attribute, never by position. Link a reused script from its feature file.
 
 ## Checklists
@@ -58,7 +58,7 @@ When you add or change a checklist item, prove it with the `eval-checklist` skil
 Save everything under `tmp/verify-evidence/<feature-id>/`. Git ignores it, and cleanup keeps it. A proof shows:
 
 - the action and the state that followed, not only the final screen, with before and after for anything that changes data;
-- side effects next to what is visible, such as `psql "$DATABASE_URL" -c '<query>'` output and the relevant lines of `tmp/verify/server.log`. Copy log lines into the evidence folder before cleanup, because cleanup deletes `tmp/verify/`;
+- side effects next to what is visible, such as `psql "$DATABASE_URL" -c '<query>'` output and the relevant lines of `$VERIFY_DIR/server.log`. Copy log lines into the evidence folder before cleanup, because cleanup deletes `$VERIFY_DIR`;
 - the real user path through routes and the browser, not `rails runner` setters or test-only endpoints. Mock only at a boundary that already isolates an outside system, such as the AI providers.
 
 ## Cleanup

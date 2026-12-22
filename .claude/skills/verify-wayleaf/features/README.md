@@ -16,4 +16,4 @@ Browser-only behaviour has no spec: Wayleaf bans system specs (`Wayleaf/NoSystem
 
 ## Not built yet
 
-Everything else in `docs/product.md`. Background jobs need a note when the first one lands: Solid Queue is wired only for production, so `wayleaf_verify` has no `solid_queue_*` tables.
+Everything else in `docs/product.md`. Background jobs need a note when the first one lands: Solid Queue is wired only for production, so the verify database has no `solid_queue_*` tables.

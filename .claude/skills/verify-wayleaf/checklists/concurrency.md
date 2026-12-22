@@ -26,7 +26,7 @@ Timers are banned in the JavaScript the scripts run (`spec/lib/javascript_rules_
 
 - The database equals the state the last action in each control asked for. Work out the expected state before you look.
 - The screen equals the database after the page settles, and again after a reload.
-- No request ends in a 500 in `tmp/verify/server.log` unless the step forced one. Copy the log lines into the evidence folder.
+- No request ends in a 500 in `$VERIFY_DIR/server.log` unless the step forced one. Copy the log lines into the evidence folder.
 
 ## Gotchas
 
