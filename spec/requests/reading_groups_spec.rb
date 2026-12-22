@@ -441,6 +441,8 @@ RSpec.describe "Reading groups" do
   end
 
   describe "removing a book from the library" do
+    include ActiveJob::TestHelper
+
     before { sign_in_as(alex) }
 
     it "offers a short remove button and names the book in its confirmation" do
@@ -472,11 +474,24 @@ RSpec.describe "Reading groups" do
       shelf = alex.shelve!(private_book)
       create_group(shelf)
 
-      delete grown_up_book_path(shelf)
+      perform_enqueued_jobs { delete grown_up_book_path(shelf) }
 
       expect(Book.exists?(private_book.id)).to be(false)
       expect(ReadingGroup.count).to eq(0)
       expect(ActiveStorage::Blob.count).to eq(0)
+    end
+
+    it "removes an uploaded book and says so even when storage fails to delete its files" do
+      private_book = create_book(uploader: alex, title: "Private tale")
+      private_book.source_file.attach(io: StringIO.new("epub bytes"), filename: "book.epub", content_type: "application/epub+zip")
+      shelf = alex.shelve!(private_book)
+      allow(ActiveStorage::Blob.service).to receive(:delete).and_raise(Errno::EACCES)
+
+      delete grown_up_book_path(shelf)
+
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("Private tale is out of your library.")
+      expect(Book.exists?(private_book.id)).to be(false)
     end
   end
 end
