@@ -20,6 +20,7 @@ class GrownUpBook < ApplicationRecord
 
   def add_reading_group(attributes)
     group = reading_groups.build(attributes)
+    group.creation_token = Digest::SHA256.hexdigest([ group.creation_token, *group.slice(*ReadingGroup::CHOSEN_ON_CREATE).values ].to_json) if group.creation_token.present?
 
     with_lock do
       sent_before = reading_groups.find_by(creation_token: group.creation_token)

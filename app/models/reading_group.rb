@@ -1,5 +1,6 @@
 class ReadingGroup < ApplicationRecord
   SCORE_MODE_LABELS = { "everyone" => "Everyone for themselves", "team" => "One team" }.freeze
+  CHOSEN_ON_CREATE = %w[ name age_range score_mode sections ].freeze
 
   belongs_to :grown_up_book
   has_one :book, through: :grown_up_book

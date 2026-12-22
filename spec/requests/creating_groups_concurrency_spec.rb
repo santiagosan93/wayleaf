@@ -19,9 +19,8 @@ RSpec.describe "Sending the same create-group request twice at once", :concurren
 
       responses = concurrently(create(first, token), create(second, token))
 
-      groups = shelf.reading_groups.where(creation_token: token)
-      expect(groups.count).to eq(1)
-      expect(responses.map(&:location)).to all(eq("http://www.example.com/reading_groups/#{groups.first.id}"))
+      expect(shelf.reading_groups.count).to eq(round + 1)
+      expect(responses.map(&:location)).to all(eq("http://www.example.com/reading_groups/#{shelf.reading_groups.last.id}"))
     end
   end
 end
