@@ -48,25 +48,76 @@ begin
   group = LibrarySetup.group(a, shelf, "Two tabs group")
   q("update reading_groups set name = 'Two tabs group', age_range = '4_5' where id = #{group}")
 
-  a.visit("/reading_groups/#{group}/edit")
-  b.visit("/reading_groups/#{group}/edit")
-  a.fill_in("Name this reading group", with: "Two tabs group renamed")
-  a.click_button("Save changes")
-  a.assert_text("Saved.")
-  b.choose("8 to 10")
-  b.click_button("Save changes")
-  stale = b.has_text?("This group was changed somewhere else while you were editing, so nothing was saved.")
-  kept = b.has_checked_field?("8 to 10", visible: :all, wait: 0) && b.has_field?("Name this reading group", with: "Two tabs group", wait: 0)
-  b.save_screenshot("#{OUT}/edit-stale-tab-b.png")
-  db = q("select name || ' | ' || age_range from reading_groups where id = #{group}")
-  ok = stale && kept && db == "Two tabs group renamed | 4_5"
-  failures += 1 unless ok
-  log("edit form in two tabs: A renamed, then B changed only the age range -> stale message=#{stale} B kept what was typed=#{kept} db=#{db} #{ok ? 'PASS' : 'FAIL'}")
+  2.times do |round|
+    q("update reading_groups set name = 'Two tabs group', age_range = '4_5' where id = #{group}")
+    a.visit("/reading_groups/#{group}/edit")
+    b.visit("/reading_groups/#{group}/edit")
+    a.fill_in("Name this reading group", with: "Two tabs group renamed")
+    a.click_button("Save changes")
+    a.assert_text("Saved.")
+    b.choose("8 to 10")
+    b.click_button("Save changes")
+    saved = b.has_text?("Saved.")
+    db = q("select name || ' | ' || age_range from reading_groups where id = #{group}")
+    ok = saved && db == "Two tabs group renamed | 8_10"
+    failures += 1 unless ok
+    log("edit form in two tabs, different fields (run #{round + 1}): A renamed, then B changed only the age range -> B saved=#{saved} db=#{db} #{ok ? 'PASS' : 'FAIL'}")
 
-  b.click_button("Save changes") if stale
-  b.assert_text("Saved.")
-  db = q("select name || ' | ' || age_range from reading_groups where id = #{group}")
-  log("  B saved again on purpose -> db=#{db}")
+    q("update reading_groups set name = 'Two tabs group', age_range = '4_5' where id = #{group}")
+    a.visit("/reading_groups/#{group}/edit")
+    b.visit("/reading_groups/#{group}/edit")
+    a.fill_in("Name this reading group", with: "Renamed in A")
+    a.choose("6 to 7")
+    a.click_button("Save changes")
+    a.assert_text("Saved.")
+    b.fill_in("Name this reading group", with: "Renamed in B")
+    b.click_button("Save changes")
+    stale = b.has_text?("This group was changed somewhere else while you were editing, so nothing was saved.")
+    shown = b.has_field?("Name this reading group", with: "Renamed in B", wait: 0) && b.has_checked_field?("6 to 7", visible: :all, wait: 0)
+    first = q("select name || ' | ' || age_range from reading_groups where id = #{group}")
+    b.save_screenshot("#{OUT}/edit-clash-tab-b-#{round + 1}.png")
+    b.click_button("Save changes")
+    b.assert_text("Saved.")
+    again = q("select name || ' | ' || age_range from reading_groups where id = #{group}")
+    ok = stale && shown && first == "Renamed in A | 6_7" && again == "Renamed in B | 6_7"
+    failures += 1 unless ok
+    log("edit form in two tabs, same field (run #{round + 1}): A renamed and changed the age range, B renamed -> stale message=#{stale} B shows its name and A's age=#{shown} db after B's first save=#{first} after save again=#{again} #{ok ? 'PASS' : 'FAIL'}")
+  end
+
+  2.times do |round|
+    doomed = LibrarySetup.group(a, shelf, "Removed twice #{round}")
+    a.visit("/reading_groups/#{doomed}")
+    b.visit("/reading_groups/#{doomed}")
+    at_once(-> { a.accept_confirm { a.click_button("Remove group") } }, -> { b.accept_confirm { b.click_button("Remove group") } })
+    told = [ a, b ].map { |tab| tab.has_css?("[role=status]", text: /is removed|has been removed/) && tab.find("[role=status]").text }
+    left = q("select count(*) from reading_groups where id = #{doomed}")
+    ok = told.all? && left == "0" && [ status_of(a), status_of(b) ].none?("500 page")
+    failures += 1 unless ok
+    log("remove the same group from two tabs at once (run #{round + 1}): notices #{told.inspect}, pages #{[ a.current_path, b.current_path ].inspect}, rows left=#{left} #{ok ? 'PASS' : 'FAIL'}")
+
+    doomed = LibrarySetup.group(a, shelf, "Removed under an open form #{round}")
+    a.visit("/reading_groups/#{doomed}/edit")
+    b.visit("/reading_groups/#{doomed}")
+    b.accept_confirm { b.click_button("Remove group") }
+    b.assert_text("is removed")
+    a.fill_in("Name this reading group", with: "Saved after removal")
+    a.click_button("Save changes")
+    told = a.has_css?("[role=status]", text: "That reading group has been removed.")
+    ok = told && a.current_path == "/"
+    failures += 1 unless ok
+    log("save an edit form after another tab removed the group (run #{round + 1}): landed on #{a.current_path}, told=#{told} #{ok ? 'PASS' : 'FAIL'}")
+
+    doomed = LibrarySetup.group(a, shelf, "Removed in a stale tab #{round}")
+    a.visit("/reading_groups/#{doomed}")
+    b.visit("/reading_groups/#{doomed}")
+    b.accept_confirm { b.click_button("Remove group") }
+    b.assert_text("is removed")
+    a.accept_confirm { a.click_button("Remove group") }
+    told = a.has_css?("[role=status]", text: "That reading group has been removed.")
+    ok = told && a.current_path == "/"
+    failures += 1 unless ok
+    log("remove a group from a tab opened before another tab removed it (run #{round + 1}): landed on #{a.current_path}, told=#{told} #{ok ? 'PASS' : 'FAIL'}")
+  end
 
   2.times do |round|
     wendy = upload_wendy(a)
@@ -106,15 +157,12 @@ begin
   b.visit("/grown_up_books/#{wendy}")
   b.accept_confirm { b.click_button("Remove Peter and Wendy") }
   b.assert_text("out of your library")
-  before_click = File.size(SERVER_LOG)
   a.click_button("Create reading group")
-  sleep 1
-  after_post = File.binread(SERVER_LOG)[before_click..].split(%r{Started POST "/grown_up_books/\d+/reading_groups"}, 2).last
-  answered = after_post.to_s[/Completed \d{3}/]
-  ok = answered == "Completed 404" && q("select count(*) from reading_groups where grown_up_book_id = #{wendy}") == "0"
+  told = a.has_css?("[role=status]", text: "That book is already out of your library.")
+  ok = told && a.current_path == "/" && q("select count(*) from reading_groups where grown_up_book_id = #{wendy}") == "0"
   failures += 1 unless ok
   a.save_screenshot("#{OUT}/create-after-remove.png")
-  log("create a group from a tab opened before the book was removed: server #{answered} (title #{a.title.inspect}) #{ok ? 'PASS' : 'FAIL'}")
+  log("create a group from a tab opened before the book was removed: landed on #{a.current_path}, told=#{told} #{ok ? 'PASS' : 'FAIL'}")
 ensure
   a.quit
   b.quit
