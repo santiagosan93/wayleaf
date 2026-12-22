@@ -19,7 +19,7 @@ Timers are banned in the JavaScript the scripts run (`spec/lib/javascript_rules_
   - Save a change in A, then change the same field in B. B gets a clear message. Then press save again in B on purpose: A's other changes must still survive.
   - Autosaved controls get the same test: tick in A and B and compare the database. Also open A, change a box in B, then change the same box in A twice while another save in A is held: A's last click must reach the database.
 - **Two holders of one book.** Sign in as two grown-ups who share a book and run the same action at once: approving chapters, adding the book, removing it. No duplicate rows, no error page, no half-applied state.
-- **One holder, two tabs, removing.** Remove the same thing from two tabs, and create something under it in one tab while the other removes it. Remove a parent (a book) while one of its children (a group) is edited or removed in another tab: the removal must still happen. Then, from a tab opened before the removal, remove it again, save its edit form and create under it. No 500, 404 or 409: every loser lands on a page that explains itself.
+- **One holder, two tabs, removing.** Remove the same thing from two tabs, and create something under it in one tab while the other removes it. Remove a parent (a book) while one of its children (a group) is edited or removed in another tab: the removal must still happen. This race is narrow, so run it 8 to 10 times, or hold the child's request with `SlowNetwork` while the parent is removed. Then, from a tab opened before the removal, remove it again, save its edit form, tick its autosaved controls and create under it. No 500, 404 or 409: every loser lands on a page that explains itself.
 - **Overlapping autosaves.** Tick one control twice and two controls once each, back to back. Then repeat with the first request held (**Slow network** below). Every control must end where the last click left it, and the screen must match the database.
 - **Slow network.** Repeat the autosave and two-tab steps with requests held and released out of order. Following a link or submitting another form while a save is held must not lose it. Then run the late-abort case for each autosaved control X:
   1. hold a save of X (`SlowNetwork.set(page, match:, hold: [0], abort: "late")`);
@@ -31,14 +31,14 @@ Timers are banned in the JavaScript the scripts run (`spec/lib/javascript_rules_
   If the design never aborts a request (check `SlowNetwork.log` for "aborted"), report this case as "not applicable" with that reason, not as a pass.
 - **Failed save.** Make every save fail four ways, for autosaved controls and for every form that writes (create and edit forms included): offline (`SlowNetwork.offline(page, true)`), a 422 (a stale form token), a 500 (`SlowNetwork.set(page, match:, status: 500)`) and an expired session (delete the cookies). The screen must never keep a state the database lacks without saying so.
   - An autosaved control goes back to its saved state and a short message shows.
-  - A form's button comes back with its label, a short message shows, and what was typed stays in the form. Where a case lands on another page instead (Rails' 422 page, sign-in), report what was lost.
+  - A form's button comes back with its label, a short message shows, and what was typed stays in the form. A 422 that comes back to the same form keeps what was typed and shows a message. Where a case lands on another page instead (Rails' 422 page, sign-in), report what was lost.
   - An expired session lands on sign-in saying the user was signed out, never on "Not saved, try again.", which can never work. A save to a record another tab removed lands on a page that says it is gone. Keep the retry message for offline, 422 and 500.
 - **Replay.** Send the same request twice, including a create sent again from the same rendered form (not a second form). The second one changes nothing and makes no second record.
 
 ## Pass
 
 - The database equals the state the last action in each control asked for. Work out the expected state before you look.
-- The screen equals the database after the page settles, and again after a reload.
+- For every control this tab changed, the screen equals the database after the page settles, and again after a reload. A control only another tab changed may show its old state until a reload; that is not a finding.
 - No request ends in a 500 in `$VERIFY_DIR/server.log` unless the step forced one. Copy the log lines into the evidence folder.
 
 ## Gotchas
