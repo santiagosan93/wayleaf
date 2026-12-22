@@ -32,11 +32,15 @@ class ReadingGroup < ApplicationRecord
     wanted = attributes.to_h
     with_lock do
       self.sections = sections_after(wanted.delete("sections"), opened.fetch("sections", sections)) if wanted.key?("sections")
-      update(wanted) ? :saved : :invalid
+      changed = wanted.reject { |field, value| opened.fetch(field, self[field]) == value }
+      clashing = changed.any? { |field, value| ![ opened.fetch(field, self[field]), value ].include?(self[field]) }
+      assign_attributes(changed)
+      next :clashed if clashing
+
+      save ? :saved : :invalid
     end
-  rescue ActiveRecord::StaleObjectError
-    self.lock_version = self.class.where(id: id).pick(:lock_version)
-    :stale
+  rescue ActiveRecord::RecordNotFound
+    :removed
   end
 
   def age_range_label

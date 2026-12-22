@@ -5,7 +5,8 @@
         %li= message
 
   - if reading_group.persisted?
-    = form.hidden_field :lock_version
+    - %w[ name age_range score_mode ].each do |field|
+      = hidden_field_tag "opened[#{field}]", reading_group.attribute_in_database(field), id: nil
 
   .mb-8
     = form.label :name, "Name this reading group", class: "mb-2 block font-medium"

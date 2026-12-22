@@ -29,9 +29,11 @@ class ReadingGroupsController < ApplicationController
       redirect_to @reading_group, notice: "Saved.", status: :see_other
     when :invalid
       render :edit, status: :unprocessable_entity
-    when :stale
-      flash.now[:alert] = "This group was changed somewhere else while you were editing, so nothing was saved. Your changes are still below. Save again to keep them."
+    when :clashed
+      flash.now[:alert] = "This group was changed somewhere else while you were editing, so nothing was saved. The form now shows that change, with yours still typed in. Save again to keep yours."
       render :edit, status: :conflict
+    when :removed
+      redirect_to root_path, notice: "That reading group has been removed.", status: :see_other
     end
   end
 
@@ -56,10 +58,10 @@ class ReadingGroupsController < ApplicationController
     end
 
     def reading_group_params
-      params.expect(reading_group: [ :name, :age_range, :score_mode, :lock_version, sections: [] ])
+      params.expect(reading_group: [ :name, :age_range, :score_mode, sections: [] ])
     end
 
     def opened_params
-      params.fetch(:opened, {}).permit(sections: []).to_h
+      params.fetch(:opened, {}).permit(:name, :age_range, :score_mode, sections: []).to_h
     end
 end
