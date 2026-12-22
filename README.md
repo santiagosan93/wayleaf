@@ -6,7 +6,7 @@ Wayleaf is in early development. Nothing below is built yet.
 
 ## How a reading works
 
-1. Pick a book. Wayleaf imports free classics from Project Gutenberg, and you can upload your own EPUB or PDF. Uploaded books stay private to your account.
+1. Pick a book. Search the free Project Gutenberg classics other families already added, or upload an EPUB or PDF. When search finds nothing, Wayleaf links to Gutenberg so you can download the book's EPUB and upload it. Gutenberg books are shared with every family, and any other upload stays private to your account.
 2. Create a reading group for that book: give it a name and pick an age range, such as 6 to 7 or 11 to 13. A book can have several reading groups.
 3. Pick a chapter. Wayleaf makes that chapter's pack and you print it. Nothing in it comes from later chapters, so nobody meets a spoiler.
 4. Read the chapter aloud, with the pack on the table.

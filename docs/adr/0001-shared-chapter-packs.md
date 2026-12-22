@@ -10,4 +10,4 @@ Generated content (pictures, activity sections, reading guide text, reference sh
 ## Consequences
 
 - A picture can't be redrawn for one family alone, because it is shared. Disliked pictures can only be left out, and only missing pictures get "try again".
-- Uploaded books are never matched across accounts, so their packs stay private even though the mechanism would allow sharing.
+- Uploads that aren't Gutenberg books are never matched across accounts, so their packs stay private even though the mechanism would allow sharing.

@@ -4,7 +4,7 @@ This plan builds the first version of Wayleaf, as defined in [product.md](produc
 
 Every PR follows the same rules:
 
-- **Branches:** one branch and one PR per slice, opened from a git worktree off `main`. The grown-up who owns the repo reviews the diff before anything is committed, and merges.
+- **Branches:** one branch and one PR per slice, opened from a git worktree off `main`. Agents commit and push to the PR branch. The grown-up who owns the repo reviews the PR and merges it.
 - **Verification:** tests alone are not enough. A PR is verified only when its unit, live and perf boxes are all checked. The live box drives the real app through the `verify-wayleaf` skill, with a concrete scenario and a condition that decides pass or fail.
 - **Independent check:** before merge, an agent that did not write the code runs the live scenario and reports PASS or FAIL.
 - **Review gate:** every PR below changes what a grown-up sees, so every PR waits for the owner's review before merge.
@@ -16,13 +16,13 @@ Every PR follows the same rules:
 |---|---|---|
 | Prototype A | Decide the app's look | none |
 | PR 1 | Sign in with Google, app layout, empty library | Prototype A |
-| PR 2 | Add a Gutenberg book, check its chapter list | PR 1 |
+| PR 2 | Add a book from an EPUB, check its chapter list | PR 1 |
 | PR 3 | Reading groups and the chapter screen | PR 2 |
 | PR 4 | AI client, chapter analysis, reference sheets | PR 2 |
 | PR 5 | Make a pack | PR 3, PR 4 |
 | Prototype B | Decide how PDFs are made | none |
 | PR 6 | Pack preview and PDF download | PR 5, Prototype B |
-| PR 7 | Upload EPUB and PDF books, generated covers | PR 4 |
+| PR 7 | Upload PDF books, generated covers | PR 4 |
 
 ```
 Prototype A ─▶ PR 1 ─▶ PR 2 ─┬─▶ PR 3 ─┐
@@ -38,10 +38,10 @@ PR 3 and PR 4 are independent once PR 2 lands: one is screens and the other is b
 
 Throwaway pages in `tmp/prototypes/look/`, never in `app/`. They exist only to decide the look.
 
-- [ ] Depends on: nothing.
-- [ ] Decides: the app's look, which must be clean, professional, for grown-ups, laptop first, with any childlike touches subtle.
-- [ ] Builds: two or three variants of the library grid and the chapter list behind one switcher, in plain HTML with Tailwind from a CDN.
-- [ ] Result you see: the variants side by side in a browser, with screenshots of each.
+- [x] Depends on: nothing.
+- [x] Decides: the app's look, which must be clean, professional, for grown-ups, laptop first, with any childlike touches subtle.
+- [x] Builds: two or three variants of the library grid and the chapter list behind one switcher, in plain HTML with Tailwind from a CDN.
+- [x] Result you see: the variants side by side in a browser, with screenshots of each.
 - [x] Verification: the owner picked **Grove** on 2026-12-21. PR 1 builds from these choices:
   - **Type:** Literata (600) for headings and the logo, Inter (400, 500, 600) for everything else, both from Google Fonts. Body 15px.
   - **Colours:** background `#F3F5F1`, surfaces `#FFFFFF`, text `#1F2A24`, muted text `#5F6B63`, lines `#DDE4DC`, accent `#2F6B4F` with white text on it, soft accent `#E4EFE7` for pills and the avatar.
@@ -49,28 +49,29 @@ Throwaway pages in `tmp/prototypes/look/`, never in `app/`. They exist only to d
   - **Book covers:** every cover gets the same shadow, `0 1px 2px rgba(31,42,36,.10), 0 4px 8px -2px rgba(31,42,36,.12), 0 14px 28px -10px rgba(31,42,36,.38)`, plus a 1px inner edge at `rgba(31,42,36,.10)`, so dark and light covers stand out equally. Covers without an image use the Wayleaf placeholder: soft accent background with the title in Literata.
   - **Childlike touches, kept subtle:** a small line-drawn leaf beside "Wayleaf" in the header, and a ★ instead of a ✓ next to "Ready".
   - **Layout:** header with the logo, "Library", "Settings" and the avatar. Content at most 1080px wide. Library as a five-column grid of covers. A group's page with the chapter list (number, title, first line, then "Ready", a spinner with "Making your pack…", or "Make pack") and a side panel with the six section checkboxes.
-  - **Reference:** the throwaway page is `tmp/prototypes/look/index.html` (press 3 for Grove). Delete it once PR 1 lands.
 
 ## PR 1: sign in and the empty library
 
-- [ ] Depends on: Prototype A.
-- [ ] Files: `Gemfile`, `config/`, `db/migrate/`, `app/models/grown_up.rb`, `app/controllers/`, `app/views/layouts/`, `app/views/sessions/`, `app/views/library/`, `spec/`.
-- [ ] Change: Active Storage installed. A `grown_ups` table (`google_uid`, `email`, `name`, `paper_size`). Sign in and sign out with Google through OmniAuth. The app layout in the chosen look. An empty library page that says how to add a first book.
-- [ ] Result you see: a signed-out visitor sees a "Sign in with Google" page. After signing in, they land on an empty library with their name in the header.
-- [ ] Unit: a system spec signs in through OmniAuth's test mode and sees the empty library. Signing out returns to the sign-in page.
-- [ ] Live: launch with `verify-wayleaf`, sign in through the OmniAuth test mode the verify instance enables, and screenshot the empty library. Pass if the library page shows the grown-up's name and a signed-out request to `/` redirects to sign-in.
-- [ ] Perf: n/a, no heavy work.
+Landed on 2026-12-21 as GitHub PR #5, together with the switch to RSpec, HAML views and the custom lint rules.
+
+- [x] Depends on: Prototype A.
+- [x] Files: `Gemfile`, `config/`, `db/migrate/`, `app/models/grown_up.rb`, `app/controllers/`, `app/views/layouts/`, `app/views/sessions/`, `app/views/library/`, `spec/`.
+- [x] Change: Active Storage installed. A `grown_ups` table (`google_uid`, `email`, `name`, `paper_size`). Sign in and sign out with Google through OmniAuth. The app layout in the chosen look. An empty library page that says how to add a first book.
+- [x] Result you see: a signed-out visitor sees a "Sign in with Google" page. After signing in, they land on an empty library with their name in the header.
+- [x] Unit: a system spec signs in through OmniAuth's test mode and sees the empty library. Signing out returns to the sign-in page.
+- [x] Live: launch with `verify-wayleaf`, sign in through the OmniAuth test mode the verify instance enables, and screenshot the empty library. Pass if the library page shows the grown-up's name and a signed-out request to `/` redirects to sign-in.
+- [x] Perf: n/a, no heavy work.
 - [x] Owner action needed: a Google OAuth client ID and secret, stored in `.env` by the owner as `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`. Live verification uses test mode, so it does not need them.
 
-## PR 2: add a Gutenberg book and check its chapter list
+## PR 2: add a book from an EPUB and check its chapter list
 
 - [ ] Depends on: PR 1.
-- [ ] Files: `db/migrate/`, `app/models/` (`book`, `chapter`, `grown_up_book`), `app/services/gutenberg/`, `app/controllers/`, `app/views/books/`, `app/views/library/`, `spec/`.
-- [ ] Change: `books`, `chapters` and `grown_up_books` tables. A Gutenberg search with a shortlist of well-loved classics shown before typing. Importing a book downloads its text and cover, and cuts it into chapters by headings, reusing the trial script's approach. Catalog books are imported once and shared. The first grown-up to add a book sees its chapter list (number, title, first line), deletes entries that aren't chapters, and approves it. Later grown-ups skip the check. The library shows a grid of covers, with a Wayleaf placeholder when there is no cover.
-- [ ] Result you see: searching "Peter Pan", adding it, deleting the contents and licence entries, approving, and seeing its cover in the library.
-- [ ] Unit: a system spec with a stored Gutenberg fixture (no network) covers search, import, deleting an entry and approving. A model spec checks that a second grown-up adding the same book reuses the stored book and skips the check.
-- [ ] Live: in the verify instance, add *Peter Pan* (Gutenberg 16) and *The Wonderful Wizard of Oz* (Gutenberg 55) from the real Gutenberg site. Pass if each shows exactly its real chapters after the check (17 for *Peter Pan*, 24 for *Oz*), with titles, and its cover appears in the library.
-- [ ] Perf: time from clicking "add" to seeing the chapter list, for *Peter Pan*. Measure it, record the number, and fail if it is over 10 seconds.
+- [ ] Files: `db/migrate/`, `app/models/` (`book`, `chapter`, `grown_up_book`), `app/services/epub/`, `app/controllers/`, `app/views/books/`, `app/views/library/`, `spec/`.
+- [ ] Change: `books`, `chapters` and `grown_up_books` tables. EPUB upload, with a DRM-locked file refused with a clear message. Wayleaf reads the chapter list from the EPUB's table of contents and the cover from inside the file. An EPUB whose identifier names a Gutenberg book (`http://www.gutenberg.org/<id>`) joins the catalog, stored once by `gutenberg_id`. Any other EPUB stays private to the grown-up who uploaded it. Search looks only at catalog books, with a shortlist of well-loved classics shown before typing: a fixed list of Gutenberg ids, showing those already in the catalog. When search finds nothing, it links to Gutenberg's own search for the same words, next to the upload button. Wayleaf never calls gutenberg.org itself. The first grown-up to add a book sees its chapter list (number, title, first line), deletes entries that aren't chapters, and approves it. Later grown-ups adding a catalog book skip the check. The library shows a grid of covers, with a Wayleaf placeholder when there is none.
+- [ ] Result you see: searching "Peter Pan" finds nothing and shows the Gutenberg link. After downloading the EPUB there, uploading it, deleting the title, contents and licence entries, and approving, its cover shows in the library. A second grown-up then finds *Peter Pan* in search and adds it with one click.
+- [ ] Unit: system specs with stored EPUB fixtures (Gutenberg's *Peter Pan* and a small non-Gutenberg EPUB) cover upload, deleting an entry, approving, a second grown-up finding the catalog book without a check, a non-Gutenberg upload staying out of other grown-ups' search, and a DRM-locked file being refused. A model spec checks that uploading a Gutenberg book already in the catalog reuses the stored book.
+- [ ] Live: in the verify instance, upload Gutenberg's *Peter Pan* and *The Wonderful Wizard of Oz* (`tmp/books/gutenberg-16-peter-pan.epub` and `tmp/books/gutenberg-55-oz.epub`, downloaded by hand from gutenberg.org), plus `tmp/books/peter-and-wendy.epub` (Standard Ebooks) and `tmp/books/the-hobbit.epub`. Their tables of contents mix chapters with entries such as the title, "Contents", "Colophon" and the Gutenberg licence. Pass if, after the check, each book has exactly its real chapters with titles (17 for *Peter Pan*, 24 for *Oz*, 17 for *Peter and Wendy*, 19 for *The Hobbit*) and its cover in the library, a second grown-up finds the two Gutenberg books in search and adds them without a check, and the other two stay out of that grown-up's search.
+- [ ] Perf: time from upload to seeing the chapter list, for *Peter Pan*. Measure it, record the number, and fail if it is over 10 seconds.
 
 ## PR 3: reading groups and the chapter screen
 
@@ -121,20 +122,20 @@ Throwaway scripts in `tmp/prototypes/pdf/`. They decide between drawing the PDF 
 - [ ] Live: in the verify instance, download the pack in team mode on Letter, then in everyone-for-themselves mode on A4 with one picture left out. Pass if the page size, the scoring paragraph and the picture count differ exactly as chosen, and a greyscale render of each page is readable.
 - [ ] Perf: time to build the PDF from stored parts. Fail if over 5 seconds.
 
-## PR 7: uploaded books and generated covers
+## PR 7: PDF books and generated covers
 
 - [ ] Depends on: PR 4.
-- [ ] Files: `app/services/books/`, `app/jobs/`, `app/controllers/`, `app/views/books/`, `spec/`.
-- [ ] Change: EPUB and PDF upload, kept private to the account and never matched across accounts. EPUB chapters come from the book's own structure. PDF chapters come from the first method that works: bookmarks, then the table of contents, then headings, then Claude. Scanned PDFs are refused with a clear message. The book's own cover is used when there is one, a cover is generated as the last resort, and the Wayleaf placeholder is used if that fails too.
-- [ ] Result you see: uploading an EPUB and a PDF, checking their chapter lists, and seeing their covers in the library.
-- [ ] Unit: specs with small fixture files for EPUB, PDF with bookmarks, PDF without, and a scanned PDF.
-- [ ] Live: in the verify instance, upload `tmp/books/peter-and-wendy.epub` (Standard Ebooks), `tmp/books/the-hobbit.epub`, and one real PDF provided by the owner. The EPUBs' tables of contents mix chapters with entries such as "Titlepage", "Colophon", "Author's Note" and "Copyright". Pass if, after the check, *Peter and Wendy* has exactly its 17 chapters and *The Hobbit* exactly its 19, each with its title, and removing an uploaded book deletes it and its files.
-- [ ] Perf: time from upload to chapter list for each file. Record it.
-- [ ] Owner action needed: provide one real PDF. The two EPUBs are already in `tmp/books/`, which git ignores. The arena run comparing PDF chapter methods, which product.md promises, happens here once the PDF exists.
+- [ ] Files: `app/services/pdf/`, `app/jobs/`, `app/controllers/`, `app/views/books/`, `spec/`.
+- [ ] Change: PDF upload, private to the account like any non-Gutenberg upload. EPUB upload already landed in PR 2. PDF chapters come from the first method that works: bookmarks, then the table of contents, then headings, then Claude. Scanned PDFs are refused with a clear message. A book with no cover of its own gets a generated cover as the last resort, and the Wayleaf placeholder if that fails too.
+- [ ] Result you see: uploading a PDF, checking its chapter list, and seeing its cover in the library.
+- [ ] Unit: specs with small fixture files for a PDF with bookmarks, a PDF without, and a scanned PDF.
+- [ ] Live: in the verify instance, upload one real PDF provided by the owner. Pass if, after the check, it has exactly its real chapters with titles, a book without a cover gets a generated one, and removing an uploaded book deletes it and its files.
+- [ ] Perf: time from upload to chapter list. Record it.
+- [ ] Owner action needed: provide one real PDF. The arena run comparing PDF chapter methods, which product.md promises, happens here once the PDF exists.
 
 ## Not proven yet
 
-- Gutenberg search: the plan assumes a public search API over the Gutenberg catalogue. It hasn't been checked, and PR 2 checks it first.
-- Chapter detection by headings has only been tried on two books. PR 2's live run will show how far it generalises, and Claude may be needed as a fallback for Gutenberg books too.
+- Chapter lists from EPUB tables of contents were checked on four books: Gutenberg's *Peter Pan* and *Oz*, Standard Ebooks' *Peter and Wendy*, and *The Hobbit*. Other EPUBs may nest or split chapters differently. The chapter check only covers deleting entries, and a chapter cut in the wrong place can't be fixed in the first version.
+- The catalog trusts the first uploaded copy of each Gutenberg book, as product.md says.
 - The cost and time limits in PR 5 and PR 6 are guesses until PR 4 records a baseline.
 - Automatic flagging of scary pictures is not in any PR, as product.md says.

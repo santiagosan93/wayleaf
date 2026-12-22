@@ -9,11 +9,11 @@ The person with a Wayleaf account, who keeps a **Library**, sets up **Reading gr
 _Avoid_: Parent, user, account, teacher
 
 **Book**:
-A chapter book known to Wayleaf, imported from Project Gutenberg or uploaded as an EPUB or PDF.
+A chapter book known to Wayleaf, uploaded as an EPUB or PDF.
 _Avoid_: Story, title, novel
 
 **Catalog**:
-The **Books** from Project Gutenberg, shared by every **Grown-up**.
+The **Books** from Project Gutenberg, shared by every **Grown-up**, whoever uploaded each one first.
 _Avoid_: Public library, shared books
 
 **Grown-up book**:

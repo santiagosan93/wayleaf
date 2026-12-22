@@ -7,7 +7,7 @@ The tables Wayleaf needs for its first version, and the rules they follow. Terms
 | Table | Columns | Added in |
 |---|---|---|
 | `grown_ups` | `google_uid` (unique), `email`, `name`, `paper_size` (`a4` or `letter`, default `a4`) | PR 1 |
-| `books` | `title`, `author`, `gutenberg_id` (unique when present), `uploader_id` (a grown-up, empty for catalog books), `chapters_approved_at`. Attachments: `cover`, `source_file` | PR 2 |
+| `books` | `title`, `author`, `gutenberg_id` (unique when present, read from the EPUB's identifier), `uploader_id` (the grown-up who uploaded it), `chapters_approved_at`. Attachments: `cover`, `source_file` | PR 2 |
 | `grown_up_books` | `grown_up_id`, `book_id`, unique together | PR 2 |
 | `chapters` | `book_id`, `position` (unique per book), `title`, `text`, `analysis` (JSON), `analyzed_at` | PR 2 |
 | `reading_groups` | `grown_up_book_id`, `name`, `age_range`, `score_mode` (`everyone` or `team`), `sections` (list of section keys) | PR 3 |
@@ -29,7 +29,7 @@ grown_ups ─< grown_up_books >─ books ─< chapters ─< chapter_packs ─< p
 ## Rules
 
 - **Shared content and group choices are kept apart.** Everything generated (chapter packs, pictures, sections, sheets) belongs to a chapter or a book and an age range, never to a reading group. A group's own choices live only in `reading_groups.sections` and `pack_choices`. See [ADR 0001](adr/0001-shared-chapter-packs.md).
-- **Which books are kept.** A book exists while a grown-up book points to it, unless it is in the catalog. A book is in the catalog when `uploader_id` is empty. When a grown-up book is removed, its reading groups go with it, and the book is removed too if it is not in the catalog and no grown-up book points to it any more.
+- **Which books are kept.** A book exists while a grown-up book points to it, unless it is in the catalog. A book is in the catalog when `gutenberg_id` is present. When a grown-up book is removed, its reading groups go with it, and the book is removed too if it is not in the catalog and no grown-up book points to it any more.
 - **The chapter list locks itself.** It can be changed until any of the book's chapters has a chapter pack. Lock status is worked out from the data, not stored.
 - **"Ready" is worked out, not stored.** A pack is ready for a group when none of its pictures is pending and every section the group chose is ready. There is no pack status column to keep in sync.
 - **Score mode generates nothing.** The scoring paragraph in the reading guide is fixed wording filled with the chapter's points and target, chosen when the PDF is built.
