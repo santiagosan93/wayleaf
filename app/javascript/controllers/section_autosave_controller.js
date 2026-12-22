@@ -23,7 +23,6 @@ export default class extends Controller {
     while (this.wanted.size > 0) {
       const [key, { on, url }] = this.wanted.entries().next().value
       this.wanted.delete(key)
-      if (this.saved.get(key) === on) continue
 
       if (await this.save(url, on)) {
         this.saved.set(key, on)
