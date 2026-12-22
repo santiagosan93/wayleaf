@@ -330,6 +330,22 @@ RSpec.describe "Reading groups" do
       expect(ReadingGroup.count).to eq(0)
     end
 
+    it "sends a tick on a group removed in another tab, or under a removed book, to the library with a notice" do
+      shelf = alex.shelve!(book)
+      removed = create_group(shelf)
+      under_book = create_group(shelf, name: "Saturdays with Leo")
+      removed.destroy!
+
+      set_section(removed, "play", false)
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("That reading group has been removed.")
+
+      shelf.remove!
+      set_section(under_book, "play", false)
+      expect(response).to redirect_to(root_path)
+      expect(flash[:notice]).to eq("That reading group has been removed.")
+    end
+
     it "tells a tab opened before the book was removed that the book is gone instead of making a group" do
       shelf = alex.shelve!(book)
       shelf.remove!
@@ -357,6 +373,37 @@ RSpec.describe "Reading groups" do
       post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Too soon", age_range: "4_5" } }
       expect(response).to redirect_to(book_chapters_path(unapproved))
       expect(ReadingGroup.count).to eq(0)
+    end
+  end
+
+  describe "a tab whose session ended" do
+    around do |example|
+      ActionController::Base.allow_forgery_protection = true
+      example.run
+    ensure
+      ActionController::Base.allow_forgery_protection = false
+    end
+
+    it "says it was signed out when it ticks a section or saves a form, instead of failing on its stale token" do
+      group = create_group(alex.shelve!(book))
+
+      set_section(group, "play", false)
+      expect(response).to redirect_to(sign_in_path)
+      get reading_group_path(group)
+      follow_redirect!
+      expect(response.body).to include("You were signed out. Sign in again to carry on.")
+
+      patch reading_group_path(group), params: { reading_group: { name: "Typed before" } }
+      follow_redirect!
+      expect(response.body).to include("You were signed out. Sign in again to carry on.")
+      expect(group.reload).to have_attributes(name: "Bedtime with Mia", sections: ActivitySection.keys)
+    end
+
+    it "says nothing about signing out to a visitor who opens a page" do
+      get root_path
+      follow_redirect!
+
+      expect(response.body).not_to include("You were signed out")
     end
   end
 
