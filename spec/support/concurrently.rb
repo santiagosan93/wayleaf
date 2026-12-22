@@ -27,12 +27,17 @@ module Concurrently
     threads.map(&:value)
   end
 
-  def pausing_after_first_read(table, request:, meanwhile:)
+  def pausing_after_read(table, number, request:, meanwhile:)
     requester = Thread.current
+    reads = 0
     meanwhile_result = nil
 
     pause = lambda do |*, payload|
       next unless Thread.current == requester && meanwhile_result.nil? && payload[:sql].match?(/\ASELECT\b.*\bFROM "#{table}"/m)
+      next if payload[:connection].transaction_open?
+
+      reads += 1
+      next unless reads == number
 
       meanwhile_result = :running
       other = Thread.new { ActiveRecord::Base.connection_pool.with_connection { meanwhile.call } }

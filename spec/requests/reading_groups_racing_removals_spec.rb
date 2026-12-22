@@ -44,6 +44,14 @@ RSpec.describe "Reading group requests racing the removal of the group or its bo
     it_behaves_like "a request racing a removal", reads: "grown_up_books", removing: [ "its book" ]
   end
 
+  describe "opening the edit form" do
+    def send_request(session, group)
+      session.get "/reading_groups/#{group.id}/edit"
+    end
+
+    it_behaves_like "a request racing a removal", reads: "reading_groups", removing: [ "the group", "its book" ]
+  end
+
   describe "opening the group page" do
     def send_request(session, group)
       session.get "/reading_groups/#{group.id}"
