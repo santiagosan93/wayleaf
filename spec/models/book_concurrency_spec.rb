@@ -5,7 +5,8 @@ RSpec.describe Book, "approving chapters from two connections at once", :concurr
   let!(:book) { create_book(uploader: uploader, approved: false, chapter_titles: %w[A B C D E F]) }
 
   def approve(ids)
-    -> { Book.find(book.id).approve_chapters!(removing: ids) }
+    copy = Book.find(book.id)
+    -> { copy.approve_chapters!(removing: ids) }
   end
 
   it "applies one removal set only and leaves positions contiguous" do
