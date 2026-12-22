@@ -13,6 +13,10 @@ RSpec.describe "Reading groups" do
     Nokogiri::HTML(response.body)
   end
 
+  def set_section(group, key, on)
+    patch reading_group_section_path(group, key), params: { on: on }
+  end
+
   def create_group(shelf, **attributes)
     shelf.reading_groups.create!({ name: "Bedtime with Mia", age_range: "4_5" }.merge(attributes))
   end
@@ -44,7 +48,7 @@ RSpec.describe "Reading groups" do
       expect(response.body.scan("Start here").size).to eq(1)
       expect(page.css("button[disabled]").map { |button| button.text.squish }).to all(start_with("Make pack"))
       expect(page.css("button[disabled]").size).to eq(3)
-      expect(page.css("input[type=checkbox][name='reading_group[sections][]']").map { |box| box["value"] }).to eq(ActivitySection.keys)
+      expect(page.css("input[type=checkbox][name=on]").map { |box| box["id"] }).to eq(ActivitySection.keys.map { |key| "section_#{key}" })
       expect(page.css("input[type=checkbox][checked]").size).to eq(6)
     end
   end
@@ -59,7 +63,7 @@ RSpec.describe "Reading groups" do
       mia = ReadingGroup.find_by!(name: "Bedtime with Mia")
       leo = ReadingGroup.find_by!(name: "Saturdays with Leo")
 
-      patch reading_group_path(mia), params: { reading_group: { sections: [ "", "before_reading", "making" ] } }
+      %w[ during_reading after_reading thinking_and_talking play ].each { |key| set_section(mia, key, false) }
 
       expect(mia.reload.sections).to eq(%w[ before_reading making ])
       expect(leo.reload.sections).to eq(ActivitySection.keys)
@@ -72,7 +76,7 @@ RSpec.describe "Reading groups" do
     it "remembers unticking every section" do
       group = create_group(alex.shelve!(book))
 
-      patch reading_group_path(group), params: { reading_group: { sections: [ "" ] } }
+      ActivitySection.keys.each { |key| set_section(group, key, false) }
 
       expect(response).to redirect_to(reading_group_path(group))
       expect(group.reload.sections).to eq([])
@@ -89,7 +93,7 @@ RSpec.describe "Reading groups" do
       expect(page.at_css("meta[name='turbo-refresh-scroll']")["content"]).to eq("preserve")
       expect(response.body).not_to include("on the right")
 
-      patch reading_group_path(group), params: { reading_group: { sections: [ "", "play" ] } }
+      set_section(group, "play", false)
       expect(flash[:notice]).to be_nil
 
       patch reading_group_path(group), params: { reading_group: { name: "Renamed", age_range: "4_5" } }
@@ -126,12 +130,31 @@ RSpec.describe "Reading groups" do
       expect(response.body).not_to include("not included in the list")
     end
 
-    it "saves sections in the fixed order whatever order they arrive in" do
-      group = create_group(alex.shelve!(book))
+    it "saves sections in the fixed order whatever order they are ticked in" do
+      group = create_group(alex.shelve!(book), sections: [])
 
-      patch reading_group_path(group), params: { reading_group: { sections: [ "", "play", "before_reading", "making" ] } }
+      %w[ play before_reading making ].each { |key| set_section(group, key, true) }
 
       expect(group.reload.sections).to eq(%w[ before_reading making play ])
+    end
+
+    it "answers a tick from the page with no content, so nothing re-renders over a newer tick" do
+      group = create_group(alex.shelve!(book))
+
+      patch reading_group_section_path(group, "play"), params: { on: false }, headers: { "Accept" => "text/vnd.turbo-stream.html, text/html" }
+
+      expect(response).to have_http_status(:no_content)
+      expect(group.reload.sections).not_to include("play")
+    end
+
+    it "keeps another grown-up's group out of reach" do
+      group = create_group(alex.shelve!(book))
+      sign_in_as(create_grown_up(name: "Bo", email: "bo@example.com"))
+
+      set_section(group, "play", false)
+
+      expect(response).to have_http_status(:not_found)
+      expect(group.reload.sections).to include("play")
     end
 
     it "refuses an age range, score mode or section outside the lists" do
@@ -145,7 +168,7 @@ RSpec.describe "Reading groups" do
       expect(response).to have_http_status(:unprocessable_entity)
       expect(response.body).to include("Score mode isn&#39;t one of the two choices")
 
-      patch reading_group_path(group), params: { reading_group: { sections: [ "homework" ] } }
+      set_section(group, "homework", true)
       expect(response).to have_http_status(:unprocessable_entity)
       expect(group.reload).to have_attributes(age_range: "4_5", score_mode: "everyone", sections: ActivitySection.keys)
     end

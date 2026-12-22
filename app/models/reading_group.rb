@@ -17,6 +17,16 @@ class ReadingGroup < ApplicationRecord
     super((ActivitySection.keys & given) + (given - ActivitySection.keys))
   end
 
+  def set_section!(key, on)
+    return :unknown_section unless ActivitySection.keys.include?(key)
+
+    with_lock do
+      update!(sections: on ? sections | [ key ] : sections - [ key ])
+    end
+
+    :saved
+  end
+
   def age_range_label
     AgeRange.label(age_range)
   end

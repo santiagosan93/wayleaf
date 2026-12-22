@@ -25,7 +25,7 @@ class ReadingGroupsController < ApplicationController
 
   def update
     if @reading_group.update(reading_group_params)
-      redirect_to @reading_group, notice: ("Saved." if params[:reading_group].key?(:name)), status: :see_other
+      redirect_to @reading_group, notice: "Saved.", status: :see_other
     else
       render :edit, status: :unprocessable_entity
     end
@@ -52,6 +52,6 @@ class ReadingGroupsController < ApplicationController
     end
 
     def reading_group_params
-      params.expect(reading_group: [ :name, :age_range, :score_mode, sections: [] ])
+      params.expect(reading_group: [ :name, :age_range, :score_mode ])
     end
 end

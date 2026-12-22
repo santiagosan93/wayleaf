@@ -37,13 +37,14 @@
   %aside.min-w-0.rounded-panel.border.border-line.bg-surface.p-5
     %h2.font-heading.text-lg.font-semibold What goes in a pack
     %p.mt-1.text-sm.text-muted Tick the parts you want. This group remembers your choice.
-    = form_with model: @reading_group, class: "mt-4", data: {controller: "auto-submit"} do |form|
-      = hidden_field_tag "reading_group[sections][]", ""
+    %div.mt-4
       - ActivitySection::ALL.each do |section|
-        %label.flex.cursor-pointer.items-start.gap-3.py-2
-          = check_box_tag "reading_group[sections][]", section.key, @reading_group.sections.include?(section.key), id: "section_#{section.key}", class: "mt-1 cursor-pointer", data: {action: "change->auto-submit#submit"}
-          %span
-            %span.block.text-sm.font-medium= section.label
-            %span.block.text-xs.text-muted= section.teaser
-      %noscript
-        = form.submit "Save choices", class: "mt-2 cursor-pointer rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
+        = form_with url: reading_group_section_path(@reading_group, section.key), method: :patch, data: {controller: "auto-submit", action: "turbo:submit-end->auto-submit#finished"} do
+          = hidden_field_tag "on", "false", id: nil
+          %label.flex.cursor-pointer.items-start.gap-3.py-2
+            = check_box_tag "on", "true", @reading_group.sections.include?(section.key), id: "section_#{section.key}", class: "mt-1 cursor-pointer", data: {action: "change->auto-submit#submit"}
+            %span
+              %span.block.text-sm.font-medium= section.label
+              %span.block.text-xs.text-muted= section.teaser
+          %noscript
+            = submit_tag "Save #{section.label}", class: "mb-2 cursor-pointer rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"

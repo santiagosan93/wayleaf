@@ -17,5 +17,7 @@ Rails.application.routes.draw do
     resources :reading_groups, only: %i[ new create ]
   end
 
-  resources :reading_groups, only: %i[ show edit update destroy ]
+  resources :reading_groups, only: %i[ show edit update destroy ] do
+    resources :sections, only: :update, controller: "reading_group_sections"
+  end
 end
