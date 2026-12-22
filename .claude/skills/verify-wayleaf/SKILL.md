@@ -5,7 +5,7 @@ description: Launch Wayleaf (Rails 8 web app, Postgres) on an isolated port and 
 
 # Verify Wayleaf
 
-Wayleaf is a Rails 8.1 app with Postgres, Tailwind and Hotwire. Run every command from the repo root. The helpers are in `.claude/skills/verify-wayleaf/scripts/`, and `env.sh` defines everything they share: port `3101`, database `wayleaf_verify_<port>`, scratch folder `tmp/verify/<port>/` (`VERIFY_DIR`), and evidence folder `tmp/verify-evidence/`. Override the port with `VERIFY_PORT`, the database with `VERIFY_DB` and the scratch folder with `VERIFY_DIR`. Because the database and scratch folder follow the port, checkers in one checkout that pick different ports never share a server, pid file or database.
+Wayleaf is a Rails 8.1 app with Postgres, Tailwind and Hotwire. Run every command from the repo root. The helpers are in `.claude/skills/verify-wayleaf/scripts/`, and `env.sh` defines everything they share: port `3101`, database `wayleaf_verify_<port>`, scratch folder `tmp/verify/<port>/` (`VERIFY_DIR`), and evidence folder `tmp/verify-evidence/`. Override the port with `VERIFY_PORT`, the database with `VERIFY_DB` and the scratch folder with `VERIFY_DIR`. An override counts only when it names the port: `VERIFY_DB` must end in `_<port>` and `VERIFY_DIR` in `/<port>`, and any other value falls back to the default. So a shell that sourced `env.sh` for one port can run a script on another port without picking up the first port's database or folder. Because the database and scratch folder follow the port, checkers in one checkout that pick different ports never share a server, pid file or database.
 
 ## Isolate
 

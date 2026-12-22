@@ -1,8 +1,10 @@
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/../../../.." && pwd)"
 export VERIFY_PORT="${VERIFY_PORT:-3101}"
-export VERIFY_DB="${VERIFY_DB:-wayleaf_verify_${VERIFY_PORT}}"
+case "${VERIFY_DB:-}" in *_"$VERIFY_PORT") ;; *) VERIFY_DB="wayleaf_verify_${VERIFY_PORT}" ;; esac
+export VERIFY_DB
 export VERIFY_URL="http://127.0.0.1:${VERIFY_PORT}"
-export VERIFY_DIR="${VERIFY_DIR:-$ROOT/tmp/verify/$VERIFY_PORT}"
+case "${VERIFY_DIR:-}" in */"$VERIFY_PORT") ;; *) VERIFY_DIR="$ROOT/tmp/verify/$VERIFY_PORT" ;; esac
+export VERIFY_DIR
 export VERIFY_EVIDENCE="${VERIFY_EVIDENCE:-$ROOT/tmp/verify-evidence}"
 export BOOKS_DIR="${BOOKS_DIR:-$ROOT/tmp/books}"
 
