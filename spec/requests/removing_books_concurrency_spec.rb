@@ -84,16 +84,17 @@ RSpec.describe "Removing a book while another tab uses it", :concurrent, type: :
     end
   end
 
-  it "either makes the group or answers not found when the book is removed at the same moment" do
+  it "either makes the group or says the book is gone when the book is removed at the same moment" do
     first, second = Array.new(2) { signed_in_session }
 
-    10.times do
+    20.times do
       shelf = uploaded_shelf
 
       removed, created = concurrently(remove(first, shelf), create_group(second, shelf))
 
       expect(removed.status).to eq(303)
-      expect([ 302, 404 ]).to include(created.status)
+      expect([ 302, 303 ]).to include(created.status)
+      expect(created.location).to start_with("http://www.example.com/")
       expect(GrownUpBook.exists?(shelf.id)).to be(false)
       expect(ReadingGroup.where(grown_up_book_id: shelf.id)).to be_empty
     end

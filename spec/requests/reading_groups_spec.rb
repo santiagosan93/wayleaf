@@ -348,31 +348,23 @@ RSpec.describe "Reading groups" do
 
     before { sign_in_as(sam) }
 
-    it "cannot see, edit, change or remove your book page, groups or book" do
-      get grown_up_book_path(shelf)
-      expect(response).to have_http_status(:not_found)
-
-      get new_grown_up_book_reading_group_path(shelf)
-      expect(response).to have_http_status(:not_found)
-
-      post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Sneaky", age_range: "4_5" } }
-      expect(response).to have_http_status(:not_found)
-
-      get reading_group_path(group)
-      expect(response).to have_http_status(:not_found)
-
-      get edit_reading_group_path(group)
-      expect(response).to have_http_status(:not_found)
-
-      patch reading_group_path(group), params: { reading_group: { name: "Mine now" } }
-      expect(response).to have_http_status(:not_found)
-
-      delete reading_group_path(group)
-      expect(response).to have_http_status(:not_found)
-
-      delete grown_up_book_path(shelf)
-      expect(response).to redirect_to(root_path)
-      expect(flash[:notice]).to eq("That book is already out of your library.")
+    it "cannot see, edit, change or remove your book page, groups or book, and is told they are not in their library" do
+      book_gone = "That book is already out of your library."
+      group_gone = "That reading group has been removed."
+      [
+        [ -> { get grown_up_book_path(shelf) }, book_gone ],
+        [ -> { get new_grown_up_book_reading_group_path(shelf) }, book_gone ],
+        [ -> { post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Sneaky", age_range: "4_5" } } }, book_gone ],
+        [ -> { get reading_group_path(group) }, group_gone ],
+        [ -> { get edit_reading_group_path(group) }, group_gone ],
+        [ -> { patch reading_group_path(group), params: { reading_group: { name: "Mine now" } } }, group_gone ],
+        [ -> { delete reading_group_path(group) }, group_gone ],
+        [ -> { delete grown_up_book_path(shelf) }, book_gone ]
+      ].each do |request, notice|
+        request.call
+        expect(response).to redirect_to(root_path)
+        expect(flash[:notice]).to eq(notice)
+      end
 
       expect(group.reload.name).to eq("Bedtime with Mia")
       expect(GrownUpBook.exists?(shelf.id)).to be(true)
