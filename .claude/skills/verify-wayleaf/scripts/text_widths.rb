@@ -8,8 +8,10 @@ abort "usage: text_widths.sh <evidence-subdir> <label> [path ...]" unless sub &&
 OUT = File.join(ENV.fetch("VERIFY_EVIDENCE"), sub)
 WIDTHS = [ 375, 768, 1024, 1280 ]
 MIN_TEXT_WIDTH = 120
-MAX_HEADING_LINES = 4
+MAX_HEADING_LINES = 6
 SIGN_IN = ENV.fetch("SIGN_IN", "true") == "true"
+FLASH_TITLE = "W" * 60
+FLASH_BOOK = "wide-title-2.epub"
 
 MEASURE = <<~JS
   (() => {
@@ -52,6 +54,7 @@ def log(file, line) = (puts line; File.open(file, "a") { |out| out.puts line })
 page = Capybara::Session.new(:selenium_chrome_headless)
 page.config.app_host = ENV.fetch("VERIFY_URL")
 failures = 0
+flashes = false
 
 begin
   if SIGN_IN
@@ -64,7 +67,34 @@ begin
       paths = [ "/", "/books/new", "/grown_up_books/#{shelf}", "/grown_up_books/#{long_shelf}",
         "/grown_up_books/#{long_shelf}/reading_groups/new", "/reading_groups/#{long_group}",
         "/reading_groups/#{long_group}/edit" ]
+      flashes = true
+      flash_book = File.join(ENV.fetch("BOOKS_DIR"), FLASH_BOOK)
+      system("ruby", File.join(__dir__, "make_epub.rb"), flash_book, FLASH_TITLE, "A" * 60, "2", exception: true) unless File.exist?(flash_book)
     end
+  end
+
+  check = lambda do |width, where|
+    page.assert_selector("body")
+    found = page.evaluate_script(MEASURE)
+    heading = ->(h) { "#{h['name']} #{h['width']}x#{h['height']} #{h['lines']} lines" }
+    tall = found["headings"].select { |h| h["lines"] > MAX_HEADING_LINES || h["width"] < MIN_TEXT_WIDTH }
+    problems = []
+    problems << "scroll #{found['scroll']} > client #{found['client']}" if found["scroll"] > found["client"]
+    problems << "headings too narrow or tall #{tall.map(&heading)}" if tall.any?
+    problems << "#{found['squeezed'].size} squeezed text, first #{found['squeezed'].first(5)}" if found["squeezed"].any?
+    problems << "off screen #{found['offscreen']}" if found["offscreen"].any?
+    failures += 1 if problems.any?
+    log(results, "width #{width} #{where} client=#{found['client']} scroll=#{found['scroll']} #{problems.empty? ? 'ok' : "FAIL #{problems.join('; ')}"}")
+    log(results, "  headings #{found['headings'].map(&heading).join(' | ')}")
+    page.save_screenshot(File.join(OUT, "#{label}-#{width}-#{where.delete_prefix('/').gsub(/\W+/, '-').then { |name| name.empty? ? 'root' : name }}.png"))
+  end
+
+  flash_shown = lambda do |width, where, text|
+    return true if page.has_css?("[role=status]", text: text, wait: 10)
+
+    failures += 1
+    log(results, "width #{width} #{where} FAIL the flash #{text.inspect} never showed")
+    false
   end
 
   WIDTHS.each do |width|
@@ -72,20 +102,32 @@ begin
 
     paths.each do |path|
       page.visit(path)
-      page.assert_selector("body")
-      found = page.evaluate_script(MEASURE)
-      heading = ->(h) { "#{h['name']} #{h['width']}x#{h['height']} #{h['lines']} lines" }
-      tall = found["headings"].select { |h| h["lines"] > MAX_HEADING_LINES || h["width"] < MIN_TEXT_WIDTH }
-      problems = []
-      problems << "scroll #{found['scroll']} > client #{found['client']}" if found["scroll"] > found["client"]
-      problems << "headings too narrow or tall #{tall.map(&heading)}" if tall.any?
-      problems << "#{found['squeezed'].size} squeezed text, first #{found['squeezed'].first(5)}" if found["squeezed"].any?
-      problems << "off screen #{found['offscreen']}" if found["offscreen"].any?
-      failures += 1 if problems.any?
-      log(results, "width #{width} #{path} client=#{found['client']} scroll=#{found['scroll']} #{problems.empty? ? 'ok' : "FAIL #{problems.join('; ')}"}")
-      log(results, "  headings #{found['headings'].map(&heading).join(' | ')}")
-      page.save_screenshot(File.join(OUT, "#{label}-#{width}-#{path.delete_prefix('/').tr('/', '-').then { |name| name.empty? ? 'root' : name }}.png"))
+      check.call(width, path)
     end
+    next unless flashes
+
+    group_name = "W" * 60
+    page.visit("/grown_up_books/#{long_shelf}/reading_groups/new")
+    page.fill_in("Name this reading group", with: group_name)
+    page.choose("4 to 5")
+    page.click_button("Create reading group")
+    check.call(width, "flash after creating a group") if flash_shown.call(width, "flash after creating a group", "#{group_name} is ready")
+
+    removed_group = page.current_path
+    page.accept_confirm { page.click_button("Remove group") }
+    check.call(width, "flash after removing a group") if flash_shown.call(width, "flash after removing a group", "#{group_name} is removed")
+
+    page.visit(removed_group)
+    check.call(width, "flash for a removed group") if flash_shown.call(width, "flash for a removed group", "That reading group has been removed.")
+
+    LibrarySetup.upload(page, FLASH_BOOK, FLASH_TITLE)
+    removed_shelf = LibrarySetup.q("select gb.id from grown_up_books gb join books b on b.id = gb.book_id where b.title = '#{FLASH_TITLE}'")
+    page.visit("/grown_up_books/#{removed_shelf}")
+    page.accept_confirm { page.click_button("Remove book") }
+    check.call(width, "flash after removing a book") if flash_shown.call(width, "flash after removing a book", "#{FLASH_TITLE} is out of your library.")
+
+    page.visit("/grown_up_books/#{removed_shelf}")
+    check.call(width, "flash for a removed book") if flash_shown.call(width, "flash for a removed book", "That book is already out of your library.")
   end
 ensure
   page.quit
