@@ -198,6 +198,23 @@ RSpec.describe "Reading groups" do
       expect(shelf.reading_groups.count).to eq(2)
     end
 
+    it "makes a second group when a form reopened with Back is sent again with other choices, and makes it once" do
+      shelf = alex.shelve!(book)
+      get new_grown_up_book_reading_group_path(shelf)
+      rendered = form_fields("form[action='#{grown_up_book_reading_groups_path(shelf)}']")
+      send_form = ->(name, age_range) { post grown_up_book_reading_groups_path(shelf), params: Rack::Utils.parse_nested_query(URI.encode_www_form(rendered + [ [ "reading_group[name]", name ], [ "reading_group[age_range]", age_range ] ])) }
+
+      send_form.call("Bedtime with Mia", "4_5")
+      first = response.location
+      send_form.call("Saturdays with Leo", "8_10")
+      second = response.location
+      send_form.call("Saturdays with Leo", "8_10")
+
+      expect(second).not_to eq(first)
+      expect(response.location).to eq(second)
+      expect(shelf.reading_groups.pluck(:name, :age_range)).to contain_exactly([ "Bedtime with Mia", "4_5" ], [ "Saturdays with Leo", "8_10" ])
+    end
+
     it "shows the form again with the reason when the group is not valid" do
       shelf = alex.shelve!(book)
 
