@@ -101,6 +101,29 @@ begin
     end
   end
 
+  other_tab = Capybara::Session.new(:selenium_chrome_headless)
+  other_tab.config.app_host = ENV.fetch("VERIFY_URL")
+  LibrarySetup.sign_in(other_tab)
+
+  2.times do |round|
+    open_group(page, group_id, KEYS)
+    other_tab.visit("/reading_groups/#{group_id}")
+    click(other_tab, "play")
+    sleep 1
+    SlowNetwork.set(page, match: "/sections/", hold: [ 0 ])
+    click(page, "making")
+    SlowNetwork.wait_for_log(page, /#0 .* held/)
+    click(page, "play")
+    sleep 0.3
+    click(page, "play")
+    sleep 0.3
+    SlowNetwork.release(page, 0)
+    sleep 0.5
+    log("  network: #{SlowNetwork.log(page).inspect}")
+    judge.call("stale tab: another tab unticked Play, this tab holds Making, then unticks and re-ticks Play (run #{round + 1})", group_id, (KEYS - %w[ making ]).sort)
+  end
+  other_tab.quit
+
   failed_saves = {
     "offline" => [ -> { SlowNetwork.offline(page, true) }, -> { SlowNetwork.offline(page, false) } ],
     "422 from a stale form token" => [ -> { page.execute_script("const list = document.querySelector('[data-controller=section-autosave]'); if (list) list.dataset.sectionAutosaveTokenValue = 'stale'") }, -> {} ],
