@@ -110,6 +110,37 @@ RSpec.describe "Reading groups" do
       expect(group.reload).to have_attributes(age_range: "6_7", score_mode: "team")
     end
 
+    it "refuses a save from an edit form opened before another tab saved, and keeps what was typed" do
+      group = create_group(alex.shelve!(book))
+      get edit_reading_group_path(group)
+      opened_at = page.at_css("input[name='reading_group[lock_version]']")["value"]
+
+      patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia and Leo", age_range: "4_5", score_mode: "everyone", lock_version: opened_at } }
+      patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia", age_range: "8_10", score_mode: "everyone", lock_version: opened_at } }
+
+      expect(response).to have_http_status(:conflict)
+      expect(response.body).to include("This group was changed somewhere else while you were editing, so nothing was saved.")
+      expect(page.at_css("input[name='reading_group[age_range]'][value='8_10']")["checked"]).to eq("checked")
+      expect(group.reload).to have_attributes(name: "Bedtime with Mia and Leo", age_range: "4_5")
+
+      patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia", age_range: "8_10", score_mode: "everyone", lock_version: page.at_css("input[name='reading_group[lock_version]']")["value"] } }
+
+      expect(response).to redirect_to(reading_group_path(group))
+      expect(group.reload).to have_attributes(name: "Bedtime with Mia", age_range: "8_10")
+    end
+
+    it "keeps an open edit form saveable after a section tick in another tab" do
+      group = create_group(alex.shelve!(book))
+      get edit_reading_group_path(group)
+      opened_at = page.at_css("input[name='reading_group[lock_version]']")["value"]
+
+      set_section(group, "play", false)
+      patch reading_group_path(group), params: { reading_group: { name: "Bedtime with Mia", age_range: "8_10", score_mode: "everyone", lock_version: opened_at } }
+
+      expect(response).to redirect_to(reading_group_path(group))
+      expect(group.reload).to have_attributes(age_range: "8_10", sections: ActivitySection.keys - %w[ play ])
+    end
+
     it "shows the form again with the reason when the group is not valid" do
       shelf = alex.shelve!(book)
 
