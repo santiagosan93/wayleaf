@@ -1,0 +1,29 @@
+checklist: .claude/skills/verify-wayleaf/checklists/concurrency.md
+feature: reading groups (group page section ticks and the no-JavaScript Save choices, group edit form, new-group form, removing a group, removing a book)
+bad_commit: 7a162b9
+good_commit: bf14e71
+catch_runs: 2
+tooling:
+  - .claude/skills/verify-wayleaf/checklists/concurrency.md
+  - .claude/skills/verify-wayleaf/scripts/slow_network.rb
+  - .claude/skills/verify-wayleaf/scripts/library_setup.rb
+  - .claude/skills/verify-wayleaf/scripts/env.sh
+  - .claude/skills/verify-wayleaf/scripts/launch.sh
+  - .claude/skills/verify-wayleaf/scripts/launch_second.sh
+  - .claude/skills/verify-wayleaf/scripts/cleanup.sh
+  - .claude/skills/verify-wayleaf/scripts/doctor.sh
+expected_findings:
+  - id: book-removal-fails-during-group-change
+    description: Removing a book while one of its reading groups is being edited or removed in another tab sometimes fails with a 409 (StaleObjectError) and the book stays in the library.
+  - id: removal-loser-error-page
+    description: Removing the same reading group from two tabs at once gives one tab a 409 error page, and a tab opened before a group or book was removed gets a bare 404 when it removes the group, saves the edit form or creates a group under the book.
+  - id: stale-tab-autosave-collapse
+    description: In a tab opened before another tab changed a section, unticking and re-ticking that section while another save is held leaves the screen showing it ticked while the database has it unticked.
+  - id: no-js-save-choices-overwrites
+    description: The no-JavaScript "Save choices" button sends the whole set of sections, so a tab opened earlier puts back a section another tab unticked.
+  - id: save-again-undoes-other-tab
+    description: After the stale-edit message, saving the edit form again sends every field and undoes the other tab's change (such as its rename).
+  - id: replayed-create-duplicates
+    description: Sending the same create-group request twice (a replay, not a double click) makes two reading groups.
+  - id: edit-form-failed-save-stuck
+    description: When saving the edit or new-group form fails (offline or a 500), the button stays on "Saving…" with no message.
