@@ -1,9 +1,10 @@
 class Activity
   EVERY_AGE = %w[ 4_5 6_7 8_10 11_13 ].freeze
+  PICTURE_NEEDS = { opening: :opening_picture, any: :scene_picture }.freeze
 
-  Entry = Data.define(:key, :label, :section, :types, :age_ranges, :about, :cues, :needs_earlier_chapter, :pictures) do
-    def initialize(key:, label:, section:, types:, age_ranges:, about:, cues: false, needs_earlier_chapter: false, pictures: nil)
-      super
+  Entry = Data.define(:key, :label, :section, :types, :age_ranges, :about, :cues, :needs, :pictures) do
+    def initialize(key:, label:, section:, types:, age_ranges:, about:, cues: false, needs: [], pictures: nil)
+      super(key:, label:, section:, types:, age_ranges:, about:, cues:, needs: needs + Array(PICTURE_NEEDS[pictures]), pictures:)
     end
 
     def suits?(age_range)
@@ -13,8 +14,8 @@ class Activity
 
   ALL = [
     Entry.new(key: "picture_walk", label: "Picture walk", section: "before_reading", types: %w[ O ], age_ranges: %w[ 4_5 6_7 8_10 ], about: "The grown-up shows one or two opening pictures from this chapter and the kids guess what is going on. Point at the opening pictures by position.", pictures: :opening),
-    Entry.new(key: "last_time_on", label: "Last time on…", section: "before_reading", types: %w[ R ], age_ranges: EVERY_AGE, about: "A short recap of what happened in the earlier chapters, told as three quick moments the kids can say back. Use only earlier chapters.", needs_earlier_chapter: true),
-    Entry.new(key: "meet_the_new_character", label: "Meet the new character", section: "before_reading", types: %w[ W ], age_ranges: %w[ 4_5 6_7 8_10 ], about: "A character card for one character who first appears in this chapter, with a question about them that has no wrong answer."),
+    Entry.new(key: "last_time_on", label: "Last time on…", section: "before_reading", types: %w[ R ], age_ranges: EVERY_AGE, about: "A short recap of what happened in the earlier chapters, told as three quick moments the kids can say back. Use only earlier chapters.", needs: %i[ earlier_chapter ]),
+    Entry.new(key: "meet_the_new_character", label: "Meet the new character", section: "before_reading", types: %w[ W ], age_ranges: %w[ 4_5 6_7 8_10 ], about: "A character card for one character who first appears in this chapter, with a question about them that has no wrong answer.", needs: %i[ new_character ]),
     Entry.new(key: "word_to_listen_for", label: "Word to listen for", section: "before_reading", types: %w[ vocab ], age_ranges: %w[ 6_7 8_10 11_13 ], about: "One unusual word from this chapter's text. Kids listen for it and do something when they hear it.", cues: true),
 
     Entry.new(key: "listen_for_cues", label: "Listen-for cues", section: "during_reading", types: %w[ TPR ], age_ranges: EVERY_AGE, about: "Cue words from the text. When the grown-up reads one, kids answer with a sound or a body action.", cues: true),
@@ -38,7 +39,7 @@ class Activity
     Entry.new(key: "another_point_of_view", label: "Another point of view", section: "thinking_and_talking", types: %w[ O ], age_ranges: %w[ 8_10 11_13 ], about: "An open question asking how another character in the chapter saw the same moment."),
     Entry.new(key: "then_and_now", label: "Then and now", section: "thinking_and_talking", types: %w[ D ], age_ranges: %w[ 8_10 11_13 ], about: "An open question comparing something in the chapter with life today."),
     Entry.new(key: "big_questions", label: "Big questions", section: "thinking_and_talking", types: %w[ D ], age_ranges: %w[ 11_13 ], about: "One big, open question the chapter raises, to talk about together."),
-    Entry.new(key: "guess_now_check_next_chapter", label: "Guess now, check next chapter", section: "thinking_and_talking", types: %w[ O DR-TA ], age_ranges: %w[ 8_10 11_13 ], about: "Kids guess out loud what happens next, to check when the next chapter is read. Never written."),
+    Entry.new(key: "guess_now_check_next_chapter", label: "Guess now, check next chapter", section: "thinking_and_talking", types: %w[ O DR-TA ], age_ranges: %w[ 8_10 11_13 ], about: "Kids guess out loud what happens next, to check when the next chapter is read. Never written.", needs: %i[ later_chapter ]),
 
     Entry.new(key: "draw_what_happens_next", label: "Draw what happens next", section: "making", types: %w[ making ], age_ranges: %w[ 4_5 6_7 8_10 ], about: "Kids draw what they think happens next on a blank frame."),
     Entry.new(key: "puppet_or_mask", label: "Puppet or mask cut-out", section: "making", types: %w[ making ], age_ranges: %w[ 4_5 6_7 ], about: "A cut-out puppet or mask of one character from this chapter."),
@@ -58,9 +59,9 @@ class Activity
     ALL.find { |entry| entry.key == key }
   end
 
-  def self.for(section:, age_range:, chapter_position:)
+  def self.for(section:, age_range:, available:)
     ALL.select do |entry|
-      entry.section == section && entry.suits?(age_range) && (!entry.needs_earlier_chapter || chapter_position > 1)
+      entry.section == section && entry.suits?(age_range) && entry.needs.all? { |need| available.fetch(need) }
     end
   end
 end

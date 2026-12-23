@@ -191,6 +191,22 @@ RSpec.describe MakePackJob do
     expect(meet["types"]).to eq([ "W" ])
   end
 
+  it "offers and stores Meet the new character in a chapter where a character first appears" do
+    made = make_pack(group, chapter)
+
+    expect(fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION before_reading") }).to include("- meet_the_new_character:")
+    expect(made.pack_sections.find_by!(key: "before_reading").activities.pluck("key")).to include("meet_the_new_character")
+  end
+
+  it "neither offers nor stores Meet the new character in a chapter where no character first appears" do
+    fake_ai.amend_text_replies { |number, content| number == 2 && content.key?("new_subjects") ? content.merge("new_subjects" => []) : content }
+
+    made = make_pack(group, chapter)
+
+    expect(fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION before_reading") }).not_to include("meet_the_new_character")
+    expect(made.pack_sections.find_by!(key: "before_reading").activities.pluck("key")).not_to include("meet_the_new_character")
+  end
+
   it "shows Claude only the text up to this chapter and only subjects known by then" do
     EnsureChapterAnalysedJob.perform_now(book.chapters.third.id)
 
@@ -285,6 +301,8 @@ RSpec.describe MakePackJob do
     expect(made.pictures).to be_empty
     expect(made).to be_ready_for(group.sections)
     expect(made.pack_sections.find_by!(key: "before_reading").activities.pluck("key")).not_to include("picture_walk")
+    expect(fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION before_reading") }).not_to include("picture_walk")
+    expect(fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION during_reading") }).not_to include("hold_up_the_scene_card")
   end
 
   it "marks a section Claude refuses as refused and still finishes" do

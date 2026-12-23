@@ -23,6 +23,14 @@ class Chapter < ApplicationRecord
     book.chapters.where(position: ..position)
   end
 
+  def last?
+    !book.chapters.exists?(position: (position + 1)..)
+  end
+
+  def new_characters
+    book.subjects.character.where(first_chapter_id: id).order(:id)
+  end
+
   def earlier_summaries
     summaries = book.chapters.where(position: ...position).map { |chapter| "Chapter #{chapter.position}: #{chapter.analysis&.dig('summary')}" }
     summaries.join("\n").presence || "none yet"

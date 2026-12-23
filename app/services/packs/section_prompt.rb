@@ -73,8 +73,7 @@ module Packs
       end
 
       def new_characters
-        subjects = @chapter.book.subjects.character.where(first_chapter_id: @chapter.id).order(:id)
-        subjects.map { |subject| "- #{subject.name}" }.join("\n").presence || "none"
+        @chapter.new_characters.map { |subject| "- #{subject.name}" }.join("\n").presence || "none"
       end
   end
 end

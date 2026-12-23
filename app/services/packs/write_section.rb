@@ -21,7 +21,17 @@ module Packs
     private
 
       def eligible
-        @eligible ||= Activity.for(section: @key, age_range: @pack.age_range, chapter_position: @chapter.position)
+        @eligible ||= Activity.for(section: @key, age_range: @pack.age_range, available: available)
+      end
+
+      def available
+        {
+          earlier_chapter: @chapter.position > 1,
+          later_chapter: !@chapter.last?,
+          new_character: @chapter.new_characters.exists?,
+          opening_picture: @pack.scene_pictures(opening: true).any?,
+          scene_picture: @pack.scene_pictures.any?
+        }
       end
 
       def write

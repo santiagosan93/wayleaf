@@ -53,10 +53,7 @@ module Packs
       def positions_for(registry, positions)
         return [] unless registry.pictures
 
-        pictures = @pack.planned_pictures
-        pictures = pictures.select { |picture| picture["opening"] } if registry.pictures == :opening
-        pictures = pictures.select { |picture| picture["kind"] == "scene" }
-        allowed = pictures.map { |picture| picture["position"] }
+        allowed = @pack.scene_pictures(opening: registry.pictures == :opening).map { |picture| picture["position"] }
 
         Array(positions).map(&:to_i).uniq & allowed
       end

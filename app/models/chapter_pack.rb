@@ -47,6 +47,11 @@ class ChapterPack < ApplicationRecord
     scenes + [ scene_plan["coloring"]&.merge("kind" => "coloring") ].compact
   end
 
+  def scene_pictures(opening: false)
+    scenes = planned_pictures.select { |picture| picture["kind"] == "scene" }
+    opening ? scenes.select { |picture| picture["opening"] } : scenes
+  end
+
   def pictures_finished?
     planned? && planned_pictures.all? { |planned| pictures.any? { |picture| picture.position == planned["position"] && picture.finished? } }
   end
