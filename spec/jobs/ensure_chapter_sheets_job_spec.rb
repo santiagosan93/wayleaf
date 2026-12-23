@@ -145,4 +145,12 @@ RSpec.describe EnsureChapterSheetsJob do
       expect { run_sheet_jobs }.to change { Sheet.drawn.count }.from(0)
     end
   end
+
+  it "does nothing when the book was removed while the job was queued" do
+    chapter_id = book.chapters.second.id
+    book.destroy!
+
+    expect { described_class.perform_now(chapter_id, "4_5") }.not_to raise_error
+    expect(fake_ai.calls).to eq(0)
+  end
 end

@@ -72,4 +72,12 @@ it "lets only an already known subject change its look" do
     expect(book.chapters.first.analysis).to be_nil
     expect(fake_ai).to have_received(:text).once
   end
+
+  it "does nothing when the book was removed while the job was queued" do
+    chapter_id = book.chapters.second.id
+    book.destroy!
+
+    expect { described_class.perform_now(chapter_id) }.not_to raise_error
+    expect(fake_ai.calls).to eq(0)
+  end
 end

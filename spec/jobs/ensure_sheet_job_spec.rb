@@ -89,4 +89,13 @@ RSpec.describe EnsureSheetJob do
     expect(image.filename.to_s).to eq("peter_pan-4_5.jpeg")
     expect(image.content_type).to eq("image/jpeg")
   end
+
+  it "does nothing when the book was removed while the job was queued" do
+    look_id = peter.id
+    calls = fake_ai.calls
+    book.destroy!
+
+    expect { described_class.perform_now(look_id, "4_5") }.not_to raise_error
+    expect(fake_ai.calls).to eq(calls)
+  end
 end
