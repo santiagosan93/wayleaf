@@ -12,13 +12,7 @@ module Sheets
     def call
       sheet = @look.sheet_for(@age_range)
 
-      sheet.with_lock do
-        next sheet if sheet.finished?
-
-        reply = drawn_reply(request_image(prompt.to_s))
-        attach_or_refuse(sheet, reply)
-        sheet
-      end
+      sheet.answer_once(-> { drawn_reply(request_image(prompt.to_s)) }) { |reply| attach_or_refuse(sheet, reply) }
     end
 
     private

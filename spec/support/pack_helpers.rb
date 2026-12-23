@@ -6,8 +6,8 @@ module PackHelpers
     The children saw him fly, fly, fly around the nursery.
   TEXT
 
-  def create_peter_pan(uploader: create_grown_up)
-    book = create_book(uploader: uploader, title: "Peter Pan", gutenberg_id: 16, chapter_titles: [ "Chapter I", "Chapter II", "Chapter III" ])
+  def create_peter_pan(uploader: create_grown_up, gutenberg_id: 16)
+    book = create_book(uploader: uploader, title: "Peter Pan", gutenberg_id: gutenberg_id, chapter_titles: [ "Chapter I", "Chapter II", "Chapter III" ])
     book.chapters.find_by!(position: 2).update!(text: CHAPTER_TWO_TEXT)
     book
   end

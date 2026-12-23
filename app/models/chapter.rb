@@ -15,6 +15,10 @@ class Chapter < ApplicationRecord
     analysis_refused_at.present?
   end
 
+  def analysis_finished?
+    analysed? || analysis_refused?
+  end
+
   def up_to_here
     book.chapters.where(position: ..position)
   end

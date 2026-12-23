@@ -16,13 +16,7 @@ module Packs
 
       picture = @pack.picture_for(@planned)
 
-      picture.with_lock do
-        next picture if picture.finished?
-
-        reply = drawn_reply(request_image(prompt.to_s))
-        attach_or_refuse(picture, reply)
-        picture
-      end
+      picture.answer_once(-> { drawn_reply(request_image(prompt.to_s)) }) { |reply| attach_or_refuse(picture, reply) }
     end
 
     private

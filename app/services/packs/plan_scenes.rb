@@ -15,12 +15,7 @@ module Packs
     end
 
     def call
-      @pack.with_lock do
-        next @pack if @pack.planned?
-
-        @pack.update!(scene_plan: plan)
-        @pack
-      end
+      @pack.answer_once(-> { plan }, done: :planned?) { |made| @pack.update!(scene_plan: made) }
     end
 
     private

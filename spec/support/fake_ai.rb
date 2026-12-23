@@ -16,6 +16,7 @@ class FakeAi
     @image_references = []
     @image_responder = ->(_prompt) { PNG }
     @text_amender = ->(_number, content) { content }
+    @on_ask = ->(_name) { }
   end
 
   def calls
@@ -30,11 +31,17 @@ class FakeAi
     @text_amender = amender
   end
 
+  def on_ask(&hook)
+    @on_ask = hook
+  end
+
   def text(model:, prompt:, schema:)
     @text_prompts << prompt
     @text_schemas << schema
     number = prompt[/=== CHAPTER (\d+)/, 1]
-    content = JSON.parse(Rails.root.join("spec/fixtures/ai/#{fixture_name(number, prompt, schema)}.json").read)
+    name = fixture_name(number, prompt, schema)
+    @on_ask.call(name)
+    content = JSON.parse(Rails.root.join("spec/fixtures/ai/#{name}.json").read)
     Ai::Reply.new(content: @text_amender.call(number.to_i, content), usage: { input_tokens: 100, output_tokens: 50 })
   end
 
@@ -49,6 +56,7 @@ class FakeAi
   def image(model:, prompt:, references: [])
     @image_prompts << prompt
     @image_references << references
+    @on_ask.call("image")
     Ai::Reply.new(content: @image_responder.call(prompt), usage: { images: 1 })
   end
 end

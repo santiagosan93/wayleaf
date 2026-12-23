@@ -13,12 +13,8 @@ module Packs
     def call
       section = @pack.section_for(@key)
 
-      section.with_lock do
-        next section if section.finished?
-
-        activities = write
+      section.answer_once(-> { write }) do |activities|
         activities ? section.update!(activities: activities, status: :written) : section.refused!
-        section
       end
     end
 
