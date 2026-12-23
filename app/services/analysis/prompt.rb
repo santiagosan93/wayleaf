@@ -13,6 +13,19 @@ module Analysis
       signature detail distinct from every other subject's, because kids recognise subjects by colour
       and silhouette rather than by face. Never describe anything that only happens in later chapters.
 
+      A design card describes only what the book has shown by the end of THIS chapter. A place that is
+      only mentioned or glimpsed gets only the features the book has given so far, never what you know
+      from the rest of the book (an island named but not yet reached has no ship, no cove and no
+      hideout). Do not fill a gap with something the book reveals later.
+
+      A subject first met in disguise, from far away or under a vague description (a fairy that is
+      only a darting light, a stranger in a cloak) is designed exactly as it appears in THIS chapter:
+      the light stays a light, the stranger stays cloaked. Never design it as what it later turns out
+      to be. When the book shows its true form in a later chapter, that is a look change there.
+
+      A design card never includes text: no sign, label, caption, name, lettering or writing on any
+      subject. Pictures of places and objects are drawn without a single word on them.
+
       look_changes: only for a known subject whose appearance changes in this chapter (new costume, a
       house painted another colour). Leave it empty otherwise.
 

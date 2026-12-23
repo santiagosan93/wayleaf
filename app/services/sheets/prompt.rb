@@ -27,7 +27,8 @@ module Sheets
         if @subject.character?
           "Character reference sheet. One character, drawn once: full body, front view, standing, plain white background."
         else
-          "Reference sheet for #{@subject.book.title}. A clear establishing view of this one #{@subject.kind}, with no characters, plain background."
+          "Reference sheet for #{@subject.book.title}. A clear establishing view of this one #{@subject.kind}, with no characters, plain background. " \
+            "Draw it with no label, caption, sign or writing of any kind, and do not name it in the picture."
         end
       end
 
