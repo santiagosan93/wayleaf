@@ -6,12 +6,23 @@ module Ai
       attr_writer :adapters
 
       def adapters
-        @adapters ||= { "anthropic" => AnthropicAdapter.new, "google" => GoogleAdapter.new }
+        @adapters ||= ENV.fetch("WAYLEAF_FAKE_AI", "false") == "true" ? fake_adapters : real_adapters
       end
 
       def reset_adapters!
         @adapters = nil
       end
+
+      private
+
+        def real_adapters
+          { "anthropic" => AnthropicAdapter.new, "google" => GoogleAdapter.new }
+        end
+
+        def fake_adapters
+          fake = FakeAdapter.new
+          { "anthropic" => fake, "google" => fake }
+        end
     end
 
     def initialize(task)
