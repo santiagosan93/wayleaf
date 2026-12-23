@@ -12,6 +12,19 @@ module Analysis
       }
     }.freeze
 
+    LOOK_CHANGES = {
+      type: "array",
+      items: {
+        type: "object",
+        additionalProperties: false,
+        required: %w[ key design_card ],
+        properties: {
+          key: { type: "string", description: "key from the known subjects list whose appearance changes in this chapter; a subject not on that list goes in new_subjects" },
+          design_card: DESIGN_CARD
+        }
+      }
+    }.freeze
+
     def self.chapter(known_keys)
       properties = {
         summary: { type: "string", description: "two or three sentences on what happens in this chapter" },
@@ -35,25 +48,9 @@ module Analysis
           }
         }
       }
-      properties[:look_changes] = look_changes(known_keys) if known_keys.any?
+      properties[:look_changes] = LOOK_CHANGES if known_keys.any?
 
       { type: "object", additionalProperties: false, required: properties.keys.map(&:to_s), properties: properties }
     end
-
-    def self.look_changes(known_keys)
-      {
-        type: "array",
-        items: {
-          type: "object",
-          additionalProperties: false,
-          required: %w[ key design_card ],
-          properties: {
-            key: { type: "string", enum: known_keys, description: "key of an already known subject whose appearance changes in this chapter" },
-            design_card: DESIGN_CARD
-          }
-        }
-      }
-    end
-    private_class_method :look_changes
   end
 end

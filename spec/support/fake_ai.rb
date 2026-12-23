@@ -14,6 +14,7 @@ class FakeAi
     @text_schemas = []
     @image_prompts = []
     @image_responder = ->(_prompt) { PNG }
+    @text_amender = ->(_number, content) { content }
   end
 
   def calls
@@ -24,12 +25,16 @@ class FakeAi
     @image_responder = ->(prompt) { condition.call(prompt) ? nil : PNG }
   end
 
+  def amend_text_replies(&amender)
+    @text_amender = amender
+  end
+
   def text(model:, prompt:, schema:)
     @text_prompts << prompt
     @text_schemas << schema
     number = prompt[/=== CHAPTER (\d+)/, 1]
     content = JSON.parse(Rails.root.join("spec/fixtures/ai/peter_pan_chapter_#{number}.json").read)
-    Ai::Reply.new(content: content, usage: { input_tokens: 100, output_tokens: 50 })
+    Ai::Reply.new(content: @text_amender.call(number.to_i, content), usage: { input_tokens: 100, output_tokens: 50 })
   end
 
   def image(model:, prompt:)
