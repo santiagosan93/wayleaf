@@ -27,36 +27,30 @@ RSpec.describe Ai::GoogleAdapter do
     expect(described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf").content_type).to eq("image/jpeg")
   end
 
-  it "treats a safety block in the prompt feedback as a refusal" do
-    stub_request(:post, url).to_return(body: { promptFeedback: { blockReason: "PROHIBITED_CONTENT" } }.to_json)
-
-    expect(described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf")).to be_refused
-  end
-
   it "raises on a server error so the job can retry" do
     stub_request(:post, url).to_return(status: 503, body: "busy")
 
     expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Error, /503/)
   end
 
-  %w[ SAFETY PROHIBITED_CONTENT IMAGE_SAFETY ].each do |reason|
-    it "treats finish reason #{reason} as a refusal" do
-      stub_request(:post, url).to_return(body: { candidates: [ { finishReason: reason } ] }.to_json)
-
-      expect(described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf")).to be_refused
-    end
-  end
-
   [
-    { candidates: [ { finishReason: "OTHER", content: { parts: [ { text: "hmm" } ] } } ] },
-    { candidates: [ { finishReason: "MAX_TOKENS" } ] },
+    { promptFeedback: { blockReason: "PROHIBITED_CONTENT" } },
     { promptFeedback: { blockReason: "OTHER" } },
+    { candidates: [ { finishReason: "STOP", content: { parts: [ { text: "I can't draw that character." } ] } } ] },
+    { candidates: [ { finishReason: "OTHER", content: { parts: [ { text: "hmm" } ] } } ] },
+    { candidates: [ { finishReason: "SAFETY" } ] },
+    { candidates: [ { finishReason: "IMAGE_SAFETY" } ] },
+    { candidates: [ { finishReason: "IMAGE_OTHER" } ] },
+    { candidates: [ { finishReason: "NO_IMAGE" } ] },
+    { candidates: [ { finishReason: "IMAGE_RECITATION" } ] },
+    { candidates: [ { finishReason: "RECITATION" } ] },
+    { candidates: [ { finishReason: "MAX_TOKENS" } ] },
     {}
   ].each do |body|
-    it "raises Ai::Error, not a refusal, for #{body.to_json}" do
+    it "treats a reply with no image as a refusal: #{body.to_json}" do
       stub_request(:post, url).to_return(body: body.to_json)
 
-      expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Error, /no image/)
+      expect(described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf")).to be_refused
     end
   end
 

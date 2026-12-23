@@ -53,6 +53,26 @@ RSpec.describe EnsureSheetJob do
     expect { described_class.perform_now(peter.id, "4_5") }.not_to change { fake_ai.calls }
   end
 
+  it "tries once without names when Gemini answers in text only, then marks the sheet refused and never asks again" do
+    Ai::Client.adapters = { "anthropic" => fake_ai, "google" => Ai::GoogleAdapter.new }
+    allow(ENV).to receive(:fetch).and_call_original
+    allow(ENV).to receive(:fetch).with("GEMINI_API_KEY").and_return("test-key")
+    prompts = []
+
+    stub_request(:post, "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent").to_return do |request|
+      prompts << JSON.parse(request.body).dig("contents", 0, "parts", 0, "text")
+      { body: { candidates: [ { finishReason: "STOP", content: { parts: [ { text: "I can't draw that character." } ] } } ] }.to_json }
+    end
+
+    described_class.perform_now(peter.id, "4_5")
+    described_class.perform_now(peter.id, "4_5")
+
+    expect(prompts.size).to eq(2)
+    expect(prompts.first).to include("Peter")
+    expect(prompts.second).not_to include("Peter")
+    expect(peter.sheets.find_by!(age_range: "4_5")).to be_refused
+  end
+
   it "leaves the sheet pending when the provider fails, so a retry draws it" do
     allow(fake_ai).to receive(:image).and_raise(Ai::Error, "Google returned 503")
 
