@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe MakePackJob do
   include ActiveJob::TestHelper
+  include ActiveSupport::Testing::TimeHelpers
 
   let(:book) { create_peter_pan }
   let(:chapter) { book.chapters.find_by!(position: 2) }
@@ -124,6 +125,52 @@ RSpec.describe MakePackJob do
 
     expect(fake_ai.text_prompts.count { |prompt| prompt.include?("=== SECTION during_reading") }).to eq(2)
     expect(made.pack_sections.find_by!(key: "during_reading")).to be_written
+    expect(made).to be_ready_for(group.sections)
+  end
+
+  it "refuses a section after three replies with nothing usable, finishes the pack, and asks no more on a later click" do
+    fake_ai.amend_text_replies do |_number, content|
+      cues = Array(content["activities"]).find { |activity| activity["key"] == "listen_for_cues" }
+      cues ? { "activities" => [ cues.merge("cue_words" => [ "unicorn" ]) ] } : content
+    end
+
+    made = make_pack(group, chapter)
+
+    expect(fake_ai.text_prompts.count { |prompt| prompt.include?("=== SECTION during_reading") }).to eq(3)
+    expect(made.pack_sections.find_by!(key: "during_reading")).to be_refused
+    expect(made).to be_ready_for(group.sections)
+
+    travel_to(InFlight::IN_FLIGHT_FOR.from_now + 1.minute) { make_pack(group, chapter) }
+
+    expect(fake_ai.text_prompts.count { |prompt| prompt.include?("=== SECTION during_reading") }).to eq(3)
+  end
+
+  it "refuses a picture after three failed attempts to draw it and finishes the pack" do
+    shadow_attempts = 0
+
+    allow(fake_ai).to receive(:image).and_wrap_original do |original, **args|
+      next original.call(**args) unless args[:prompt].include?("for his shadow")
+
+      shadow_attempts += 1
+      raise Ai::Error, "Google returned 500"
+    end
+
+    made = make_pack(group, chapter)
+
+    expect(shadow_attempts).to eq(3)
+    expect(made.pictures.find_by!(position: 2)).to be_refused
+    expect(made).to be_ready_for(group.sections)
+  end
+
+  it "refuses, without asking, a section whose attempts ran out while it was still pending" do
+    section = make_pack(group, chapter).pack_sections.find_by!(key: "play")
+    section.update!(status: :pending, attempts: InFlight::MOST_ATTEMPTS)
+    calls = fake_ai.calls
+
+    made = travel_to(InFlight::IN_FLIGHT_FOR.from_now + 1.minute) { make_pack(group, chapter) }
+
+    expect(fake_ai.calls).to eq(calls)
+    expect(section.reload).to be_refused
     expect(made).to be_ready_for(group.sections)
   end
 

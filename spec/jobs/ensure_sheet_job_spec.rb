@@ -30,6 +30,16 @@ RSpec.describe EnsureSheetJob do
     expect { described_class.perform_now(peter.id, "4_5") }.not_to change { fake_ai.calls }
   end
 
+  it "marks the sheet refused after three failed attempts, and never asks again" do
+    allow(fake_ai).to receive(:image).and_raise(Ai::Error, "Google returned 500")
+
+    drain_jobs { described_class.perform_later(peter.id, "4_5") }
+    described_class.perform_now(peter.id, "4_5")
+
+    expect(fake_ai).to have_received(:image).exactly(3).times
+    expect(peter.sheets.find_by!(age_range: "4_5")).to be_refused
+  end
+
   it "retries a refused image once without names" do
     fake_ai.refuse_images_when { |prompt| prompt.include?("Peter") }
 

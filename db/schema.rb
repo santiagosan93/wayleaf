@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_23_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -116,6 +116,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "attempts", default: 0, null: false
     t.index ["chapter_pack_id", "key"], name: "index_pack_sections_on_chapter_pack_id_and_key", unique: true
     t.index ["chapter_pack_id"], name: "index_pack_sections_on_chapter_pack_id"
   end
@@ -128,6 +129,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "attempts", default: 0, null: false
     t.index ["chapter_pack_id", "position"], name: "index_pictures_on_chapter_pack_id_and_position", unique: true
     t.index ["chapter_pack_id"], name: "index_pictures_on_chapter_pack_id"
   end
@@ -151,6 +153,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_23_100000) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "attempts", default: 0, null: false
     t.index ["look_id", "age_range"], name: "index_sheets_on_look_id_and_age_range", unique: true
     t.index ["look_id"], name: "index_sheets_on_look_id"
   end
