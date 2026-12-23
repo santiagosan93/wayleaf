@@ -2,6 +2,7 @@ class Chapter < ApplicationRecord
   FIRST_LINE_LENGTH = 120
 
   belongs_to :book, inverse_of: :chapters
+  has_many :chapter_packs, dependent: :destroy
 
   validates :title, presence: true, length: { maximum: 200 }
   validates :position, presence: true, uniqueness: { scope: :book_id }
