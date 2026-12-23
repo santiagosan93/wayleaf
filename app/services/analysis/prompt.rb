@@ -44,15 +44,22 @@ module Analysis
       PROMPT
     end
 
+    def known_keys
+      known.map(&:key)
+    end
+
     private
 
       def earlier
         @earlier ||= @chapter.book.chapters.where(position: ...@chapter.position)
       end
 
+      def known
+        @known ||= @chapter.book.subjects.where(first_chapter_id: earlier.select(:id)).order(:id).to_a
+      end
+
       def known_subjects
-        subjects = @chapter.book.subjects.where(first_chapter_id: earlier.select(:id)).order(:id)
-        subjects.map { |subject| "- #{subject.key} (#{subject.kind}): #{subject.name}" }.join("\n").presence || "none yet"
+        known.map { |subject| "- #{subject.key} (#{subject.kind}): #{subject.name}" }.join("\n").presence || "none yet"
       end
 
       def earlier_summaries

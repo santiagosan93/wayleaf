@@ -19,6 +19,17 @@ RSpec.describe EnsureChapterAnalysedJob do
     expect(fake_ai.text_prompts.second).to include("Wendy, John and Michael live in a nursery")
   end
 
+it "lets only an already known subject change its look" do
+    described_class.perform_now(book.chapters.third.id)
+
+    first, second, third = fake_ai.text_schemas
+    expect(first[:properties]).not_to have_key(:look_changes)
+    expect(second.dig(:properties, :look_changes, :items, :properties, :key, :enum)).to eq(%w[ wendy nana nursery ])
+    expect(third.dig(:properties, :look_changes, :items, :properties, :key, :enum)).to eq(%w[ wendy nana nursery peter_pan ])
+    expect(third[:required]).to include("look_changes")
+  end
+
+
   it "stores the analysis on the chapter and the subjects and looks in the book" do
     described_class.perform_now(book.chapters.second.id)
 

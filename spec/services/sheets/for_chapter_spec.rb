@@ -46,8 +46,9 @@ RSpec.describe Sheets::ForChapter do
   end
 
   it "requires the list in the analysis schema" do
-    expect(Analysis::Schema::CHAPTER[:required]).to include("subjects_present")
-    expect(Analysis::Schema::CHAPTER[:properties][:subjects_present][:items]).to eq(type: "string")
+    schema = Analysis::Schema.chapter(%w[ wendy ])
+    expect(schema[:required]).to include("subjects_present")
+    expect(schema[:properties][:subjects_present][:items]).to eq(type: "string")
   end
 
   it "asks Claude for the list and no longer tells it to reuse known keys in new_subjects" do

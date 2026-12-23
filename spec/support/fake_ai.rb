@@ -1,7 +1,7 @@
 class FakeAi
   PNG = "\x89PNG\r\n\x1a\nfake".b.freeze
 
-  attr_reader :text_prompts, :image_prompts
+  attr_reader :text_prompts, :text_schemas, :image_prompts
 
   def self.install!
     fake = new
@@ -11,6 +11,7 @@ class FakeAi
 
   def initialize
     @text_prompts = []
+    @text_schemas = []
     @image_prompts = []
     @image_responder = ->(_prompt) { PNG }
   end
@@ -25,6 +26,7 @@ class FakeAi
 
   def text(model:, prompt:, schema:)
     @text_prompts << prompt
+    @text_schemas << schema
     number = prompt[/=== CHAPTER (\d+)/, 1]
     content = JSON.parse(Rails.root.join("spec/fixtures/ai/peter_pan_chapter_#{number}.json").read)
     Ai::Reply.new(content: content, usage: { input_tokens: 100, output_tokens: 50 })

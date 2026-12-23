@@ -12,7 +12,8 @@ module Analysis
       @chapter.with_lock do
         next @chapter if @chapter.analysed? || @chapter.analysis_refused?
 
-        reply = Ai::Client.new(:chapter_analysis).text(prompt: Prompt.new(@chapter).to_s, schema: Schema::CHAPTER)
+        prompt = Prompt.new(@chapter)
+        reply = Ai::Client.new(:chapter_analysis).text(prompt: prompt.to_s, schema: Schema.chapter(prompt.known_keys))
         reply.refused? ? @chapter.update!(analysis_refused_at: Time.current) : record(reply.content)
         @chapter
       end
@@ -33,7 +34,7 @@ module Analysis
           subject.looks.find_or_create_by!(from_chapter: @chapter) { |look| look.design_card = entry["design_card"] }
         end
 
-        analysis.fetch("look_changes").each do |entry|
+        analysis.fetch("look_changes", []).each do |entry|
           subject = book.subjects.find_by(key: entry["key"])
           subject&.looks&.find_or_create_by!(from_chapter: @chapter) { |look| look.design_card = entry["design_card"] }
         end
