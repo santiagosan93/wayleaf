@@ -31,6 +31,10 @@ module Sheets
         @look.sheets.find_or_create_by!(age_range: @age_range)
       rescue ActiveRecord::RecordNotUnique
         @look.sheets.find_by!(age_range: @age_range)
+      rescue ActiveRecord::RecordInvalid => error
+        raise unless error.record.errors.of_kind?(:age_range, :taken)
+
+        @look.sheets.find_by!(age_range: @age_range)
       end
 
       def request_image(text)
