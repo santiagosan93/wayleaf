@@ -94,6 +94,39 @@ RSpec.describe MakePackJob do
     expect(activities).not_to have_key("sound_effects")
   end
 
+  it "keeps a cue word whatever quote marks and dashes Claude used, and stores it as the chapter writes it" do
+    chapter.update!(text: "#{PackHelpers::CHAPTER_TWO_TEXT}\n“Wendy’s mother saw Peter’s shadow—fly!” said Nana.")
+
+    fake_ai.amend_text_replies do |_number, content|
+      cues = Array(content["activities"]).find { |activity| activity["key"] == "listen_for_cues" }
+      cues["cue_words"] = [ "Peter's", "\"Wendy's", "shadow-fly!", "window", "peter’s" ] if cues
+      content
+    end
+
+    make_pack(group, chapter)
+
+    activities = pack.pack_sections.find_by!(key: "during_reading").activities.index_by { |activity| activity["key"] }
+    expect(activities["listen_for_cues"]["cue_words"]).to eq([ "Peter’s", "“Wendy’s", "shadow—fly!", "window" ])
+  end
+
+  it "asks again, and does not refuse the section, when no activity in Claude's reply survives the checks" do
+    spoiled = false
+
+    fake_ai.amend_text_replies do |_number, content|
+      cues = Array(content["activities"]).find { |activity| activity["key"] == "listen_for_cues" }
+      next content if spoiled || cues.nil?
+
+      spoiled = true
+      { "activities" => [ cues.merge("cue_words" => [ "unicorn" ]) ] }
+    end
+
+    made = make_pack(group, chapter)
+
+    expect(fake_ai.text_prompts.count { |prompt| prompt.include?("=== SECTION during_reading") }).to eq(2)
+    expect(made.pack_sections.find_by!(key: "during_reading")).to be_written
+    expect(made).to be_ready_for(group.sections)
+  end
+
   it "points the picture walk at opening pictures only and scene cards at scenes only" do
     make_pack(group, chapter)
 

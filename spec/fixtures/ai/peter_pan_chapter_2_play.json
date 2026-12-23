@@ -11,6 +11,18 @@
       "picture_positions": [],
       "cue_words": [],
       "points": 0
+    },
+    {
+      "key": "charades",
+      "parts": [
+        {
+          "audience": "kids",
+          "text": "Act out Peter looking for his shadow. The others guess."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
     }
   ]
 }

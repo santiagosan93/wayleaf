@@ -7,6 +7,7 @@ module Packs
       @pack = pack
       @eligible = eligible.index_by(&:key)
       @text = pack.chapter.text
+      @plain_text = plain_marks(@text)
     end
 
     def call(entries)
@@ -36,7 +37,17 @@ module Packs
       end
 
       def words_in_text(words)
-        Array(words).map { |word| word.to_s.squish }.uniq.select { |word| word.present? && @text.match?(/\b#{Regexp.escape(word)}\b/i) }
+        Array(words).filter_map { |word| word.to_s.squish.presence }.filter_map { |word| as_written(word) }.uniq
+      end
+
+      def as_written(word)
+        pattern = plain_marks(word).split.map { |part| Regexp.escape(part) }.join("\\s+")
+        found = @plain_text.match(/(?<![[:alnum:]])#{pattern}(?![[:alnum:]])/i)
+        @text[found.begin(0), found[0].length] if found
+      end
+
+      def plain_marks(text)
+        text.tr("‘’‛ʼ", "'").tr("“”„‟", "\"").tr("‐‑‒–—―", "-")
       end
 
       def positions_for(registry, positions)

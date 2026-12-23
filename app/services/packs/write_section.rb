@@ -31,7 +31,10 @@ module Packs
         reply = Ai::Client.new(:pack_section).text(prompt: prompt.to_s, schema: SectionSchema.build(eligible.map(&:key)))
         return if reply.refused?
 
-        SectionActivities.new(@pack, eligible).call(reply.content["activities"]).presence
+        activities = SectionActivities.new(@pack, eligible).call(reply.content["activities"])
+        raise Ai::Error, "the section reply had no usable activity" if activities.empty?
+
+        activities
       end
   end
 end
