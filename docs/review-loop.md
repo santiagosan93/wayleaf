@@ -17,10 +17,33 @@ Every finding from a PR should make the next PR less likely to have the same kin
 
 The log's "Home" column is the check: a row that says "none yet" is the backlog for the next retro.
 
+## Severity
+
+- **High:** wrong data is saved, or the grown-up sees an error page.
+- **Medium:** an action fails without saying so, or typed input is lost.
+- **Low:** cosmetic, or it needs an unusual sequence such as several tabs, a held request or millisecond timing.
+
+Judge a finding by how likely a normal grown-up is to hit it, not only by whether it can happen. A finding that needs a far-fetched sequence and loses no data is low, however correct it is. A visible problem in ordinary use, such as a title clipped on a phone, is worth fixing.
+
 ## When to stop
 
-Each verify round (the builder's self-check, then a blind checker and `/code-review high` on the head) gets a row in the "Rounds" table of [review-log.md](review-log.md).
+1. The builder builds, runs every matching checklist and `bin/verify-all`, and opens the PR. Its self-check gets a row in the "Rounds" table of [review-log.md](review-log.md).
+2. `/code-review high` runs on the head. The lead checks each finding against the code and gives it a severity from the scale above. Every finding gets a row in the log.
+3. Only high findings go back, to a fresh builder. Medium and low findings become inline PR review comments, which the owner dismisses or asks to have implemented.
+4. Repeat steps 2 and 3 while a review finds a high, with **at most three reviews per PR**. After the third review, stop. Any high still open goes to the owner as a PR comment marked high, not into another round.
+5. The PR goes to the owner when a review finds no high, or after the third review.
 
-- Keep doing rounds while a round finds a new kind of bug (a checklist gap or a new rule), or finds bugs under items the checklist already has. The second kind means the builder's self-check missed something it was told to look for.
-- The PR is ready when a blind checker plus `/code-review high` on the head find nothing above low severity.
-- Low-severity findings go in the log, not into another round.
+The lead never starts a round for medium or low findings on its own judgment. A blind checker runs only when the owner asks for one. Checklist evals (`eval-checklist`) are not part of this loop. They run as a separate batch, for example overnight.
+
+The cap exists because rounds feed themselves. PR 3 ran six rounds over about four hours, chasing ever-rarer bugs. In PR 5, the fix for one round's high caused the next round's high.
+
+### PR comment format
+
+Write each comment for someone who did not watch the review run:
+
+- a bold title saying what the grown-up experiences;
+- **Background:** what this code does in the product, in plain words;
+- **What goes wrong:** the numbered steps a grown-up takes;
+- **Why it happens:** the cause, briefly;
+- **How bad:** the severity and why;
+- **Suggested fix.**
