@@ -19,6 +19,9 @@ module InFlight
 
       increment!(:attempts)
       ask.call
+    rescue Ai::Unavailable
+      decrement!(:attempts)
+      raise
     rescue Ai::Error
       attempts >= MOST_ATTEMPTS ? :out_of_attempts : raise
     end

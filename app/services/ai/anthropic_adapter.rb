@@ -32,7 +32,7 @@ module Ai
       def create_message(model, prompt, schema)
         Timeout.timeout(TIMEOUT + 30) { send_message(model, prompt, schema) }
       rescue Timeout::Error
-        raise Error, "Anthropic did not answer in time"
+        raise Unavailable, "Anthropic did not answer in time"
       end
 
       def send_message(model, prompt, schema)
@@ -45,7 +45,7 @@ module Ai
           messages: [ { role: "user", content: prompt } ]
         )
       rescue *TRANSIENT_ERRORS => error
-        raise Error, "Anthropic failed: #{error.class}"
+        raise Unavailable, "Anthropic failed: #{error.class}"
       end
 
       def parse(text)

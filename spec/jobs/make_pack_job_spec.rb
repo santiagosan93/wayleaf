@@ -145,20 +145,33 @@ RSpec.describe MakePackJob do
     expect(fake_ai.text_prompts.count { |prompt| prompt.include?("=== SECTION during_reading") }).to eq(3)
   end
 
-  it "refuses a picture after three failed attempts to draw it and finishes the pack" do
-    shadow_attempts = 0
+  it "leaves a picture and a section pending through a provider outage, and makes them on a later click" do
+    stub_const("MakePackJob::MOST_POLLS", 2)
+    outage = true
 
     allow(fake_ai).to receive(:image).and_wrap_original do |original, **args|
-      next original.call(**args) unless args[:prompt].include?("for his shadow")
+      raise Ai::Unavailable, "Google returned 429" if outage && args[:prompt].include?("for his shadow")
 
-      shadow_attempts += 1
-      raise Ai::Error, "Google returned 500"
+      original.call(**args)
+    end
+
+    allow(fake_ai).to receive(:text).and_wrap_original do |original, **args|
+      raise Ai::Unavailable, "Anthropic failed: Anthropic::Errors::RateLimitError" if outage && args[:prompt].include?("=== SECTION play")
+
+      original.call(**args)
     end
 
     made = make_pack(group, chapter)
 
-    expect(shadow_attempts).to eq(3)
-    expect(made.pictures.find_by!(position: 2)).to be_refused
+    expect(made.pictures.find_by!(position: 2)).to be_pending
+    expect(made.pack_sections.find_by!(key: "play")).to be_pending
+    expect(Packs::Status.for(group)[chapter.id]).to eq(:missing)
+
+    outage = false
+    made = travel_to(InFlight::IN_FLIGHT_FOR.from_now + 1.minute) { make_pack(group, chapter) }
+
+    expect(made.pictures.find_by!(position: 2)).to be_drawn
+    expect(made.pack_sections.find_by!(key: "play")).to be_written
     expect(made).to be_ready_for(group.sections)
   end
 

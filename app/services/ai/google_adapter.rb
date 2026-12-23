@@ -4,6 +4,7 @@ module Ai
   class GoogleAdapter
     ENDPOINT = "https://generativelanguage.googleapis.com/v1beta"
     READ_TIMEOUT = 300
+    BUSY_STATUSES = /\A(408|429|5\d\d)\z/
     NETWORK_ERRORS = [
       Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout, Net::HTTPBadResponse, Net::ProtocolError,
       SocketError, EOFError, IOError, SystemCallError, OpenSSL::SSL::SSLError
@@ -39,13 +40,18 @@ module Ai
           Net::HTTP.start(uri.host, uri.port, use_ssl: true, read_timeout: READ_TIMEOUT) { |http| http.request(request) }
         end
 
-        raise Error, "Google returned #{response.code}: #{response.body.to_s.first(300)}" unless response.is_a?(Net::HTTPSuccess)
+        failed(response) unless response.is_a?(Net::HTTPSuccess)
 
         JSON.parse(response.body)
       rescue *NETWORK_ERRORS => error
-        raise Error, "Google request failed: #{error.class}"
+        raise Unavailable, "Google request failed: #{error.class}"
       rescue JSON::ParserError
         raise Error, "Google returned a body that does not parse"
+      end
+
+      def failed(response)
+        error = response.code.match?(BUSY_STATUSES) ? Unavailable : Error
+        raise error, "Google returned #{response.code}: #{response.body.to_s.first(300)}"
       end
   end
 end

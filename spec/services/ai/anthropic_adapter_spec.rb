@@ -49,35 +49,35 @@ RSpec.describe Ai::AnthropicAdapter do
       described_class.new.text(model: "claude-opus-5-5", prompt: "analyse", schema: schema)
     end
 
-    it "turns a server error into Ai::Error" do
+    it "turns a server error into Ai::Unavailable" do
       stub_request(:post, url).to_return(status: 500, headers: json, body: "{}")
 
-      expect { call }.to raise_error(Ai::Error, /InternalServerError/)
+      expect { call }.to raise_error(Ai::Unavailable, /InternalServerError/)
     end
 
-    it "turns a rate limit into Ai::Error" do
+    it "turns a rate limit into Ai::Unavailable" do
       stub_request(:post, url).to_return(status: 429, headers: json, body: "{}")
 
-      expect { call }.to raise_error(Ai::Error, /RateLimitError/)
+      expect { call }.to raise_error(Ai::Unavailable, /RateLimitError/)
     end
 
-    it "gives up on a call that never answers and raises Ai::Error" do
+    it "gives up on a call that never answers and raises Ai::Unavailable" do
       stub_const("Ai::AnthropicAdapter::TIMEOUT", -29.9)
       stub_request(:post, url).to_return { sleep 2 }
 
-      expect { call }.to raise_error(Ai::Error, /did not answer in time/)
+      expect { call }.to raise_error(Ai::Unavailable, /did not answer in time/)
     end
 
-    it "turns a timeout into Ai::Error" do
+    it "turns a timeout into Ai::Unavailable" do
       stub_request(:post, url).to_timeout
 
-      expect { call }.to raise_error(Ai::Error, /Timeout|Connection/)
+      expect { call }.to raise_error(Ai::Unavailable, /Timeout|Connection/)
     end
 
-    it "turns a dropped connection into Ai::Error" do
+    it "turns a dropped connection into Ai::Unavailable" do
       stub_request(:post, url).to_raise(Errno::ECONNRESET)
 
-      expect { call }.to raise_error(Ai::Error, /ConnectionError/)
+      expect { call }.to raise_error(Ai::Unavailable, /ConnectionError/)
     end
 
     it "treats a reply cut off at max_tokens as an error, not a refusal" do
