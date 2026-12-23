@@ -102,13 +102,18 @@ Landed on 2026-12-22 as GitHub PR #10.
 
 ## PR 5: make a pack
 
-- [ ] Depends on: PR 3, PR 4.
-- [ ] Files: `db/migrate/`, `app/models/` (`chapter_pack`, `picture`, `pack_section`), `app/jobs/`, `app/services/packs/`, `app/views/reading_groups/`, `spec/`.
-- [ ] Change: `chapter_packs`, `pictures` and `pack_sections` tables. "Make pack" ensures the chapter pack for the chapter and age range, its 3 to 5 pictures, and the chosen sections, each section's activities taken from the activity table and written so they feel playful, never like homework. A plain spinner shows while it runs, and the chapter is marked ready when nothing it needs is pending. A refused picture leaves the pack finished without it. A second group with the same age range gets the stored pack immediately.
-- [ ] Result you see: clicking "make pack" on chapter 1 shows a spinner, then the chapter shows as ready. A second 4 to 5 group sees chapter 1 already ready.
-- [ ] Unit: job and request specs with recorded AI responses cover making a pack, reuse by a second group, and a refused picture.
-- [ ] Live: in the verify instance, make *Peter Pan* chapter 1 for a 4 to 5 group against the real APIs, then open a second 4 to 5 group. Pass if the first shows ready with every picture drawn or marked refused, and the second shows ready with zero new API calls.
-- [ ] Perf: wall time and API cost for one pack, with and without existing sheets. Fail if a pack with existing sheets takes more than 3 minutes.
+- [x] Depends on: PR 3, PR 4.
+- [x] Files: `db/migrate/`, `app/models/` (`chapter_pack`, `picture`, `pack_section`), `app/jobs/`, `app/services/packs/`, `app/views/reading_groups/`, `spec/`.
+- [x] Change: `chapter_packs`, `pictures` and `pack_sections` tables. "Make pack" ensures the chapter pack for the chapter and age range, its 3 to 5 pictures, and the chosen sections, each section's activities taken from the activity table and written so they feel playful, never like homework. A plain spinner shows while it runs, and the chapter is marked ready when nothing it needs is pending. A refused picture leaves the pack finished without it. A second group with the same age range gets the stored pack immediately.
+- [x] Result you see: clicking "make pack" on chapter 1 shows a spinner, then the chapter shows as ready. A second 4 to 5 group sees chapter 1 already ready.
+- [x] Unit: job and request specs with recorded AI responses cover making a pack, reuse by a second group, and a refused picture.
+- [x] Live: in the verify instance, make *Peter Pan* chapter 1 for a 4 to 5 group against the real APIs, then open a second 4 to 5 group. Pass if the first shows ready with every picture drawn or marked refused, and the second shows ready with zero new API calls.
+- [x] Perf: wall time and API cost for one pack, with and without existing sheets. Fail if a pack with existing sheets takes more than 3 minutes.
+- Unit result: 423 examples green, including job specs for a cold pack, reuse by a second group and a refused picture, request specs for every state, and concurrency specs for double clicks and removal races.
+- Live result: Peter Pan chapter 1 at 4 to 5, real Anthropic and Google APIs. Cold pack: 1 analysis, 10 sheets, 1 scene plan, 6 pictures (5 scenes and 1 coloring page), 6 sections, all drawn or written, none refused. A second 4 to 5 group saw it ready with 0 new calls. Evidence in `tmp/verify-evidence/pr5/` (`live-run1`, `live-ui`).
+- Perf (rates: Opus 5.5 US$4 in and US$20 out per MTok, Flash Image US$0.50 in and US$60 out per MTok, from `usageMetadata`): cold pack about US$1.85 and about 5 minutes with one call at a time. Warm pack (analysis and sheets kept): 13 calls, US$0.93, 210.6 s one call at a time, but 52 s from click to last write through the app, where the jobs run side by side. The 3 minute limit is judged on the app figure. Per call: scene plan US$0.05 (12 to 16 s), picture US$0.086 to 0.097 (8 to 13 s), section US$0.043 to 0.083 (8 to 36 s). Total real spend for the PR about US$3.9, including hung and aborted calls.
+- Seen in the pictures: characters match their sheets, the "strange light" is drawn as a light and not a boy (PR 4's prompt fix works), the coloring page is clean line art with no text, only the first scene (a garden) is an opening picture and Peter appears only in scene 5. Findings, all low: garbled text-like scribbles on a paper in picture 3, a morning moment drawn at night, and 2 beds on the nursery sheet against 3 in the scenes.
+- For PR 6: the scene plan stores `names` per scene and the coloring page, the sections store activities with `picture_positions`, and pictures are numbered by `position`.
 
 ## Prototype B: how PDFs are made
 
@@ -144,5 +149,5 @@ Throwaway scripts in `tmp/prototypes/pdf/`. They decide between drawing the PDF 
 
 - Chapter lists from EPUB tables of contents were checked on four books: Gutenberg's *Peter Pan* and *Oz*, Standard Ebooks' *Peter and Wendy*, and *The Hobbit*. Other EPUBs may nest or split chapters differently. The chapter check only covers removing entries, and a chapter cut in the wrong place can't be fixed in the first version.
 - The catalog trusts the first uploaded copy of each Gutenberg book, as product.md says.
-- The cost and time limits in PR 5 and PR 6 are guesses until PR 4 records a baseline.
+- The time limits in PR 6 are guesses until it records its own baseline.
 - Automatic flagging of scary pictures is not in any PR, as product.md says.

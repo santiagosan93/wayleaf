@@ -91,6 +91,7 @@ begin
   buttons = {
     "Remove group" => { open: -> { "/reading_groups/#{LibrarySetup.group(page, shelf, 'Failing saves')}" }, path: "/reading_groups/", confirm: true, kept: -> { !LibrarySetup.group_id(shelf, "Failing saves").empty? } },
     "Remove book" => { open: -> { "/grown_up_books/#{shelf}" }, path: "/grown_up_books/", confirm: true, kept: -> { !q("select 1 from grown_up_books where id = #{shelf}").empty? } },
+    "Make pack" => { open: -> { "/reading_groups/#{LibrarySetup.group(page, shelf, 'Failing saves')}" }, path: "/pack", confirm: false, first: true, kept: -> { q("select count(*) from chapter_packs") == "0" } },
     "Sign out" => { open: -> { "/grown_up_books/#{shelf}" }, path: "/sign_out", confirm: false, kept: -> { page.has_button?("Sign out", wait: 0) } }
   }
 
@@ -99,7 +100,10 @@ begin
       2.times do |round|
         page.visit(setup[:open].call)
         how[:break].call(setup[:path])
-        setup[:confirm] ? page.accept_confirm { page.click_button(button) } : page.click_button(button)
+        if setup[:first] then page.first(:button, button).click
+        elsif setup[:confirm] then page.accept_confirm { page.click_button(button) }
+        else page.click_button(button)
+        end
         said = how[:says].call
         restored = page.has_button?(button, disabled: false, wait: 5)
         kept = setup[:kept].call
