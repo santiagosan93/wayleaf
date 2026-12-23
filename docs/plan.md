@@ -87,13 +87,18 @@ Landed on 2026-12-22 as GitHub PR #10.
 
 ## PR 4: AI client, chapter analysis and reference sheets
 
-- [ ] Depends on: PR 2.
-- [ ] Files: `db/migrate/`, `app/models/` (`subject`, `look`, `sheet`, `chapter`), `app/services/ai/`, `app/jobs/`, `config/`, `spec/`.
-- [ ] Change: one `Ai::Client` with an Anthropic adapter (text) and a Google adapter (images), each task naming its model in config as `provider:model`. `subjects`, `looks` and `sheets` tables. An "ensure chapter analysed" job that analyses earlier chapters first and stores the result on the chapter, and an "ensure sheet" job that draws a reference sheet for a look and age range. Both read what exists and make only what's missing, so running them twice changes nothing. The nameless retry from the trial is kept for refused images.
-- [ ] Result you see: no new screen. In a console, asking for chapter 2 of *Peter Pan* at 4 to 5 analyses chapters 1 and 2 and leaves sheets for every character and place they introduce.
-- [ ] Unit: job specs with recorded AI responses (no network) check the order of analysis, that a second run makes no calls, and that a refused image is retried without names.
-- [ ] Live: in the verify instance, run the jobs for *Peter Pan* chapters 1 and 2 at 4 to 5 against the real APIs. Pass if every subject in those chapters has a drawn sheet attached, a second run makes zero API calls, and no sheet shows a character who first appears after chapter 2.
-- [ ] Perf: API cost and wall time for that run. Record both as the baseline for PR 5.
+- [x] Depends on: PR 2.
+- [x] Files: `db/migrate/`, `app/models/` (`subject`, `look`, `sheet`, `chapter`), `app/services/ai/`, `app/jobs/`, `config/`, `spec/`.
+- [x] Change: one `Ai::Client` with an Anthropic adapter (text) and a Google adapter (images), each task naming its model in config as `provider:model`. `subjects`, `looks` and `sheets` tables. An "ensure chapter analysed" job that analyses earlier chapters first and stores the result on the chapter, and an "ensure sheet" job that draws a reference sheet for a look and age range. Both read what exists and make only what's missing, so running them twice changes nothing. The nameless retry from the trial is kept for refused images.
+- [x] Result you see: no new screen. In a console, asking for chapter 2 of *Peter Pan* at 4 to 5 analyses chapters 1 and 2 and leaves sheets for every character, place and object that appears in chapter 2.
+- [x] Unit: job specs with recorded AI responses (no network) check the order of analysis, that a second run makes no calls, and that a refused image is retried without names.
+- [x] Live: in the verify instance, run the jobs for *Peter Pan* chapters 1 and 2 at 4 to 5 against the real APIs. Pass if every subject present in those chapters has a drawn sheet attached, a second run makes zero API calls, and no sheet shows a character who first appears after chapter 2.
+- [x] Perf: API cost and wall time for that run. Record both as the baseline for PR 5.
+- Unit result: 24 new examples across `spec/jobs/` and `spec/services/` (analysis order, second run makes no calls, refused image retried without names, refused twice is `refused`, no sheet for a later subject, second look from the chapter where it changes). No network: WebMock blocks it and a fake adapter replays recorded responses from `spec/fixtures/ai/`.
+- Live result (2026-12-22, *Peter Pan* chapters 1 and 2, age range 4 to 5, `claude-opus-5-5` and `gemini-3.1-flash-image`): 2 analysis calls found 16 subjects (11 introduced in chapter 1, 5 in chapter 2). All 16 have a drawn sheet. One image was refused with names and drawn by the nameless retry. The second run made 0 API calls. No sheet belongs to a subject first seen after chapter 2.
+- Perf baseline for PR 5: total US$1.52 and 191 s wall time, run one sheet at a time. Measured per call: chapter analysis US$0.064 to 0.093 (6.9k to 7.5k input tokens, 1.7k to 3.3k output tokens, 16 to 40 s); reference sheet US$0.085 per drawn image (about 170 input and 1,400 output tokens, 8 s, drawn from `usageMetadata`); a refused attempt about US$0.0001 (prompt tokens only, 7 s). Rates used: Opus 5.5 US$4 in and US$20 out per MTok, Flash Image US$0.50 in and US$60 out per MTok. A new age range for the same chapters costs about US$1.36 in sheets and no analysis.
+- Seen in the sheets: the analysis calls "Peter's shadow" and "strange light" subjects (the light was drawn as a boy), "Neverland" shows a pirate ship before the book reaches it, and one object sheet drew a label that spells out text. These are for PR 5's analysis prompt to tighten.
+
 
 ## PR 5: make a pack
 

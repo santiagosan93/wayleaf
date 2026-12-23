@@ -1,0 +1,13 @@
+{
+  "summary": "Wendy, John and Michael live in a nursery with their nurse Nana. A boy's shadow is caught in the window.",
+  "new_subjects": [
+    { "key": "wendy", "kind": "character", "name": "Wendy Darling",
+      "design_card": { "book_description": "A girl in a nightgown.", "signature_colours": "pale blue and white", "signature_detail": "a blue hair ribbon", "build": "small girl" } },
+    { "key": "nana", "kind": "character", "name": "Nana",
+      "design_card": { "book_description": "A big Newfoundland dog nurse.", "signature_colours": "black and white", "signature_detail": "a frilly nurse cap", "build": "large dog" } },
+    { "key": "nursery", "kind": "place", "name": "The Nursery",
+      "design_card": { "book_description": "A cosy bedroom for three children.", "signature_colours": "pink and cream", "signature_detail": "three beds, a cuckoo clock, a fireplace", "build": "wide room" } }
+  ],
+  "look_changes": [],
+  "subjects_present": [ "wendy", "nana", "nursery" ]
+}

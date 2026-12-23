@@ -1,0 +1,11 @@
+{
+  "summary": "The children fly toward Never Land and see a pirate ship.",
+  "new_subjects": [
+    { "key": "captain_hook", "kind": "character", "name": "Captain Hook",
+      "design_card": { "book_description": "A pirate with an iron hook.", "signature_colours": "crimson and black", "signature_detail": "an iron hook", "build": "tall man" } }
+  ],
+  "look_changes": [
+    { "key": "wendy", "design_card": { "book_description": "Wendy now wears a leaf dress.", "signature_colours": "green", "signature_detail": "a leaf dress", "build": "small girl" } }
+  ],
+  "subjects_present": [ "peter_pan", "wendy", "captain_hook" ]
+}

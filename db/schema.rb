@@ -63,6 +63,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
     t.datetime "analyzed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "analysis_refused_at"
     t.index ["book_id", "position"], name: "index_chapters_on_book_id_and_position", unique: true
     t.index ["book_id"], name: "index_chapters_on_book_id"
   end
@@ -87,6 +88,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
     t.index ["google_uid"], name: "index_grown_ups_on_google_uid", unique: true
   end
 
+  create_table "looks", force: :cascade do |t|
+    t.bigint "subject_id", null: false
+    t.bigint "from_chapter_id", null: false
+    t.jsonb "design_card", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["from_chapter_id"], name: "index_looks_on_from_chapter_id"
+    t.index ["subject_id", "from_chapter_id"], name: "index_looks_on_subject_id_and_from_chapter_id", unique: true
+    t.index ["subject_id"], name: "index_looks_on_subject_id"
+  end
+
   create_table "reading_groups", force: :cascade do |t|
     t.bigint "grown_up_book_id", null: false
     t.string "name", null: false
@@ -100,11 +112,39 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
     t.index ["grown_up_book_id"], name: "index_reading_groups_on_grown_up_book_id"
   end
 
+  create_table "sheets", force: :cascade do |t|
+    t.bigint "look_id", null: false
+    t.string "age_range", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["look_id", "age_range"], name: "index_sheets_on_look_id_and_age_range", unique: true
+    t.index ["look_id"], name: "index_sheets_on_look_id"
+  end
+
+  create_table "subjects", force: :cascade do |t|
+    t.bigint "book_id", null: false
+    t.string "kind", null: false
+    t.string "key", null: false
+    t.string "name", null: false
+    t.bigint "first_chapter_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["book_id", "key"], name: "index_subjects_on_book_id_and_key", unique: true
+    t.index ["book_id"], name: "index_subjects_on_book_id"
+    t.index ["first_chapter_id"], name: "index_subjects_on_first_chapter_id"
+  end
+
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "books", "grown_ups", column: "uploader_id"
   add_foreign_key "chapters", "books"
   add_foreign_key "grown_up_books", "books"
   add_foreign_key "grown_up_books", "grown_ups"
+  add_foreign_key "looks", "chapters", column: "from_chapter_id"
+  add_foreign_key "looks", "subjects"
   add_foreign_key "reading_groups", "grown_up_books"
+  add_foreign_key "sheets", "looks"
+  add_foreign_key "subjects", "books"
+  add_foreign_key "subjects", "chapters", column: "first_chapter_id"
 end
