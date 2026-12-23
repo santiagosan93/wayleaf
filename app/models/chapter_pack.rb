@@ -8,13 +8,32 @@ class ChapterPack < ApplicationRecord
   validates :age_range, inclusion: { in: AgeRange.keys }, uniqueness: { scope: :chapter_id }
 
   def self.for(chapter, age_range)
-    find_or_create_by!(chapter: chapter, age_range: age_range)
-  rescue ActiveRecord::RecordNotUnique
-    find_by!(chapter: chapter, age_range: age_range)
-  rescue ActiveRecord::RecordInvalid => error
-    raise unless error.record.errors.of_kind?(:age_range, :taken)
+    now = Time.current
+    insert({ chapter_id: chapter.id, age_range: age_range, created_at: now, updated_at: (WORKING_FOR + 1.second).ago }, unique_by: %i[ chapter_id age_range ])
+    find_by!(chapter_id: chapter.id, age_range: age_range)
+  end
 
-    find_by!(chapter: chapter, age_range: age_range)
+  def picture_for(planned)
+    pictures.find_or_create_by!(position: planned["position"]) do |picture|
+      picture.kind = planned["kind"]
+      picture.plan = planned.except("kind")
+    end
+  rescue ActiveRecord::RecordNotUnique
+    pictures.find_by!(position: planned["position"])
+  rescue ActiveRecord::RecordInvalid => error
+    raise unless error.record.errors.of_kind?(:position, :taken)
+
+    pictures.find_by!(position: planned["position"])
+  end
+
+  def section_for(key)
+    pack_sections.find_or_create_by!(key: key)
+  rescue ActiveRecord::RecordNotUnique
+    pack_sections.find_by!(key: key)
+  rescue ActiveRecord::RecordInvalid => error
+    raise unless error.record.errors.of_kind?(:key, :taken)
+
+    pack_sections.find_by!(key: key)
   end
 
   def planned?
@@ -24,7 +43,8 @@ class ChapterPack < ApplicationRecord
   def planned_pictures
     return [] unless planned?
 
-    scene_plan.fetch("scenes").map { |scene| scene.merge("kind" => "scene") } + Array(scene_plan["coloring"]&.merge("kind" => "coloring"))
+    scenes = scene_plan.fetch("scenes").map { |scene| scene.merge("kind" => "scene") }
+    scenes + [ scene_plan["coloring"]&.merge("kind" => "coloring") ].compact
   end
 
   def pictures_finished?
@@ -41,6 +61,14 @@ class ChapterPack < ApplicationRecord
 
   def being_worked_on?
     updated_at > WORKING_FOR.ago
+  end
+
+  def keep_working!
+    update_columns(updated_at: Time.current)
+  end
+
+  def stop_working!
+    update_columns(updated_at: (WORKING_FOR + 1.second).ago)
   end
 
   def state_for(keys)

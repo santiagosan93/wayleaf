@@ -19,6 +19,11 @@ class Chapter < ApplicationRecord
     book.chapters.where(position: ..position)
   end
 
+  def earlier_summaries
+    summaries = book.chapters.where(position: ...position).map { |chapter| "Chapter #{chapter.position}: #{chapter.analysis&.dig('summary')}" }
+    summaries.join("\n").presence || "none yet"
+  end
+
   def first_line
     paragraphs = text.split(/\n{2,}/).map(&:squish).reject(&:blank?)
     body = paragraphs.drop_while { |paragraph| title.squish.downcase.include?(paragraph.downcase) }

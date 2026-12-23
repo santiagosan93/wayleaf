@@ -1,0 +1,121 @@
+{
+  "activities": [
+    {
+      "key": "listen_for_cues",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "When you read a cue word, point at the kids."
+        },
+        {
+          "audience": "kids",
+          "text": "window, shadow"
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [
+        "window",
+        "shadow",
+        "unicorn"
+      ],
+      "points": 5
+    },
+    {
+      "key": "sound_effects",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Make a sound."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [
+        "unicorn"
+      ],
+      "points": 5
+    },
+    {
+      "key": "action_moves",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Flap your arms at the cue word."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [
+        "fly"
+      ],
+      "points": 5
+    },
+    {
+      "key": "hold_up_the_scene_card",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Kids hold up the scene card that matches."
+        }
+      ],
+      "picture_positions": [
+        1,
+        2,
+        3,
+        6
+      ],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "listening_bingo",
+      "parts": [
+        {
+          "audience": "kids",
+          "text": "window  shadow  fly"
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [
+        "window",
+        "shadow",
+        "fly"
+      ],
+      "points": 10
+    },
+    {
+      "key": "finish_the_line",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Stop before the end of the line and let the kids say it."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "pause_and_predict",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Stop after Peter finds the shadow. Ask: what will he do?"
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "quiz_time",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Ten questions about the chapter."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    }
+  ]
+}

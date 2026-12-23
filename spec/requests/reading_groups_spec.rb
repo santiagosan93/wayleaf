@@ -70,8 +70,7 @@ RSpec.describe "Reading groups" do
       expect(page.css("ol li").map { |item| item.at_css("p.font-medium").text.squish }).to eq([ "Chapter I Start here", "Chapter II", "Chapter III" ])
       expect(page.css("ol li p.truncate").map(&:text)).to all(eq("Once upon a time."))
       expect(response.body.scan("Start here").size).to eq(1)
-      expect(page.css("button[disabled]").map { |button| button.text.squish }).to all(start_with("Make pack"))
-      expect(page.css("button[disabled]").size).to eq(3)
+      expect(page.css("ol li button").map { |button| button.text.squish }).to eq([ "Make pack" ] * 3)
       expect(page.css("input[type=checkbox][name='reading_group[sections][]']").map { |box| box["id"] }).to eq(ActivitySection.keys.map { |key| "section_#{key}" })
       expect(page.css("input[type=checkbox][checked]").size).to eq(6)
     end

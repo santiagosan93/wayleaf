@@ -1,6 +1,7 @@
 class Picture < ApplicationRecord
+  include InFlight
+
   KINDS = %w[ scene coloring ].freeze
-  STALE_AFTER = 5.minutes
 
   belongs_to :chapter_pack
 
@@ -15,9 +16,5 @@ class Picture < ApplicationRecord
 
   def finished?
     drawn? || refused?
-  end
-
-  def stale?
-    pending? && updated_at < STALE_AFTER.ago
   end
 end

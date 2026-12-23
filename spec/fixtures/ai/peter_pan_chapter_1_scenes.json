@@ -1,0 +1,35 @@
+{
+  "scenes": [
+    {
+      "moment": "Wendy, John and Michael play in the nursery with Nana watching.",
+      "subject_keys": [
+        "wendy",
+        "nana",
+        "nursery"
+      ],
+      "opening": true
+    },
+    {
+      "moment": "Nana tucks the children into bed.",
+      "subject_keys": [
+        "nana",
+        "nursery"
+      ],
+      "opening": false
+    },
+    {
+      "moment": "A shadow slips past the window.",
+      "subject_keys": [
+        "nursery"
+      ],
+      "opening": false
+    }
+  ],
+  "coloring": {
+    "moment": "Wendy and Nana together.",
+    "subject_keys": [
+      "wendy",
+      "nana"
+    ]
+  }
+}

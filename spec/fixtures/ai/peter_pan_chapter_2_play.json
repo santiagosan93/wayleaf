@@ -1,0 +1,16 @@
+{
+  "activities": [
+    {
+      "key": "home_scavenger_hunt",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Find something round, like the moon."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    }
+  ]
+}

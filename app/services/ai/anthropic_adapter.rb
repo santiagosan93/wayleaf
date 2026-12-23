@@ -21,7 +21,7 @@ module Ai
       Reply.new(content: parse(block.text), usage: usage)
     end
 
-    def image(model:, prompt:)
+    def image(model:, prompt:, references: [])
       raise Error, "Anthropic does not draw images"
     end
 

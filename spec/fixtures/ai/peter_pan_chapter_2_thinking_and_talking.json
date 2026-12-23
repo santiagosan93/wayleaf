@@ -1,0 +1,28 @@
+{
+  "activities": [
+    {
+      "key": "what_would_you_do",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "What would you do if a boy flew in your window?"
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "would_you_rather",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Would you rather fly or have a shadow that runs away?"
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    }
+  ]
+}

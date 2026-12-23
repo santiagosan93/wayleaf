@@ -23,8 +23,8 @@ module Ai
       call(:text) { adapter.text(model: @model, prompt: prompt, schema: schema) }
     end
 
-    def image(prompt:)
-      call(:image) { adapter.image(model: @model, prompt: prompt) }
+    def image(prompt:, references: [])
+      call(:image) { adapter.image(model: @model, prompt: prompt, references: references) }
     end
 
     private

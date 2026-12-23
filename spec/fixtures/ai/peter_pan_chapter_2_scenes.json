@@ -1,0 +1,44 @@
+{
+  "scenes": [
+    {
+      "moment": "Wendy sits up in bed in the nursery as a boy climbs in through the window.",
+      "subject_keys": [
+        "wendy",
+        "nursery",
+        "peter_pan"
+      ],
+      "opening": true
+    },
+    {
+      "moment": "Peter looks for his shadow under the beds.",
+      "subject_keys": [
+        "peter_pan",
+        "nursery"
+      ],
+      "opening": true
+    },
+    {
+      "moment": "Wendy sews the shadow back onto Peter's feet.",
+      "subject_keys": [
+        "wendy",
+        "peter_pan",
+        "tinker_bell"
+      ],
+      "opening": false
+    },
+    {
+      "moment": "A little light zooms around the room.",
+      "subject_keys": [
+        "tinker_bell"
+      ],
+      "opening": false
+    }
+  ],
+  "coloring": {
+    "moment": "Peter and Wendy stand side by side.",
+    "subject_keys": [
+      "peter_pan",
+      "wendy"
+    ]
+  }
+}

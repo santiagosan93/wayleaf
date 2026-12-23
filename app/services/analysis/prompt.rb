@@ -50,7 +50,7 @@ module Analysis
         #{known_subjects}
 
         Earlier chapters so far:
-        #{earlier_summaries}
+        #{@chapter.earlier_summaries}
 
         === CHAPTER #{@chapter.position}: #{@chapter.title} ===
         #{@chapter.text}
@@ -73,10 +73,6 @@ module Analysis
 
       def known_subjects
         known.map { |subject| "- #{subject.key} (#{subject.kind}): #{subject.name}" }.join("\n").presence || "none yet"
-      end
-
-      def earlier_summaries
-        earlier.map { |chapter| "Chapter #{chapter.position}: #{chapter.analysis&.dig('summary')}" }.join("\n").presence || "none yet"
       end
   end
 end

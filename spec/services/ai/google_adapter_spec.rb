@@ -19,6 +19,17 @@ RSpec.describe Ai::GoogleAdapter do
     expect(stub).to have_been_requested.once
   end
 
+  it "sends the reference images before the prompt" do
+    stub = stub_request(:post, url).with { |request|
+      parts = JSON.parse(request.body).dig("contents", 0, "parts")
+      parts.size == 2 && parts[0].dig("inlineData", "mimeType") == "image/png" && Base64.decode64(parts[0].dig("inlineData", "data")) == "sheet" && parts[1]["text"] == "a scene"
+    }.to_return(body: { candidates: [ { content: { parts: [ { inlineData: { mimeType: "image/png", data: Base64.strict_encode64("x") } } ] } } ] }.to_json)
+
+    described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a scene", references: [ Ai::Reference.new(bytes: "sheet", content_type: "image/png") ])
+
+    expect(stub).to have_been_requested.once
+  end
+
   it "returns the mime type of the image" do
     stub_request(:post, url).to_return(
       body: { candidates: [ { content: { parts: [ { inlineData: { mimeType: "image/jpeg", data: Base64.strict_encode64("jpg") } } ] } } ] }.to_json

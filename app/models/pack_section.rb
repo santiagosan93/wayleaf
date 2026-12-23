@@ -1,5 +1,5 @@
 class PackSection < ApplicationRecord
-  STALE_AFTER = 5.minutes
+  include InFlight
 
   belongs_to :chapter_pack
 
@@ -11,9 +11,5 @@ class PackSection < ApplicationRecord
 
   def finished?
     written? || refused?
-  end
-
-  def stale?
-    pending? && updated_at < STALE_AFTER.ago
   end
 end

@@ -1,7 +1,7 @@
 class FakeAi
   PNG = "\x89PNG\r\n\x1a\nfake".b.freeze
 
-  attr_reader :text_prompts, :text_schemas, :image_prompts
+  attr_reader :text_prompts, :text_schemas, :image_prompts, :image_references
 
   def self.install!
     fake = new
@@ -13,6 +13,7 @@ class FakeAi
     @text_prompts = []
     @text_schemas = []
     @image_prompts = []
+    @image_references = []
     @image_responder = ->(_prompt) { PNG }
     @text_amender = ->(_number, content) { content }
   end
@@ -33,12 +34,21 @@ class FakeAi
     @text_prompts << prompt
     @text_schemas << schema
     number = prompt[/=== CHAPTER (\d+)/, 1]
-    content = JSON.parse(Rails.root.join("spec/fixtures/ai/peter_pan_chapter_#{number}.json").read)
+    content = JSON.parse(Rails.root.join("spec/fixtures/ai/#{fixture_name(number, prompt, schema)}.json").read)
     Ai::Reply.new(content: @text_amender.call(number.to_i, content), usage: { input_tokens: 100, output_tokens: 50 })
   end
 
-  def image(model:, prompt:)
+  def fixture_name(number, prompt, schema)
+    properties = schema[:properties]
+    return "peter_pan_chapter_#{number}" if properties.key?(:new_subjects)
+    return "peter_pan_chapter_#{number}_scenes" if properties.key?(:scenes)
+
+    "peter_pan_chapter_#{number}_#{prompt[/=== SECTION (\w+)/, 1]}"
+  end
+
+  def image(model:, prompt:, references: [])
     @image_prompts << prompt
+    @image_references << references
     Ai::Reply.new(content: @image_responder.call(prompt), usage: { images: 1 })
   end
 end

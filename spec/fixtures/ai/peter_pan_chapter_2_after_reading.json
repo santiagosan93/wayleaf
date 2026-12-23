@@ -1,0 +1,44 @@
+{
+  "activities": [
+    {
+      "key": "what_happens_next",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Ask: what do you think happens next?"
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "scene_cards_in_order",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Put the cards in the order things happened."
+        }
+      ],
+      "picture_positions": [
+        1,
+        2,
+        3
+      ],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "whose_is_this",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Whose is this shadow?"
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    }
+  ]
+}

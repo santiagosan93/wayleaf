@@ -13,9 +13,10 @@ module Ai
       raise Error, "Google adapter only draws images"
     end
 
-    def image(model:, prompt:)
+    def image(model:, prompt:, references: [])
+      parts = references.map { |reference| { inlineData: { mimeType: reference.content_type, data: Base64.strict_encode64(reference.bytes) } } }
       body = post("models/#{model}:generateContent",
-                  contents: [ { parts: [ { text: prompt } ] } ],
+                  contents: [ { parts: parts + [ { text: prompt } ] } ],
                   generationConfig: { responseModalities: [ "IMAGE" ], imageConfig: { aspectRatio: "1:1" } })
 
       usage = { images: 1, **body.fetch("usageMetadata", {}).slice("promptTokenCount", "candidatesTokenCount").symbolize_keys }
