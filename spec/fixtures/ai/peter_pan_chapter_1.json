@@ -8,5 +8,6 @@
     { "key": "nursery", "kind": "place", "name": "The Nursery",
       "design_card": { "book_description": "A cosy bedroom for three children.", "signature_colours": "pink and cream", "signature_detail": "three beds, a cuckoo clock, a fireplace", "build": "wide room" } }
   ],
-  "look_changes": []
+  "look_changes": [],
+  "subjects_present": [ "wendy", "nana", "nursery" ]
 }

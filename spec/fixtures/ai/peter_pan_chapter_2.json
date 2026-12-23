@@ -4,5 +4,6 @@
     { "key": "peter_pan", "kind": "character", "name": "Peter Pan",
       "design_card": { "book_description": "A boy dressed in leaves.", "signature_colours": "green and brown", "signature_detail": "a small wooden pipe", "build": "slim boy" } }
   ],
-  "look_changes": []
+  "look_changes": [],
+  "subjects_present": [ "peter_pan", "nursery", "wendy" ]
 }

@@ -15,9 +15,14 @@ module Analysis
     CHAPTER = {
       type: "object",
       additionalProperties: false,
-      required: %w[ summary new_subjects look_changes ],
+      required: %w[ summary subjects_present new_subjects look_changes ],
       properties: {
         summary: { type: "string", description: "two or three sentences on what happens in this chapter" },
+        subjects_present: {
+          type: "array",
+          items: { type: "string" },
+          description: "keys of every subject that appears on the page in this chapter, known or new, including those in new_subjects and look_changes"
+        },
         new_subjects: {
           type: "array",
           items: {

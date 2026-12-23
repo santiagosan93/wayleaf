@@ -6,5 +6,6 @@
   ],
   "look_changes": [
     { "key": "wendy", "design_card": { "book_description": "Wendy now wears a leaf dress.", "signature_colours": "green", "signature_detail": "a leaf dress", "build": "small girl" } }
-  ]
+  ],
+  "subjects_present": [ "peter_pan", "wendy", "captain_hook" ]
 }

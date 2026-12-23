@@ -16,7 +16,12 @@ module Analysis
       look_changes: only for a known subject whose appearance changes in this chapter (new costume, a
       house painted another colour). Leave it empty otherwise.
 
-      Use a new key only for a new subject, and reuse the known key when a known subject appears again.
+      subjects_present: the key of every subject that appears on the page in THIS chapter, known or new,
+      including each one you list in new_subjects or look_changes. A known subject that appears again goes
+      here and never in new_subjects. Leave out a subject the chapter only mentions in passing or that is
+      absent from it.
+
+      Use a new key only for a new subject.
     PROMPT
 
     def initialize(chapter)
