@@ -1,8 +1,10 @@
 module Ai
   class AnthropicAdapter
     MAX_TOKENS = 16_000
+    TIMEOUT = 300
     TRANSIENT_ERRORS = [
       ::Anthropic::Errors::APIConnectionError,
+      ::Anthropic::Errors::APITimeoutError,
       ::Anthropic::Errors::InternalServerError,
       ::Anthropic::Errors::RateLimitError,
       ::Anthropic::Errors::RequestTimeoutError
@@ -28,6 +30,12 @@ module Ai
     private
 
       def create_message(model, prompt, schema)
+        Timeout.timeout(TIMEOUT + 30) { send_message(model, prompt, schema) }
+      rescue Timeout::Error
+        raise Error, "Anthropic did not answer in time"
+      end
+
+      def send_message(model, prompt, schema)
         client.beta.messages.create(
           model: model.to_sym,
           max_tokens: MAX_TOKENS,
@@ -47,7 +55,7 @@ module Ai
       end
 
       def client
-        @client ||= ::Anthropic::Client.new(api_key: ENV.fetch("ANTHROPIC_API_KEY"))
+        @client ||= ::Anthropic::Client.new(api_key: ENV.fetch("ANTHROPIC_API_KEY"), timeout: TIMEOUT)
       end
   end
 end

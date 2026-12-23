@@ -35,7 +35,10 @@ module Ai
         request["content-type"] = "application/json"
         request.body = JSON.generate(payload)
 
-        response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, read_timeout: READ_TIMEOUT) { |http| http.request(request) }
+        response = Timeout.timeout(READ_TIMEOUT + 30, Net::ReadTimeout) do
+          Net::HTTP.start(uri.host, uri.port, use_ssl: true, read_timeout: READ_TIMEOUT) { |http| http.request(request) }
+        end
+
         raise Error, "Google returned #{response.code}: #{response.body.to_s.first(300)}" unless response.is_a?(Net::HTTPSuccess)
 
         JSON.parse(response.body)

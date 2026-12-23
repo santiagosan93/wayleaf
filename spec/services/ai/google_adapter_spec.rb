@@ -38,6 +38,13 @@ RSpec.describe Ai::GoogleAdapter do
     expect(described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf").content_type).to eq("image/jpeg")
   end
 
+  it "gives up on a call that never answers and raises Ai::Error" do
+    stub_const("Ai::GoogleAdapter::READ_TIMEOUT", -29.9)
+    stub_request(:post, url).to_return { sleep 2 }
+
+    expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Error, /request failed: Net::ReadTimeout/)
+  end
+
   it "raises on a server error so the job can retry" do
     stub_request(:post, url).to_return(status: 503, body: "busy")
 

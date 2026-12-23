@@ -61,6 +61,13 @@ RSpec.describe Ai::AnthropicAdapter do
       expect { call }.to raise_error(Ai::Error, /RateLimitError/)
     end
 
+    it "gives up on a call that never answers and raises Ai::Error" do
+      stub_const("Ai::AnthropicAdapter::TIMEOUT", -29.9)
+      stub_request(:post, url).to_return { sleep 2 }
+
+      expect { call }.to raise_error(Ai::Error, /did not answer in time/)
+    end
+
     it "turns a timeout into Ai::Error" do
       stub_request(:post, url).to_timeout
 
