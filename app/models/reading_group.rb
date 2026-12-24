@@ -4,6 +4,7 @@ class ReadingGroup < ApplicationRecord
 
   belongs_to :grown_up_book
   has_one :book, through: :grown_up_book
+  has_many :pack_choices
 
   enum :score_mode, { everyone: "everyone", team: "team" }, default: :everyone, validate: { message: "isn't one of the two choices" }
 
@@ -54,6 +55,36 @@ class ReadingGroup < ApplicationRecord
     end
   rescue ActiveRecord::RecordNotFound
     :removed
+  end
+
+  def leave_out!(picture, left_out)
+    if left_out
+      PackChoice.insert({ reading_group_id: id, picture_id: picture.id }, unique_by: %i[ reading_group_id picture_id ])
+    else
+      PackChoice.where(reading_group_id: id, picture_id: picture.id).delete_all
+    end
+
+    :saved
+  rescue ActiveRecord::InvalidForeignKey
+    :removed
+  end
+
+  def revise_left_out!(pictures, ticked:, shown:)
+    pictures.each do |picture|
+      wanted = ticked.include?(picture.id.to_s)
+      next if wanted == shown.include?(picture.id.to_s)
+      return :removed if leave_out!(picture, wanted) == :removed
+    end
+
+    :saved
+  end
+
+  def left_out_picture_ids
+    PackChoice.where(reading_group_id: id).pluck(:picture_id).to_set
+  end
+
+  def pack_pictures
+    Picture.joins(chapter_pack: :chapter).where(chapter_packs: { age_range: age_range }, chapters: { book_id: grown_up_book.book_id })
   end
 
   def age_range_label

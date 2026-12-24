@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_200001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -110,6 +110,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
     t.index ["subject_id"], name: "index_looks_on_subject_id"
   end
 
+  create_table "pack_choices", force: :cascade do |t|
+    t.bigint "reading_group_id", null: false
+    t.bigint "picture_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["picture_id"], name: "index_pack_choices_on_picture_id"
+    t.index ["reading_group_id", "picture_id"], name: "index_pack_choices_on_reading_group_id_and_picture_id", unique: true
+  end
+
   create_table "pack_sections", force: :cascade do |t|
     t.bigint "chapter_pack_id", null: false
     t.string "key", null: false
@@ -131,6 +140,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.integer "attempts", default: 0, null: false
+    t.string "retry_token"
+    t.datetime "retry_started_at"
+    t.string "retry_outcome"
     t.index ["chapter_pack_id", "position"], name: "index_pictures_on_chapter_pack_id_and_position", unique: true
     t.index ["chapter_pack_id"], name: "index_pictures_on_chapter_pack_id"
   end
@@ -181,6 +193,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
   add_foreign_key "grown_up_books", "grown_ups"
   add_foreign_key "looks", "chapters", column: "from_chapter_id"
   add_foreign_key "looks", "subjects"
+  add_foreign_key "pack_choices", "pictures", on_delete: :cascade
+  add_foreign_key "pack_choices", "reading_groups", on_delete: :cascade
   add_foreign_key "pack_sections", "chapter_packs"
   add_foreign_key "pictures", "chapter_packs"
   add_foreign_key "reading_groups", "grown_up_books"
