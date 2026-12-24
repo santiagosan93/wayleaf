@@ -27,8 +27,14 @@ RSpec.describe "Reading groups" do
   end
 
   def submit_form(group, fields, typed = {})
-    pairs = fields.reject { |name, _| typed.key?(name) } + typed.flat_map { |name, values| Array(values).map { |value| [ name, value ] } }
+    pairs = fields.reject { |name, _| typed.key?(name) } + typed_pairs(typed)
     patch reading_group_path(group), params: Rack::Utils.parse_nested_query(URI.encode_www_form(pairs))
+  end
+
+  def typed_pairs(typed)
+    typed.flat_map do |name, values|
+      Array(values).map { |value| [ name, value ] }
+    end
   end
 
   def edit_form(group)

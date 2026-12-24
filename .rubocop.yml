@@ -8,6 +8,7 @@ require:
   - ./lib/rubocop/cop/wayleaf/empty_lines_around_multiline_block.rb
   - ./lib/rubocop/cop/wayleaf/no_system_specs.rb
   - ./lib/rubocop/cop/wayleaf/no_find_in_controllers.rb
+  - ./lib/rubocop/cop/wayleaf/no_nested_brace_blocks.rb
 
 Layout/EmptyLinesAroundAccessModifier:
   Enabled: true
@@ -26,6 +27,9 @@ Wayleaf/EnvFetch:
   Enabled: true
 
 Wayleaf/EmptyLinesAroundMultilineBlock:
+  Enabled: true
+
+Wayleaf/NoNestedBraceBlocks:
   Enabled: true
 
 Wayleaf/NoSystemSpecs:

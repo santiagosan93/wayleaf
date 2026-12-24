@@ -40,7 +40,11 @@ module Concurrently
       next unless reads == number
 
       meanwhile_result = :running
-      other = Thread.new { ActiveRecord::Base.connection_pool.with_connection { meanwhile.call } }
+
+      other = Thread.new do
+        ActiveRecord::Base.connection_pool.with_connection { meanwhile.call }
+      end
+
       raise "the request held a lock the other block needed" unless other.join(10)
 
       meanwhile_result = other.value
