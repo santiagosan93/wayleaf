@@ -18,4 +18,4 @@ Browser-only behaviour has no spec: Wayleaf bans system specs (`Wayleaf/NoSystem
 
 ## Not built yet
 
-Everything else in `docs/product.md`. Solid Queue is wired only for production, so `wayleaf_verify` has no `solid_queue_*` tables. The AI jobs are run with the inline adapter by `scripts/ai_chapter_run.sh`.
+Everything else in `docs/product.md`. `scripts/ai_chapter_run.sh` and `scripts/pack_run.sh` run the AI jobs with the inline adapter, in their own process and not in `bin/jobs`, to guard the spend.
