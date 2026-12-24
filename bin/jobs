@@ -3,4 +3,9 @@
 require_relative "../config/environment"
 require "solid_queue/cli"
 
+if Rails.env.development?
+  $stdout.sync = true
+  Rails.logger.broadcast_to(ActiveSupport::Logger.new($stdout))
+end
+
 SolidQueue::Cli.start(ARGV)
