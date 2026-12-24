@@ -4,7 +4,7 @@ module Packs
 
     SHARES = { "4_5" => 0.5, "6_7" => 0.6, "8_10" => 0.7, "11_13" => 0.8 }.freeze
     STEP = 5
-    ONCE = %w[ listening_bingo ].freeze
+    ONCE = %w[ listening_bingo counting_a_word word_of_the_chapter ].freeze
 
     def initialize(chapter_text, age_range)
       @chapter_text = plain(chapter_text)

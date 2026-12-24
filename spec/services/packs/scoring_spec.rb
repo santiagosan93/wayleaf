@@ -17,6 +17,12 @@ RSpec.describe Packs::Scoring do
     expect(scoring.available(activities)).to eq(15)
   end
 
+  %w[ word_of_the_chapter counting_a_word ].each do |key|
+    it "counts #{key} once, however often its word is read" do
+      expect(scoring.available([ activity(points: 5, words: [ "fly" ], key: key) ])).to eq(5)
+    end
+  end
+
   it "sets the team target from the age range's share, in steps of five" do
     expect(scoring.target([ activity(points: 5, words: [ "fly" ]) ])).to eq(10)
     expect(described_class.new("fly fly fly fly", "11_13").target([ activity(points: 5, words: [ "fly" ]) ])).to eq(15)
