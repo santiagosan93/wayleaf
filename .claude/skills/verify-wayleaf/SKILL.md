@@ -42,6 +42,7 @@ Read [features/README.md](features/README.md) and the matching feature file firs
 - Wayleaf has no system specs (`Wayleaf/NoSystemSpecs`), so browser-only behaviour is checked here.
 - To hold, release, abort or fail requests, or to go offline, use `scripts/slow_network.rb` (see the concurrency checklist). To get a signed-in grown-up with Peter Pan and a reading group on any database, use `scripts/library_setup.rb`.
 - Before handing a PR over, run `bin/verify-all`. It launches a fresh instance on its own port (`3150` unless `VERIFY_PORT` says otherwise) and database, refuses to start if that port or its pid is already in use, runs every feature script that needs no second server in order, prints `VERIFY-ALL PASS` or which script failed, and cleans up on exit even when the launch fails.
+- A job's effect, such as a purged file, lands after the response. Before asserting on it, wait until `solid_queue_jobs` in `$QUEUE_DATABASE_URL` has no row with `finished_at` null.
 - For clicks and forms, write a script next to `browse.rb` that reuses its Capybara session. Find elements by label, link text, id or `data-*` attribute, never by position. Link a reused script from its feature file.
 
 ## Checklists

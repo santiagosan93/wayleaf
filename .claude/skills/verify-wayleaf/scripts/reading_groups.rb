@@ -181,6 +181,7 @@ begin
   page.accept_confirm { page.click_button("Remove book") }
   page.assert_text("Peter and Wendy is out of your library.")
   shot(page, out, "11-remove-after")
+  check(out, "the jobs process finishes the queued purges", wait_for(ENV.fetch("QUEUE_DATABASE_URL"), "select count(*) from solid_queue_jobs where finished_at is null", "0"))
   after = psql(database_url, counts)
   log(out, "after removing:  books,chapters,grown_up_books,groups,attachments,total_blobs = #{after}")
   keys_left = psql(database_url, "select count(*) from active_storage_blobs where key in (#{blob_keys.map { |key| "'#{key}'" }.join(",")})")
