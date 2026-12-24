@@ -10,7 +10,7 @@ module Packs
     end
 
     def call
-      return :unavailable if Status.for(@reading_group)[@chapter.id] == :unavailable
+      return :unavailable if Status.of(@reading_group, @chapter) == :unavailable
 
       pack = pack_of_a_book_that_stays
       return :removed unless pack

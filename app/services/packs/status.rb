@@ -9,5 +9,12 @@ module Packs
         [ chapter.id, refused ? :unavailable : (packs[chapter.id]&.state_for(reading_group.sections) || :missing) ]
       end
     end
+
+    def self.of(reading_group, chapter)
+      return :unavailable if chapter.up_to_here.where.not(analysis_refused_at: nil).exists?
+
+      pack = ChapterPack.includes(:pictures, :pack_sections).find_by(chapter: chapter, age_range: reading_group.age_range)
+      pack&.state_for(reading_group.sections) || :missing
+    end
   end
 end

@@ -7,7 +7,7 @@ module Packs
       groups.find_each do |group|
         Turbo::StreamsChannel.broadcast_replace_to(
           group, target: ActionView::RecordIdentifier.dom_id(chapter), partial: "reading_groups/chapter",
-          locals: { reading_group: group, chapter: chapter, state: Status.for(group, group.book.chapters.to_a)[chapter.id] }
+          locals: { reading_group: group, chapter: chapter, state: Status.of(group, chapter) }
         )
       end
     end
