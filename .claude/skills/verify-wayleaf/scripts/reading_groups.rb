@@ -2,6 +2,7 @@ require "capybara"
 require "selenium-webdriver"
 require "fileutils"
 require "uri"
+require_relative "detached_nodes"
 
 sub = ARGV.fetch(0, "reading-groups")
 out = File.join(ENV.fetch("VERIFY_EVIDENCE"), sub)
