@@ -21,6 +21,8 @@ gem "bootsnap", require: false
 
 gem "thruster", require: false
 
+gem "prawn", "~> 2.5"
+
 gem "image_processing", "~> 2.0"
 gem "ruby-vips", require: false
 gem "rubyzip", "~> 3.0"
@@ -53,3 +55,5 @@ gem "omniauth-rails_csrf_protection", "~> 2.0"
 gem "anthropic", "~> 2.12"
 
 gem "webmock", ">= 6.0", group: :test
+
+gem "pdf-reader", "~> 2.16", group: :test
