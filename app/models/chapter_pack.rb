@@ -53,11 +53,11 @@ class ChapterPack < ApplicationRecord
   end
 
   def pictures_finished?
-    planned? && planned_pictures.all? { |planned| pictures.any? { |picture| picture.position == planned["position"] && picture.finished? } }
+    planned? && (planned_positions - finished_picture_positions).empty?
   end
 
   def sections_finished?(keys)
-    keys.all? { |key| pack_sections.any? { |section| section.key == key && section.finished? } }
+    (keys - finished_section_keys).empty?
   end
 
   def ready_for?(keys)
@@ -81,4 +81,18 @@ class ChapterPack < ApplicationRecord
 
     being_worked_on? ? :making : :missing
   end
+
+  private
+
+    def planned_positions
+      planned_pictures.map { |planned| planned["position"] }
+    end
+
+    def finished_picture_positions
+      pictures.select(&:finished?).map(&:position)
+    end
+
+    def finished_section_keys
+      pack_sections.select(&:finished?).map(&:key)
+    end
 end
