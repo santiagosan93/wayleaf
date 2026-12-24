@@ -7,8 +7,10 @@ class PictureRetriesController < ApplicationController
 
     respond_to do |format|
       format.turbo_stream { render turbo_stream: card_stream }
-      format.html { redirect_to reading_group_chapter_pack_path(@reading_group, @picture.chapter_pack.chapter_id), status: :see_other }
+      format.html { redirect_to reading_group_chapter_pack_path(@reading_group, @pack.chapter_id), status: :see_other }
     end
+  rescue ActiveRecord::RecordNotFound
+    picture_gone
   end
 
   private
@@ -20,11 +22,17 @@ class PictureRetriesController < ApplicationController
 
     def set_picture
       @picture = @reading_group.pack_pictures.eager_load(chapter_pack: { chapter: :book }).find_by(id: params[:picture_id])
-      redirect_to @reading_group, notice: "That picture isn't in this pack any more.", status: :see_other unless @picture
+      return picture_gone unless @picture
+
+      @pack = @picture.chapter_pack
+    end
+
+    def picture_gone
+      redirect_to @reading_group, notice: "That picture isn't in this pack any more.", status: :see_other
     end
 
     def card_stream
-      card = Packs::Preview.new(@reading_group, @picture.chapter_pack).card(@picture.id)
+      card = Packs::Preview.new(@reading_group, @pack).card(@picture.id)
       return turbo_stream.remove(@picture) unless card
 
       turbo_stream.replace(card.picture, partial: "packs/card", locals: { reading_group: @reading_group, card: card })

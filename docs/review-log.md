@@ -120,7 +120,7 @@ The PR 4 (#12) rows link commits that live on the `pr4-ai-analysis` branch until
 | 6 (#16) | Low: "pictures one and two" in words isn't recognised, so a step can point at a left-out picture | text matching | code-review | none yet, left to the owner as a PR comment | open |
 | 6 (#16) | Low: an activity that mentions a coloring page is dropped without a word when the pack has none | text matching | code-review | none yet, left to the owner as a PR comment | open |
 | 6 (#16) | Low: a damaged JPEG answers 500 instead of naming the picture to leave out | error mapping | code-review | none yet, left to the owner as a PR comment | open |
-| 6 (#16) | Low: a retry job that can't be queued keeps its claim, so "Try again" spins for 15 minutes | error mapping | code-review | none yet, left to the owner as a PR comment | open |
+| 6 (#16) | Low: a retry job that can't be queued keeps its claim, so "Try again" spins for 15 minutes | error mapping | code-review | request spec (`picture_retries_spec.rb`), proven by mutation. The claim now happens under a row lock, and the claim is released when queuing fails | this commit |
 | 6 (#16) | Low: with no parts ticked, the preview still promises a one-page reading guide | copy | builder tests | none yet, left to the owner as a PR comment | open |
 
 ## Rounds

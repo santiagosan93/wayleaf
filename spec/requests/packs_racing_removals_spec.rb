@@ -56,5 +56,6 @@ RSpec.describe "Pack requests racing the removal of the group or its book", :con
     end
 
     it_behaves_like "a request racing a removal", reads: "reading_groups", removing: [ "the group", "its book" ]
+    it_behaves_like "a request racing a removal", reads: "pictures", removing: [ "its book" ]
   end
 end

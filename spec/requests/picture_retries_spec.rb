@@ -95,6 +95,17 @@ RSpec.describe "Trying a refused picture again", type: :request do
     expect(refused.reload).to be_drawn
   end
 
+  it "offers the button again at once when the job can't be queued" do
+    allow(RetryPictureJob).to receive(:perform_later).and_raise(SolidQueue::Job::EnqueueError, "the queue is down")
+    expect { try_again }.to raise_error(SolidQueue::Job::EnqueueError)
+    expect(card.text).to include("Try again")
+
+    allow(RetryPictureJob).to receive(:perform_later).and_call_original
+    try_again
+
+    expect(enqueued_jobs.count { |job| job["job_class"] == "RetryPictureJob" }).to eq(1)
+  end
+
   it "goes back to the preview without JavaScript" do
     post "/reading_groups/#{mia.id}/pictures/#{refused.id}/retry"
 

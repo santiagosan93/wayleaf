@@ -25,10 +25,7 @@ class Picture < ApplicationRecord
   end
 
   def request_retry!
-    token = SecureRandom.uuid
-    claimed = self.class.refused.where(id: id).where("retry_token IS NULL OR retry_started_at < ?", RETRY_FOR.ago)
-      .update_all(retry_token: token, retry_started_at: Time.current, retry_outcome: nil)
-    RetryPictureJob.perform_later(id, token) if claimed == 1
+    queue_retry if with_lock { claim_retry }
   end
 
   def retry_held?(token)
@@ -43,4 +40,19 @@ class Picture < ApplicationRecord
       update!(NO_RETRY)
     end
   end
+
+  private
+
+    def claim_retry
+      return if !refused? || being_retried?
+
+      update!(retry_token: SecureRandom.uuid, retry_started_at: Time.current, retry_outcome: nil)
+    end
+
+    def queue_retry
+      RetryPictureJob.perform_later(id, retry_token)
+    rescue StandardError
+      self.class.where(id: id, retry_token: retry_token).update_all(NO_RETRY)
+      raise
+    end
 end
