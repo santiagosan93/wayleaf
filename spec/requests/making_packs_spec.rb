@@ -38,6 +38,19 @@ RSpec.describe "Making a pack" do
     expect(response.body).not_to include("isn't switched on yet")
   end
 
+  it "offers Make pack again at once when the job can't be queued" do
+    allow(MakePackJob).to receive(:perform_later).and_raise(SolidQueue::Job::EnqueueError, "the queue is down")
+    expect { click_make_pack(mia) }.to raise_error(SolidQueue::Job::EnqueueError)
+
+    open_group(mia)
+    expect(row(chapter).text).to include("Make pack")
+
+    allow(MakePackJob).to receive(:perform_later).and_call_original
+    click_make_pack(mia)
+
+    expect(enqueued_jobs.pluck("job_class")).to eq([ "MakePackJob" ])
+  end
+
   it "shows a spinner while the pack is made, then the chapter as ready" do
     click_make_pack(mia)
 

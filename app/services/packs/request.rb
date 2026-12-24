@@ -26,13 +26,20 @@ module Packs
         :started
       end
 
-      MakePackJob.perform_later(pack.id) if outcome == :started
+      queue(pack) if outcome == :started
       outcome
     rescue ActiveRecord::RecordNotFound, ActiveRecord::InvalidForeignKey
       :removed
     end
 
     private
+
+      def queue(pack)
+        MakePackJob.perform_later(pack.id)
+      rescue StandardError
+        pack.stop_working!
+        raise
+      end
 
       def pack_of_a_book_that_stays
         Book.transaction do
