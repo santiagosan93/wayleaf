@@ -8,6 +8,7 @@ The rules live in [.claude/rules/](../.claude/rules/), one file per topic. Claud
 |---|---|
 | [Comments](../.claude/rules/comments.md) | every file |
 | [Ruby](../.claude/rules/ruby.md): no `tap`, a blank line around `private` and multi-line blocks, no `{ }` block inside a `{ }` block, environment variables | `**/*.rb` |
+| [Models and services](../.claude/rules/models.md): check and write under a lock, undo the mark when a job can't be queued | `app/models/`, `app/services/` |
 | [Controllers](../.claude/rules/controllers.md) | `app/controllers/` |
 | [Views](../.claude/rules/views.md): HAML, instance variables for full views, locals for partials | `app/views/`, `app/controllers/` |
 | [Stimulus controllers](../.claude/rules/stimulus.md) | `app/javascript/`, `app/views/` |

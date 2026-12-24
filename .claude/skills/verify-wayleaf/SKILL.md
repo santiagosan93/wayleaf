@@ -47,10 +47,11 @@ Read [features/README.md](features/README.md) and the matching feature file firs
 
 ## Checklists
 
-Run the matching checklist for any change that writes data or changes a layout:
+Run the matching checklist for any change that writes data, changes a layout or changes what is loaded:
 
 - [checklists/concurrency.md](checklists/concurrency.md): double submit, two tabs, two holders of one book, overlapping autosaves, slow network, failed saves.
 - [checklists/narrow-widths.md](checklists/narrow-widths.md): no horizontal scroll at 375, 768, 1024 and 1280 px, long names, empty states.
+- [checklists/queries.md](checklists/queries.md): no extra query per record on pages, in jobs and in live updates.
 
 When you add or change a checklist item, prove it with the `eval-checklist` skill and add or extend its case in `evals/checklists/`.
 

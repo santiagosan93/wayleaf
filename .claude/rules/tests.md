@@ -16,3 +16,5 @@ Any write that two people or two tabs can send at once gets a spec tagged `:conc
 Whether a write needs a race spec at all is judged in review and by the concurrency checklist, because no check can tell.
 
 `:concurrent` specs commit for real and truncate every table afterwards. That assumes one test database per run: never run them in parallel against a shared database.
+
+Every page that shows a list has an example in `spec/requests/page_queries_spec.rb`. `expect_no_extra_queries(path)`, from `spec/support/query_counts.rb`, loads the page, adds more records in its block, and fails if the page then runs more queries. Add records of every kind the page repeats, with their images. A new list on an existing page needs its records added to that page's example. See the queries checklist for what the spec can't see.
