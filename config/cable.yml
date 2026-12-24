@@ -1,14 +1,4 @@
-# Async adapter only works within the same process, so for manually triggering cable updates from a console,
-# and seeing results in the browser, you must do so from the web console (running inside the dev process),
-# not a terminal started via bin/rails console! Add "console" to any action or any ERB template view
-# to make the web console appear.
-development:
-  adapter: async
-
-test:
-  adapter: test
-
-production:
+development: &solid_cable
   adapter: solid_cable
   connects_to:
     database:
@@ -17,3 +7,8 @@ production:
   message_retention: 1.day
   writer_batch_size: 4
   writer_batch_delay: 0.001.seconds
+
+test:
+  adapter: test
+
+production: *solid_cable

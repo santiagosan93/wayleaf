@@ -5,7 +5,7 @@ A grown-up clicks "Make pack" on a chapter of a group's page, sees a spinner, an
 ## Sub-features
 
 - `make-pack` `POST /reading_groups/:id/chapters/:chapter_id/pack` claims the chapter's pack (one per chapter and age range), adds the group's chosen sections to the pack's `requested_sections`, starts `MakePackJob` unless one is already working on the pack, and redirects to the group page, whose row now shows "Making your pack…". The running job makes every requested section, so a second group of the same age range that clicks while the pack is being made gets its sections from the same job. A click on a chapter that is already ready for the group does nothing. A chapter at or after one whose analysis was refused shows "This chapter can't be made." and makes nothing.
-- `ready-row` the pack job broadcasts the replaced row to every group of the same book and age range, so an open page turns to "★ Ready" with no reload. Needs Action Cable: the `async` adapter in the verify instance, and `config.action_cable.allowed_request_origins` in `development.rb` lets `127.0.0.1`.
+- `ready-row` the pack job broadcasts the replaced row to every group of the same book and age range, so an open page turns to "★ Ready" with no reload. The job runs in the jobs process, so the broadcast reaches the server through Solid Cable, and `config.action_cable.allowed_request_origins` in `development.rb` lets `127.0.0.1`.
 - `reuse` a group of the same age range opens the chapter ready and no row is added to `chapter_packs`, `pictures`, `pack_sections` or `sheets`.
 
 ## Driving it

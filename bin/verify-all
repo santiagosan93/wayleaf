@@ -7,20 +7,19 @@ export VERIFY_DB="wayleaf_verify_all_${VERIFY_PORT}"
 export WAYLEAF_FAKE_AI=true
 source "$scripts/env.sh" || exit 1
 
-pid="$(our_pid)"
-if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
-  echo "another instance runs as pid $pid in $VERIFY_DIR; pick another VERIFY_PORT"; exit 1
-fi
+for pid in "$(our_pid)" "$(jobs_pid)"; do
+  if alive "$pid"; then echo "another instance runs as pid $pid in $VERIFY_DIR; pick another VERIFY_PORT"; exit 1; fi
+done
 if [ -n "$(port_owner)" ]; then
   echo "port $VERIFY_PORT is taken; pick another VERIFY_PORT"; exit 1
 fi
 
 finish() {
   mkdir -p "$VERIFY_EVIDENCE/verify-all"
-  /bin/cp -f "$VERIFY_DIR"/*.out "$VERIFY_DIR/server.log" "$VERIFY_EVIDENCE/verify-all/" 2>/dev/null
+  /bin/cp -f "$VERIFY_DIR"/*.out "$VERIFY_DIR/server.log" "$VERIFY_DIR/jobs.log" "$VERIFY_EVIDENCE/verify-all/" 2>/dev/null
   "$scripts/cleanup.sh" >/dev/null
 }
-dropdb --if-exists "$VERIFY_DB"
+drop_databases
 rm -rf "$VERIFY_DIR"
 trap finish EXIT
 "$scripts/launch.sh" || exit 1
