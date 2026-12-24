@@ -89,6 +89,26 @@ GEM
     ast (2.4.3)
     auth-sanitizer (0.2.7)
       version_gem (~> 1.1, >= 1.1.18)
+    aws-eventstream (1.4.1)
+    aws-partitions (1.1327.0)
+    aws-sdk-core (3.278.1)
+      aws-eventstream (~> 1, >= 1.4.1)
+      aws-partitions (~> 1, >= 1.992.0)
+      aws-sigv4 (~> 1.9)
+      base64
+      bigdecimal
+      jmespath (~> 1, >= 1.6.1)
+      logger
+      rexml (~> 3.4, >= 3.4.2)
+    aws-sdk-kms (1.149.0)
+      aws-sdk-core (~> 3, >= 3.278.0)
+      aws-sigv4 (~> 1.5)
+    aws-sdk-s3 (1.250.0)
+      aws-sdk-core (~> 3, >= 3.278.0)
+      aws-sdk-kms (~> 1)
+      aws-sigv4 (~> 1.5)
+    aws-sigv4 (1.12.1)
+      aws-eventstream (~> 1, >= 1.0.2)
     base64 (0.3.0)
     bigdecimal (3.3.1)
     bindex (0.8.1)
@@ -176,6 +196,7 @@ GEM
     jbuilder (2.15.1)
       actionview (>= 7.0.0)
       activesupport (>= 7.0.0)
+    jmespath (1.7.0)
     json (3.3.1)
     jwt (3.5.0)
       base64
@@ -426,10 +447,6 @@ GEM
       activejob (>= 7.2)
       activerecord (>= 7.2)
       railties (>= 7.2)
-    solid_cache (1.0.10)
-      activejob (>= 7.2)
-      activerecord (>= 7.2)
-      railties (>= 7.2)
     solid_queue (1.7.2)
       activejob (>= 7.1)
       activerecord (>= 7.1)
@@ -506,6 +523,7 @@ PLATFORMS
 
 DEPENDENCIES
   anthropic (~> 2.12)
+  aws-sdk-s3
   bootsnap
   brakeman
   bundler-audit
@@ -531,7 +549,6 @@ DEPENDENCIES
   rubyzip (~> 3.0)
   selenium-webdriver
   solid_cable
-  solid_cache
   solid_queue
   stimulus-rails
   tailwindcss-rails
@@ -540,6 +557,9 @@ DEPENDENCIES
   tzinfo-data
   web-console
   webmock (>= 6.0)
+
+RUBY VERSION
+  ruby 4.0.10
 
 BUNDLED WITH
   4.1.2
