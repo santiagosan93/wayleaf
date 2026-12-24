@@ -82,7 +82,7 @@ class ReadingGroup < ApplicationRecord
   end
 
   def left_out_picture_ids
-    PackChoice.where(reading_group_id: id).pluck(:picture_id).to_set
+    pack_choices.pluck(:picture_id).to_set
   end
 
   def pack_pictures

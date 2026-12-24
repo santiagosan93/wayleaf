@@ -124,6 +124,7 @@ The PR 4 (#12) rows link commits that live on the `pr4-ai-analysis` branch until
 | 6 (#16) | Low: with no parts ticked, the preview still promises a one-page reading guide | copy | builder tests | none yet, left to the owner as a PR comment | open |
 | 6 (#16) | Medium: "Make pack" (from PR 5) kept its "Making your pack…" mark for up to 5 minutes when its job couldn't be queued | error mapping | user (follow-up on the retry fix) | rule (`models.md`), request spec (`making_packs_spec.rb`, failed before the fix), concurrency checklist "Job can't be queued" (not evaluated yet) | this commit |
 | 6 (#16) | Pages had no general check for N+1 queries. None found on the seven pages checked | test gap | user | spec helper (`expect_no_extra_queries`), `page_queries_spec.rb`, rule in `tests.md`, `queries.md` checklist (not evaluated yet). The specs fail when a page's preload is taken out | this commit |
+| 6 (#16) | N+1 queries in jobs and live updates (from PRs 4 and 5): `MakePackJob` read looks, sheets, pictures and sections one at a time on every 5-second check, and updated the pack once per earlier chapter; `EnsureChapterSheetsJob`, drawing a picture and both broadcasts did the same per character or per reading group | N+1 | user (development log) | `job_queries_spec.rb` (all 8 examples failed before the fix), rule in `tests.md`, `queries.md` checklist (not evaluated yet). The lead had checked only pages and said there were none | this commit |
 
 ## Rounds
 

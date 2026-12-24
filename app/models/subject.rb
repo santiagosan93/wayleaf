@@ -7,8 +7,4 @@ class Subject < ApplicationRecord
 
   validates :key, :name, presence: true
   validates :key, uniqueness: { scope: :book_id }
-
-  def look_for(chapter)
-    looks.includes(:from_chapter).select { |look| look.from_chapter.position <= chapter.position }.max_by { |look| look.from_chapter.position }
-  end
 end

@@ -48,24 +48,35 @@ module Packs
       end
 
       def ensure_sheets
+        stored = sheets.index_by(&:look_id)
+
         looks.each do |look|
-          EnsureSheetJob.perform_later(look.id, @pack.age_range) if due?(look.sheet_for(@pack.age_range))
+          EnsureSheetJob.perform_later(look.id, @pack.age_range) if due?(stored[look.id] || look.sheet_for(@pack.age_range))
         end
       end
 
       def sheets_finished?
-        looks.all? { |look| look.sheets.finished.exists?(age_range: @pack.age_range) }
+        sheets.finished.count == looks.size
+      end
+
+      def sheets
+        Sheet.where(look: looks, age_range: @pack.age_range)
       end
 
       def ensure_pictures
+        stored = @pack.pictures.reload.index_by(&:position)
+
         @pack.planned_pictures.each do |planned|
-          EnsurePictureJob.perform_later(@pack.id, planned["position"]) if due?(@pack.picture_for(planned))
+          position = planned["position"]
+          EnsurePictureJob.perform_later(@pack.id, position) if due?(stored[position] || @pack.picture_for(planned))
         end
       end
 
       def ensure_sections
+        stored = @pack.pack_sections.reload.index_by(&:key)
+
         @pack.requested_sections.each do |key|
-          EnsureSectionJob.perform_later(@pack.id, key) if due?(@pack.section_for(key))
+          EnsureSectionJob.perform_later(@pack.id, key) if due?(stored[key] || @pack.section_for(key))
         end
       end
   end

@@ -42,12 +42,14 @@ module Packs
       end
 
       def referenced
-        @referenced ||= looks.filter_map do |look|
-          sheet = look.sheets.drawn.find_by(age_range: @pack.age_range)
-          next unless sheet&.image&.attached?
+        @referenced ||= looks.select { |look| drawn_sheets[look.id]&.image&.attached? }.first(MOST_REFERENCES).map do |look|
+          image = drawn_sheets[look.id].image
+          [ look, Ai::Reference.new(bytes: image.download, content_type: image.content_type) ]
+        end
+      end
 
-          [ look, Ai::Reference.new(bytes: sheet.image.download, content_type: sheet.image.content_type) ]
-        end.first(MOST_REFERENCES)
+      def drawn_sheets
+        @drawn_sheets ||= Sheet.drawn.where(look: looks, age_range: @pack.age_range).with_attached_image.index_by(&:look_id)
       end
 
       def request_image(text)

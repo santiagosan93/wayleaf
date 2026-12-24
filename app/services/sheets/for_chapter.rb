@@ -6,7 +6,7 @@ module Sheets
       introduced_or_changed = analysis.values_at("new_subjects", "look_changes").flatten.compact.pluck("key")
 
       subjects = chapter.book.subjects.where(key: (listed + introduced_or_changed).uniq)
-      subjects.order(:id).filter_map { |subject| subject.look_for(chapter) }
+      Look.latest_by(chapter).where(subject: subjects).preload(:subject).to_a
     end
   end
 end
