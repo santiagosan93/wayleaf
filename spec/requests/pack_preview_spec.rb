@@ -94,7 +94,7 @@ RSpec.describe "Previewing and downloading a pack", type: :request do
 
     expect(picture_count(data)).to eq(0)
     expect(body_text(data)).not_to include_wording("Picture 1", "picture_walk", "hold_up_the_scene_card")
-    expect(body_text(data)).to include_wording("Chapter 2: Chapter II", "Grown-up words for would_you_rather")
+    expect(body_text(data)).to include_wording("Chapter II", "Grown-up words for would_you_rather")
   end
 
   it "says beforehand which activities need at least one picture" do

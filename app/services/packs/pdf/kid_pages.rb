@@ -65,7 +65,7 @@ module Packs
         end
 
         def section_block(section)
-          keep(130)
+          keep_together(page.heading_height(section.label, 19) + 8 + block_height(section.blocks.first))
           page.heading(section.label, 19)
           pdf.move_down 8
           section.blocks.each { |block| activity_block(block) }
@@ -73,17 +73,39 @@ module Packs
         end
 
         def activity_block(block)
-          keep(70)
+          keep_together(block_height(block))
           page.muted { page.text(block.activity, size: 10) }
           pdf.move_down 3
-          block.words.each { |word| page.text(word, size: WORD_SIZE, leading: 3) }
+          words_of(block).each { |word| page.text(word, size: WORD_SIZE, leading: 3) }
           pdf.move_down 6
           frame(block) if block.frame
           pdf.move_down 10
         end
 
+        def keep_together(height)
+          keep(height) if height <= pdf.bounds.height
+        end
+
+        def words_of(block)
+          block.words.reject { |line| (line.scan(/[[:alnum:]'’-]+/) - block.grid).empty? && block.grid.any? }
+        end
+
+        def block_height(block)
+          words = words_of(block).sum { |word| page.height_of(word, width: pdf.bounds.width, size: WORD_SIZE, leading: 3) }
+
+          page.height_of(block.activity, width: pdf.bounds.width, size: 10) + 9 + words + frame_height(block)
+        end
+
+        def frame_height(block)
+          case block.frame
+          when nil then 0
+          when :bingo then bingo_rows(block.grid).sum { |row| row_height(row) }
+          else FRAME_HEIGHTS.fetch(block.frame) + 4
+          end
+        end
+
         def frame(block)
-          return bingo(block.grid) if block.frame == :bingo
+          return bingo_rows(block.grid).each { |row| bingo_row(row) } if block.frame == :bingo
 
           height = FRAME_HEIGHTS.fetch(block.frame)
           keep(height + 4)
@@ -119,17 +141,24 @@ module Packs
           pdf.undash
         end
 
-        def bingo(words)
-          width = pdf.bounds.width / BINGO_COLUMNS
+        def bingo_rows(words)
           rows = words.each_slice(BINGO_COLUMNS).to_a
           rows << [] while rows.size < BINGO_COLUMNS
-
-          rows.each { |row| bingo_row(row, width) }
+          rows
         end
 
-        def bingo_row(words, width)
-          tallest = words.map { |word| page.height_of(word, width: width - 12, size: 16) }.max.to_f
-          height = [ BINGO_CELL, tallest + 24 ].max
+        def cell_width
+          pdf.bounds.width / BINGO_COLUMNS
+        end
+
+        def row_height(words)
+          tallest = words.map { |word| page.height_of(word, width: cell_width - 12, size: 16) }.max.to_f
+          [ BINGO_CELL, tallest + 24 ].max
+        end
+
+        def bingo_row(words)
+          width = cell_width
+          height = row_height(words)
           keep(height)
           top = pdf.cursor
           pdf.stroke_color Page::INK

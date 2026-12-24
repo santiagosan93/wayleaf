@@ -20,7 +20,7 @@ module Packs
 
     def build
       Book.new(
-        title: "Chapter #{@chapter.position}: #{@chapter.title}".squish,
+        title: chapter_heading,
         subtitle: "#{@chapter.book.title} · Ages #{AgeRange.label(@pack.age_range)} · #{@reading_group.name}".squish,
         sections: guide_sections,
         scoring: scoring,
@@ -57,6 +57,11 @@ module Packs
     end
 
     private
+
+      def chapter_heading
+        title = @chapter.title.squish
+        title.match?(/\Achapter\b/i) ? title : "Chapter #{@chapter.position}: #{title}"
+      end
 
       def stored_sections
         @stored_sections ||= @pack.pack_sections.index_by(&:key)

@@ -1,20 +1,24 @@
 module Packs
   class Pdf
     class Guide
-      LAYOUTS = [ [ 1, 10.5 ], [ 1, 9.5 ], [ 2, 10 ], [ 2, 9.5 ], [ 2, 9 ] ].freeze
+      ONE_PAGE_LAYOUTS = [ [ 1, 10.5 ], [ 1, 9.5 ], [ 2, 10 ], [ 2, 9.5 ], [ 2, 9 ] ].freeze
+      LONGER_LAYOUT = [ 2, 10 ].freeze
       NOTHING_CHOSEN = "There are no activities in this pack. Read the chapter and enjoy the pictures together.".freeze
       BOX_PADDING = 9
       KEEP_WITH_HEADING = 62
 
       def self.fitted(content, paper_size)
-        guide = nil
-
-        LAYOUTS.each do |columns, size|
-          guide = new(content, paper_size, columns: columns, size: size)
-          guide.draw
-          break if guide.page.count == 1
+        ONE_PAGE_LAYOUTS.each do |columns, size|
+          guide = drawn(content, paper_size, columns, size)
+          return guide if guide.page.count == 1
         end
 
+        drawn(content, paper_size, *LONGER_LAYOUT)
+      end
+
+      def self.drawn(content, paper_size, columns, size)
+        guide = new(content, paper_size, columns: columns, size: size)
+        guide.draw
         guide
       end
 
@@ -56,12 +60,16 @@ module Packs
           pdf.bounds.move_past_bottom if pdf.cursor < height
         end
 
+        def column_left
+          pdf.bounds.left_side - pdf.bounds.absolute_left
+        end
+
         def section_block(section)
           keep(KEEP_WITH_HEADING)
           page.heading(section.label, size + 2.5)
           pdf.stroke_color Page::LINE
           pdf.line_width 0.75
-          pdf.stroke_horizontal_line 0, pdf.bounds.width, at: pdf.cursor - 1
+          pdf.stroke_horizontal_line column_left, column_left + pdf.bounds.width, at: pdf.cursor - 1
           pdf.move_down 6
           section.steps.each { |step| step_block(step) }
           pdf.move_down 2
@@ -89,7 +97,7 @@ module Packs
           top = pdf.cursor
           pdf.stroke_color Page::ACCENT
           pdf.line_width 1.2
-          pdf.stroke_rounded_rectangle [ 0, top ], pdf.bounds.width, height, 8
+          pdf.stroke_rounded_rectangle [ column_left, top ], pdf.bounds.width, height, 8
 
           pdf.indent(BOX_PADDING, BOX_PADDING) do
             pdf.move_down BOX_PADDING

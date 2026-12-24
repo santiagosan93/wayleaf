@@ -42,6 +42,30 @@ RSpec.describe Packs::Pdf do
     end
   end
 
+  it "leaves a chapter's own heading alone and numbers a title without one" do
+    stored_pack(chapter)
+    content = -> { Packs::Content.new(group, pack_for(chapter)).build }
+
+    expect(content.call.title).to eq("Chapter II")
+    chapter.update!(title: "The Shadow")
+    expect(content.call.title).to eq("Chapter 2: The Shadow")
+  end
+
+  it "draws each section rule and the scoring box inside the column its text is in" do
+    _, result = rendered("a4", long: "Let every kid tell you what they see in their own words. " * 3)
+    page = pdf_pages(result.data).first
+    right_column = glyphs(page).select { |glyph| glyph.y > 50 }.map(&:x).select { |x| x > 300 }.min
+
+    expect(rule_starts(page).uniq.size).to eq(2)
+    expect(rule_starts(page).max).to be_within(2).of(right_column)
+  end
+
+  def rule_starts(page)
+    page.raw_content.scan(/^(\d+\.?\d*) (\d+\.?\d*) m\n(\d+\.?\d*) \2 l$/).filter_map do |left, height, right|
+      left.to_f if height.to_f.between?(45, 750) && right.to_f - left.to_f < 300
+    end
+  end
+
   it "marks every page for the grown-up or for the kids and puts the family notice on each" do
     _, result = rendered("a4")
 
