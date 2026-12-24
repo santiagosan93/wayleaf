@@ -63,7 +63,7 @@ def shot(page, name)
   File.write(File.join(OUT, "#{name}.txt"), page.text)
 end
 
-def left_out(group) = q("select string_agg(p.position::text, ',' order by p.position) from pack_choices c join pictures p on p.id = c.picture_id where c.reading_group_id = #{group}")
+def left_out(group) = q("select string_agg(p.position::text, ',' order by p.position) from left_out_pictures c join pictures p on p.id = c.picture_id where c.reading_group_id = #{group}")
 
 page = Capybara::Session.new(:selenium_chrome_headless)
 page.config.app_host = ENV.fetch("VERIFY_URL")
@@ -76,7 +76,7 @@ begin
   group = LibrarySetup.group(page, shelf, "W" * 60)
   q("update reading_groups set age_range = '4_5', score_mode = 'team', sections = '{before_reading,during_reading,after_reading,thinking_and_talking,making,play}' where id = #{group}")
   q("update grown_ups set paper_size = 'a4'")
-  q("delete from pack_choices where reading_group_id = #{group}")
+  q("delete from left_out_pictures where reading_group_id = #{group}")
   chapter = q("select c.id from chapters c join books b on b.id = c.book_id join grown_up_books gb on gb.book_id = b.id where gb.id = #{shelf} and c.position = 1")
   preview = "/reading_groups/#{group}/chapters/#{chapter}/pack"
   q("update pictures p set status = 'drawn', retry_token = null, retry_outcome = null where status = 'refused' and exists (select 1 from active_storage_attachments a where a.record_type = 'Picture' and a.record_id = p.id)")

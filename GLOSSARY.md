@@ -52,6 +52,10 @@ _Avoid_: Chapter pack, printout, worksheet, kit
 One of six groups of activities (Before reading, During reading, After reading, Thinking and talking, Making, Play) that a **Grown-up** includes in a **Pack** whole or not at all.
 _Avoid_: Category, activity type, module
 
+**Left-out picture**:
+A picture a **Grown-up** has left out of a **Pack** for one **Reading group**. Other groups that share the pack still get it.
+_Avoid_: Pack choice, hidden picture, skipped picture, excluded picture
+
 **Reading guide**:
 The one-page sheet at the front of a **Pack** that tells the **Grown-up** when to pause, what to ask and which cues to watch for, and how to score in the group's **Score mode**.
 _Avoid_: Cheat sheet, teacher notes, script

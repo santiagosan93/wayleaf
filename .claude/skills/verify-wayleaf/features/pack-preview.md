@@ -5,7 +5,7 @@ A ready chapter has a "Preview" link. The preview shows the pack's pictures, eac
 ## Sub-features
 
 - `preview` `GET /reading_groups/:id/chapters/:chapter_id/pack`. A pack that isn't ready for the group's sections sends the grown-up back to the chapter list with a notice.
-- `leave-out` `PATCH /reading_groups/:id/pictures/:picture_id` with `on=true|false` adds or removes one row in `pack_choices`. It belongs to the group, never to the shared pack. The guide drops any activity that names or points at a picture that isn't in the PDF, and the card says which. Without JavaScript, "Save choices" sends `PATCH .../pack/choices`.
+- `leave-out` `PATCH /reading_groups/:id/pictures/:picture_id` with `on=true|false` adds or removes one row in `left_out_pictures`. It belongs to the group, never to the shared pack. The guide drops any activity that names or points at a picture that isn't in the PDF, and the card says which. Without JavaScript, "Save choices" sends `PATCH .../pack/left_out_pictures`.
 - `download` `GET .../pack/pdf`. A click while a switch is still saving waits for the save. A failed save means no download and a message.
 - `try-again` `POST /reading_groups/:id/pictures/:picture_id/retry` claims the picture (`retry_token`), queues `RetryPictureJob` once, and the card turns into the picture over Turbo Streams. The picture stays `refused` until it is drawn, so no group loses its ready pack. A claim older than 15 minutes can be taken again.
 - `paper-size` `GET/PATCH /settings`.

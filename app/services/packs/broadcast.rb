@@ -5,7 +5,7 @@ module Packs
       chapter = pack.chapter
       groups = ReadingGroup.joins(:grown_up_book).where(grown_up_books: { book_id: chapter.book_id }, age_range: pack.age_range)
 
-      groups.includes(:pack_choices).find_each do |group|
+      groups.includes(:left_out_pictures).find_each do |group|
         card = Preview.new(group, pack).card(picture.id)
         next unless card
 

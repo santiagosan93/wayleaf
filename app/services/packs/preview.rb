@@ -17,7 +17,7 @@ module Packs
     def initialize(reading_group, pack)
       @reading_group = reading_group
       @pack = pack
-      @left_out = reading_group.left_out_picture_ids
+      @left_out = reading_group.left_out_ids
       @content = Content.new(reading_group, pack, left_out: @left_out)
     end
 

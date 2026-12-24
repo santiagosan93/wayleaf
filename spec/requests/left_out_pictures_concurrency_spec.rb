@@ -19,10 +19,10 @@ RSpec.describe "Choosing pictures at the same moment", :concurrent, type: :reque
     two, three = pack.pictures.where(position: [ 2, 3 ]).to_a
 
     10.times do
-      PackChoice.delete_all
+      LeftOutPicture.delete_all
       concurrently(toggle(first, mia, two, true), toggle(second, mia, three, true))
 
-      expect(mia.left_out_picture_ids).to contain_exactly(two.id, three.id)
+      expect(mia.left_out_ids).to contain_exactly(two.id, three.id)
     end
   end
 
@@ -31,11 +31,11 @@ RSpec.describe "Choosing pictures at the same moment", :concurrent, type: :reque
     two = pack.pictures.find_by!(position: 2)
 
     10.times do
-      PackChoice.delete_all
+      LeftOutPicture.delete_all
       concurrently(toggle(first, mia, two, true), toggle(second, mia, two, true))
 
       expect([ first.response.status, second.response.status ]).to eq([ 204, 204 ])
-      expect(PackChoice.count).to eq(1)
+      expect(LeftOutPicture.count).to eq(1)
     end
   end
 

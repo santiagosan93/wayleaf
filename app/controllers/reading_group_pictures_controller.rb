@@ -3,7 +3,7 @@ class ReadingGroupPicturesController < ApplicationController
   before_action :set_picture
 
   def update
-    case @reading_group.leave_out!(@picture, on)
+    case on ? @reading_group.leave_out!(@picture) : @reading_group.put_back!(@picture)
     when :saved
       head :no_content
     when :removed

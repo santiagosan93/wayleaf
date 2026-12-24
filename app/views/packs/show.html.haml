@@ -42,7 +42,7 @@
       = render "packs/card", reading_group: @reading_group, card: card
 
   %noscript
-    = form_with url: reading_group_chapter_pack_choices_path(@reading_group, @chapter), method: :patch, id: "pack-choices", class: "mt-6" do |form|
+    = form_with url: reading_group_chapter_pack_left_out_pictures_path(@reading_group, @chapter), method: :patch, id: "left-out-pictures", class: "mt-6" do |form|
       - @cards.select(&:left_out).each do |card|
         = hidden_field_tag "opened[]", card.picture.id, id: nil
       = form.submit "Save choices", class: "cursor-pointer rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"

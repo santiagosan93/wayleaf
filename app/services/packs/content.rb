@@ -11,7 +11,7 @@ module Packs
     NOTICE = "For family use only. Please don't share or sell.".freeze
     FRAMES = { "draw_what_happens_next" => :drawing, "design_your_own" => :drawing, "comic_strip" => :comic, "puppet_or_mask" => :mask, "listening_bingo" => :bingo }.freeze
 
-    def initialize(reading_group, pack, left_out: reading_group.left_out_picture_ids)
+    def initialize(reading_group, pack, left_out: reading_group.left_out_ids)
       @reading_group = reading_group
       @pack = pack
       @chapter = pack.chapter

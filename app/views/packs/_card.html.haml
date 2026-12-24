@@ -21,7 +21,7 @@
     %p.break-words.text-sm.text-muted= card.description
     - if card.picture.drawn?
       %label.mt-3.flex.cursor-pointer.items-center.gap-3.text-sm.font-medium
-        = check_box_tag "left_out[]", card.picture.id, card.left_out, id: "left_out_#{card.picture.id}", form: "pack-choices", class: "cursor-pointer", aria: {label: "Leave out #{card.label}"}, data: {picture_autosave_target: "box", action: "change->picture-autosave#queue", picture_autosave_url_param: reading_group_picture_path(reading_group, card.picture)}
+        = check_box_tag "left_out[]", card.picture.id, card.left_out, id: "left_out_#{card.picture.id}", form: "left-out-pictures", class: "cursor-pointer", aria: {label: "Leave out #{card.label}"}, data: {picture_autosave_target: "box", action: "change->picture-autosave#queue", picture_autosave_url_param: reading_group_picture_path(reading_group, card.picture)}
         Leave this out
       - if card.dependents.any?
         %p.mt-2.text-xs.text-muted Leaving it out also drops #{card.dependents.to_sentence} from the pack.

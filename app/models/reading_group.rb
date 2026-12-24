@@ -4,7 +4,7 @@ class ReadingGroup < ApplicationRecord
 
   belongs_to :grown_up_book
   has_one :book, through: :grown_up_book
-  has_many :pack_choices
+  has_many :left_out_pictures
 
   enum :score_mode, { everyone: "everyone", team: "team" }, default: :everyone, validate: { message: "isn't one of the two choices" }
 
@@ -57,32 +57,28 @@ class ReadingGroup < ApplicationRecord
     :removed
   end
 
-  def leave_out!(picture, left_out)
-    with_lock do
-      if left_out
-        PackChoice.insert({ reading_group_id: id, picture_id: picture.id }, unique_by: %i[ reading_group_id picture_id ])
-      else
-        PackChoice.where(reading_group_id: id, picture_id: picture.id).delete_all
-      end
-    end
+  def leave_out!(picture)
+    change_pictures { LeftOutPicture.insert({ reading_group_id: id, picture_id: picture.id }, unique_by: %i[ reading_group_id picture_id ]) }
+  end
 
-    :saved
-  rescue ActiveRecord::RecordNotFound, ActiveRecord::InvalidForeignKey
-    :removed
+  def put_back!(picture)
+    change_pictures { LeftOutPicture.where(reading_group_id: id, picture_id: picture.id).delete_all }
   end
 
   def revise_left_out!(pictures, ticked:, shown:)
     pictures.each do |picture|
       wanted = ticked.include?(picture.id.to_s)
       next if wanted == shown.include?(picture.id.to_s)
-      return :removed if leave_out!(picture, wanted) == :removed
+
+      outcome = wanted ? leave_out!(picture) : put_back!(picture)
+      return outcome if outcome == :removed
     end
 
     :saved
   end
 
-  def left_out_picture_ids
-    pack_choices.pluck(:picture_id).to_set
+  def left_out_ids
+    left_out_pictures.pluck(:picture_id).to_set
   end
 
   def pack_pictures
@@ -98,6 +94,13 @@ class ReadingGroup < ApplicationRecord
   end
 
   private
+
+    def change_pictures
+      with_lock { yield }
+      :saved
+    rescue ActiveRecord::RecordNotFound, ActiveRecord::InvalidForeignKey
+      :removed
+    end
 
     def sections_after(ticked, shown)
       (sections | (ticked - shown)) - (shown - ticked)

@@ -27,7 +27,7 @@ Rails.application.routes.draw do
     resources :chapters, only: [] do
       resource :pack, only: %i[ show create ] do
         resource :pdf, only: :show, controller: "pack_pdfs"
-        resource :choices, only: :update, controller: "pack_choices"
+        resource :left_out_pictures, only: :update
       end
     end
   end

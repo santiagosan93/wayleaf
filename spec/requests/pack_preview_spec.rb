@@ -84,7 +84,7 @@ RSpec.describe "Previewing and downloading a pack", type: :request do
     leave_out(2)
 
     expect(picture_count(download(other))).to eq(6)
-    expect(leo.left_out_picture_ids).to be_empty
+    expect(leo.left_out_ids).to be_empty
     expect(pack.reload.state_for(leo.sections)).to eq(:ready)
   end
 
@@ -207,7 +207,7 @@ RSpec.describe "Previewing and downloading a pack", type: :request do
 
     patch "/reading_groups/#{mia.id}/pictures/#{picture(2).id}", params: { on: true }
     expect(response).to redirect_to("/")
-    expect(PackChoice.count).to eq(0)
+    expect(LeftOutPicture.count).to eq(0)
   end
 
   it "takes no picture from another age range's pack" do
@@ -215,7 +215,7 @@ RSpec.describe "Previewing and downloading a pack", type: :request do
     patch "/reading_groups/#{mia.id}/pictures/#{picture(2).id}", params: { on: true }
 
     expect(response).to redirect_to("/reading_groups/#{mia.id}")
-    expect(PackChoice.count).to eq(0)
+    expect(LeftOutPicture.count).to eq(0)
   end
 
   it "answers a picture it can't read with a message instead of an error page" do
@@ -229,9 +229,9 @@ RSpec.describe "Previewing and downloading a pack", type: :request do
   it "saves the choices without JavaScript, changing only the boxes this page changed" do
     leave_out(3)
 
-    patch "#{preview_path}/choices", params: { left_out: [ picture(2).id.to_s ], opened: [] }
+    patch "#{preview_path}/left_out_pictures", params: { left_out: [ picture(2).id.to_s ], opened: [] }
 
-    expect(mia.left_out_picture_ids).to contain_exactly(picture(2).id, picture(3).id)
+    expect(mia.left_out_ids).to contain_exactly(picture(2).id, picture(3).id)
     expect(response).to redirect_to(preview_path)
   end
 end
