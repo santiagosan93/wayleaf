@@ -17,6 +17,8 @@ Rails.application.configure do
 
   config.force_ssl = true
 
+  config.x.allowed_emails = ENV.fetch("WAYLEAF_ALLOWED_EMAILS", "").downcase.split(",").map(&:strip)
+
   config.log_tags = [ :request_id ]
   config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)
 

@@ -16,7 +16,8 @@ module Authentication
   private
 
     def set_current_grown_up
-      Current.grown_up = GrownUp.find_by(id: session[:grown_up_id])
+      grown_up = GrownUp.find_by(id: session[:grown_up_id])
+      Current.grown_up = grown_up if grown_up&.allowed?
     end
 
     def require_sign_in
