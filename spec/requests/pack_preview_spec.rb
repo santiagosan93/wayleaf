@@ -126,6 +126,28 @@ RSpec.describe "Previewing and downloading a pack", type: :request do
     expect(body_text(data)).not_to include_wording("Scoring", "Grown-up words")
   end
 
+  it "promises a reading guide only when the PDF has activities" do
+    guide = "A reading guide on one page, then the kids' pages."
+    pictures_only = "A title page, then the pictures. There are no activities in this pack."
+
+    get preview_path
+    expect(response.parsed_body.text.squish).to include(guide)
+    expect(response.parsed_body.text.squish).not_to include(pictures_only)
+
+    mia.update!(sections: [])
+    get preview_path
+    expect(response.parsed_body.text.squish).to include(pictures_only)
+    expect(response.parsed_body.text.squish).not_to include(guide)
+  end
+
+  it "says there are no activities when the ticked parts have none left" do
+    pack.pack_sections.each { |section| section.update!(activities: []) }
+
+    get preview_path
+
+    expect(response.parsed_body.text.squish).to include("There are no activities in this pack.")
+  end
+
   it "changes only the scoring paragraph with the score mode" do
     team = body_text(download)
     mia.update!(score_mode: "everyone")
