@@ -10,7 +10,7 @@ RSpec.describe Ai::AnthropicAdapter do
 
   def message(stop_reason:, content:)
     {
-      id: "msg_1", type: "message", role: "assistant", model: "claude-opus-5-5", content: content,
+      id: "msg_1", type: "message", role: "assistant", model: "claude-opus-5-6", content: content,
       stop_reason: stop_reason, stop_sequence: nil,
       usage: { input_tokens: 120, output_tokens: 30 }
     }.to_json
@@ -22,7 +22,7 @@ RSpec.describe Ai::AnthropicAdapter do
       body: message(stop_reason: "end_turn", content: [ { type: "text", text: { summary: "Wendy sleeps." }.to_json } ])
     )
 
-    reply = described_class.new.text(model: "claude-opus-5-5", prompt: "analyse", schema: schema)
+    reply = described_class.new.text(model: "claude-opus-5-6", prompt: "analyse", schema: schema)
 
     expect(reply.content).to eq("summary" => "Wendy sleeps.")
     expect(reply.usage).to eq(input_tokens: 120, output_tokens: 30)
@@ -34,7 +34,7 @@ RSpec.describe Ai::AnthropicAdapter do
       body: message(stop_reason: "refusal", content: [])
     )
 
-    expect(described_class.new.text(model: "claude-opus-5-5", prompt: "analyse", schema: schema)).to be_refused
+    expect(described_class.new.text(model: "claude-opus-5-6", prompt: "analyse", schema: schema)).to be_refused
   end
 
   context "when the call goes wrong" do
@@ -46,7 +46,7 @@ RSpec.describe Ai::AnthropicAdapter do
     end
 
     def call
-      described_class.new.text(model: "claude-opus-5-5", prompt: "analyse", schema: schema)
+      described_class.new.text(model: "claude-opus-5-6", prompt: "analyse", schema: schema)
     end
 
     it "turns a server error into Ai::Unavailable" do
@@ -84,6 +84,12 @@ RSpec.describe Ai::AnthropicAdapter do
       stub_request(:post, url).to_return(headers: json, body: message(stop_reason: "max_tokens", content: [ { type: "text", text: "{\"summary\": \"cut" } ]))
 
       expect { call }.to raise_error(Ai::Error, /token limit/)
+    end
+
+    it "treats a reply that never matched the schema as an error, even when it parses" do
+      stub_request(:post, url).to_return(headers: json, body: message(stop_reason: "schema_enforcement_failed", content: [ { type: "text", text: "{}" } ]))
+
+      expect { call }.to raise_error(Ai::Error, /match the schema/)
     end
 
     it "treats unparseable JSON as an error" do
