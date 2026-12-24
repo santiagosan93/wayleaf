@@ -9,5 +9,7 @@ module Wayleaf
     config.load_defaults 8.1
 
     config.autoload_lib(ignore: %w[assets rubocop tasks])
+
+    config.x.allowed_emails = :everyone
   end
 end

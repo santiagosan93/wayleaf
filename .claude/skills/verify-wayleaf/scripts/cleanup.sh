@@ -11,7 +11,7 @@ stop() {
 }
 stop "$(cat "$VERIFY_DIR/server2.pid" 2>/dev/null || true)" "$(our_pid)" "$(jobs_pid)"
 if [ "${KEEP_DB:-0}" != 1 ]; then
-  drop_databases
+  drop_database
 fi
 rm -rf "$VERIFY_DIR"
 echo "evidence kept at $VERIFY_EVIDENCE"

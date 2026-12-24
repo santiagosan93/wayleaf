@@ -50,10 +50,14 @@ WAYLEAF_FAKE_GOOGLE=true bin/dev
 
 Then open http://localhost:3000.
 
-`bin/dev` starts three processes: the web server, the Tailwind watcher and `bin/jobs`, which runs background jobs with Solid Queue. Job logs show in the same terminal on the `jobs` lines, and in `log/development.log`. Jobs and live page updates have their own databases, `wayleaf_development_queue` and `wayleaf_development_cable`, which `bin/rails db:prepare` creates. A queued job stays queued until a jobs process runs it, so `bin/rails server` on its own runs no jobs. Restart `bin/dev` after changing `.env`.
+`bin/dev` starts three processes: the web server, the Tailwind watcher and `bin/jobs`, which runs background jobs with Solid Queue. Job logs show in the same terminal on the `jobs` lines, and in `log/development.log`. Jobs and live page updates keep their tables in the app's own database. A queued job stays queued until a jobs process runs it, so `bin/rails server` on its own runs no jobs. Restart `bin/dev` after changing `.env`.
 
 ### Signing in without Google credentials
 
 Wayleaf only signs in with Google. With `WAYLEAF_FAKE_GOOGLE=true`, the "Sign in with Google" button signs you in as a test grown-up, Alex Rivera, without leaving the app, so you don't need a Google client ID or secret. It works only in development and only for the exact value `true`. To keep it on, add `WAYLEAF_FAKE_GOOGLE=true` to `.env` and restart the server.
 
 To sign in with a real Google account, leave the variable out and put `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`. They come from an OAuth client in Google Cloud Console whose authorized redirect URI is `http://localhost:3000/auth/google_oauth2/callback`.
+
+## Deploy
+
+Wayleaf runs on Heroku. `docs/deploy.md` has the steps, the settings and the monthly cost.

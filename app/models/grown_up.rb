@@ -16,6 +16,11 @@ class GrownUp < ApplicationRecord
     LETTER_COUNTRIES.include?(country) ? "letter" : "a4"
   end
 
+  def self.allowed?(email)
+    allowed = Rails.configuration.x.allowed_emails
+    allowed == :everyone || allowed.include?(email.to_s.strip.downcase)
+  end
+
   def self.from_omniauth(auth, languages: nil)
     grown_up = find_or_initialize_by(google_uid: auth.uid)
     grown_up.paper_size = paper_size_for(languages) if grown_up.new_record?
@@ -33,6 +38,10 @@ class GrownUp < ApplicationRecord
     return :saved if size == opened
 
     update(paper_size: size) ? :saved : :invalid
+  end
+
+  def allowed?
+    self.class.allowed?(email)
   end
 
   def paper_size_label

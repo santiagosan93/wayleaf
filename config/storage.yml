@@ -6,6 +6,16 @@ local:
   service: Disk
   root: <%= Rails.root.join("storage") %>
 
+bucket:
+  service: S3
+  bucket: <%= ENV.fetch("STORAGE_BUCKET", "unset") %>
+  endpoint: <%= ENV.fetch("STORAGE_ENDPOINT", "https://unset.invalid") %>
+  region: <%= ENV.fetch("STORAGE_REGION", "auto") %>
+  access_key_id: <%= ENV.fetch("STORAGE_ACCESS_KEY_ID", "") %>
+  secret_access_key: <%= ENV.fetch("STORAGE_SECRET_ACCESS_KEY", "") %>
+  request_checksum_calculation: when_required
+  response_checksum_validation: when_required
+
 # Use bin/rails credentials:edit to set the AWS secrets (as aws:access_key_id|secret_access_key)
 # amazon:
 #   service: S3

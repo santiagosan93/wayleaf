@@ -1,5 +1,7 @@
 source "https://rubygems.org"
 
+ruby file: ".ruby-version"
+
 gem "rails", "~> 8.1.4", ">= 8.1.4.1"
 gem "propshaft"
 gem "pg", "~> 1.1"
@@ -13,7 +15,6 @@ gem "haml-rails"
 
 gem "tzinfo-data", platforms: %i[ windows jruby ]
 
-gem "solid_cache"
 gem "solid_queue"
 gem "solid_cable"
 
@@ -25,6 +26,7 @@ gem "prawn", "~> 2.5"
 
 gem "image_processing", "~> 2.0"
 gem "ruby-vips", require: false
+gem "aws-sdk-s3", require: false
 gem "rubyzip", "~> 3.0"
 
 group :development, :test do

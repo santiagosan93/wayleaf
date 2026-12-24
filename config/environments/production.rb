@@ -11,11 +11,13 @@ Rails.application.configure do
 
   config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.year.to_i}" }
 
-  config.active_storage.service = :local
+  config.active_storage.service = :bucket
 
   config.assume_ssl = true
 
   config.force_ssl = true
+
+  config.x.allowed_emails = ENV.fetch("WAYLEAF_ALLOWED_EMAILS", "").downcase.split(",").map(&:strip)
 
   config.log_tags = [ :request_id ]
   config.logger   = ActiveSupport::TaggedLogging.logger(STDOUT)
@@ -26,10 +28,9 @@ Rails.application.configure do
 
   config.active_support.report_deprecations = false
 
-  config.cache_store = :solid_cache_store
+  config.cache_store = :memory_store
 
   config.active_job.queue_adapter = :solid_queue
-  config.solid_queue.connects_to = { database: { writing: :queue } }
 
   config.action_mailer.default_url_options = { host: "example.com" }
 

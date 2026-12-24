@@ -136,7 +136,7 @@ begin
   page.execute_script("const button = document.querySelector('#picture_#{refused} button'); button.click(); button.click()")
   check("the retried picture appears with no reload", page.has_css?("#picture_#{refused} img"))
   check("and is drawn", q("select status from pictures where id = #{refused}") == "drawn")
-  queued = `psql "#{ENV.fetch("QUEUE_DATABASE_URL")}" -Atc "select count(*) from solid_queue_jobs where class_name = 'RetryPictureJob' and arguments like '%arguments%[#{refused},%'"`.strip
+  queued = `psql "#{ENV.fetch("DATABASE_URL")}" -Atc "select count(*) from solid_queue_jobs where class_name = 'RetryPictureJob' and arguments like '%arguments%[#{refused},%'"`.strip
   check("a double click queued one retry job (#{queued})", queued == "1")
   page.check("Leave out Picture 3")
   check("its new switch saves", eventually { left_out(group).split(",").include?("3") })

@@ -21,17 +21,8 @@ default: &default
 
 
 development:
-  primary: &primary_development
-    <<: *default
-    database: wayleaf_development
-  queue:
-    <<: *primary_development
-    database: wayleaf_development_queue
-    migrations_paths: db/queue_migrate
-  cable:
-    <<: *primary_development
-    database: wayleaf_development_cable
-    migrations_paths: db/cable_migrate
+  <<: *default
+  database: wayleaf_development
 
 # Warning: The database defined as "test" will be erased and
 # re-generated from your development database when you run "rake".
@@ -67,20 +58,6 @@ test:
 # for a full overview on how database connection configuration can be specified.
 #
 production:
-  primary: &primary_production
-    <<: *default
-    database: wayleaf_production
-    username: wayleaf
-    password: <%= ENV["WAYLEAF_DATABASE_PASSWORD"] %>
-  cache:
-    <<: *primary_production
-    database: wayleaf_production_cache
-    migrations_paths: db/cache_migrate
-  queue:
-    <<: *primary_production
-    database: wayleaf_production_queue
-    migrations_paths: db/queue_migrate
-  cable:
-    <<: *primary_production
-    database: wayleaf_production_cable
-    migrations_paths: db/cable_migrate
+  <<: *default
+  database: wayleaf_production
+  max_connections: 12
