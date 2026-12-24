@@ -10,20 +10,25 @@ class MakePackJob < ApplicationJob
 
   discard_on ActiveRecord::RecordNotFound
 
-  def perform(pack_id, sections, polls = 0)
+  def perform(pack_id, polls = 0)
     pack = ChapterPack.find(pack_id)
 
-    case Packs::Make.call(pack, sections)
-    when :waiting
-      return self.class.set(wait: POLL_EVERY).perform_later(pack_id, sections, polls + 1) if polls < MOST_POLLS
-
-      pack.stop_working!
-      Packs::Broadcast.call(pack)
+    case Packs::Make.call(pack)
     when :done
-      pack.stop_working!
-      Packs::Broadcast.call(pack)
+      pack.stop_working_if_finished! ? Packs::Broadcast.call(pack) : poll_again(pack, polls)
+    when :waiting
+      poll_again(pack, polls)
     when :refused
       Packs::Broadcast.call(pack)
     end
   end
+
+  private
+
+    def poll_again(pack, polls)
+      return self.class.set(wait: POLL_EVERY).perform_later(pack.id, polls + 1) if polls < MOST_POLLS
+
+      pack.stop_working!
+      Packs::Broadcast.call(pack)
+    end
 end

@@ -1,12 +1,11 @@
 module Packs
   class Make
-    def self.call(pack, sections)
-      new(pack, sections).call
+    def self.call(pack)
+      new(pack).call
     end
 
-    def initialize(pack, sections)
+    def initialize(pack)
       @pack = pack
-      @sections = sections
       @chapter = pack.chapter
     end
 
@@ -30,7 +29,7 @@ module Packs
     private
 
       def finished?
-        ChapterPack.includes(:pictures, :pack_sections).find(@pack.id).ready_for?(@sections)
+        ChapterPack.includes(:pictures, :pack_sections).find(@pack.id).finished?
       end
 
       def refuse
@@ -65,7 +64,7 @@ module Packs
       end
 
       def ensure_sections
-        @sections.each do |key|
+        @pack.requested_sections.each do |key|
           EnsureSectionJob.perform_later(@pack.id, key) if due?(@pack.section_for(key))
         end
       end

@@ -45,9 +45,28 @@ RSpec.describe "Making a pack at the same moment", :concurrent, type: :request d
     end
   end
 
+  it "keeps making the pack when a second group clicks just as the job finds the first group's sections finished" do
+    mia.update!(sections: [ "before_reading" ])
+    pack = make_pack(mia, chapter)
+    pack.keep_working!
+    clear_enqueued_jobs
+
+    _, outcome = pausing_after_read("chapter_packs", 2,
+      request: -> { MakePackJob.perform_now(pack.id) },
+      meanwhile: -> { Packs::Request.call(leo, chapter) })
+
+    expect(outcome).to eq(:making)
+    expect(Packs::Status.of(leo, chapter)).to eq(:making)
+
+    drain_jobs
+
+    expect(pack.pack_sections.reload.map(&:key)).to match_array(ActivitySection.keys)
+    expect(Packs::Status.of(leo, chapter)).to eq(:ready)
+  end
+
   it "draws a picture once when two jobs for it run at once" do
     pack = ChapterPack.for(chapter, "4_5")
-    drain_jobs { MakePackJob.perform_later(pack.id, []) }
+    drain_jobs { MakePackJob.perform_later(pack.id) }
     pack.pictures.destroy_all
     calls = @fake_ai.calls
 
@@ -59,7 +78,7 @@ RSpec.describe "Making a pack at the same moment", :concurrent, type: :request d
 
   it "writes a section once when two jobs for it run at once" do
     pack = ChapterPack.for(chapter, "4_5")
-    drain_jobs { MakePackJob.perform_later(pack.id, []) }
+    drain_jobs { MakePackJob.perform_later(pack.id) }
     calls = @fake_ai.calls
 
     concurrently(*Array.new(2) { -> { Packs::WriteSection.call(ChapterPack.find(pack.id), "play") } })

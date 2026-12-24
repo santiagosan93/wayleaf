@@ -15,7 +15,7 @@ module PackHelpers
   PACK_JOBS = [ MakePackJob, EnsureSheetJob, EnsurePictureJob, EnsureSectionJob ].freeze
 
   def drain_jobs
-    perform_enqueued_jobs(only: PACK_JOBS) { yield }
+    perform_enqueued_jobs(only: PACK_JOBS) { block_given? ? yield : perform_enqueued_jobs(only: PACK_JOBS) }
   end
 
   def pack_for(chapter, age_range = "4_5")
@@ -24,7 +24,8 @@ module PackHelpers
 
   def make_pack(group, chapter)
     pack = ChapterPack.for(chapter, group.age_range)
-    drain_jobs { MakePackJob.perform_later(pack.id, group.sections) }
+    pack.request_sections!(group.sections)
+    drain_jobs { MakePackJob.perform_later(pack.id) }
     pack.reload
   end
 end

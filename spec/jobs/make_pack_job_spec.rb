@@ -266,7 +266,7 @@ RSpec.describe MakePackJob do
     made = make_pack(group, chapter)
     calls = fake_ai.calls
 
-    expect { described_class.perform_now(made.id, group.sections) }.not_to have_enqueued_job
+    expect { described_class.perform_now(made.id) }.not_to have_enqueued_job
     expect(fake_ai.calls).to eq(calls)
     expect(ChapterPack.count).to eq(1)
     expect(Picture.count).to eq(4)
@@ -339,7 +339,7 @@ RSpec.describe MakePackJob do
     it "makes no pack, no sheets and no pictures, and Packs::Status calls the chapter unavailable" do
       pack = ChapterPack.for(chapter, "4_5")
 
-      drain_jobs { described_class.perform_later(pack.id, group.sections) }
+      drain_jobs { described_class.perform_later(pack.id) }
 
       expect(ChapterPack.count).to eq(0)
       expect(Sheet.count).to eq(0)
@@ -352,10 +352,11 @@ RSpec.describe MakePackJob do
     it "stops after three attempts and lets the chapter show Make pack again" do
       allow(fake_ai).to receive(:text).and_raise(Ai::Error, "Anthropic failed")
       pack = ChapterPack.for(chapter, "4_5")
+      pack.request_sections!(group.sections)
       pack.keep_working!
       expect(Packs::Status.for(group)[chapter.id]).to eq(:making)
 
-      drain_jobs { described_class.perform_later(pack.id, group.sections) }
+      drain_jobs { described_class.perform_later(pack.id) }
 
       expect(fake_ai).to have_received(:text).exactly(3).times
       expect(Packs::Status.for(group)[chapter.id]).to eq(:missing)
@@ -364,15 +365,16 @@ RSpec.describe MakePackJob do
 
   it "keeps waiting while a sheet is still being drawn, without drawing it twice" do
     pack = ChapterPack.for(chapter, "4_5")
+    pack.request_sections!(group.sections)
 
-    described_class.perform_now(pack.id, group.sections)
+    described_class.perform_now(pack.id)
 
     expect(enqueued_jobs.map { |job| job["job_class"] }.tally).to eq("EnsureSheetJob" => 3, "MakePackJob" => 1)
     expect(Sheet.pluck(:status).uniq).to eq([ "pending" ])
     expect(Packs::Status.for(group)[chapter.id]).to eq(:making)
 
     jobs_before = enqueued_jobs.size
-    described_class.perform_now(pack.id, group.sections)
+    described_class.perform_now(pack.id)
 
     expect(enqueued_jobs.map { |job| job["job_class"] }.tally.except("MakePackJob")).to eq("EnsureSheetJob" => 3)
     expect(enqueued_jobs.size).to eq(jobs_before + 1)
@@ -382,7 +384,7 @@ RSpec.describe MakePackJob do
     pack_id = ChapterPack.for(chapter, "4_5").id
     book.destroy!
 
-    expect { described_class.perform_now(pack_id, ActivitySection.keys) }.not_to raise_error
+    expect { described_class.perform_now(pack_id) }.not_to raise_error
     expect(fake_ai.calls).to eq(0)
   end
 

@@ -47,7 +47,7 @@ RSpec.describe "Requests while an AI call is in progress", :concurrent, type: :r
     pack.update!(scene_plan: nil)
 
     response = response_while_ai_works("peter_pan_chapter_2_scenes",
-      job: -> { MakePackJob.perform_now(pack.id, mia.sections) },
+      job: -> { MakePackJob.perform_now(pack.id) },
       request: ->(session) { session.post reading_group_chapter_pack_path(leo, chapter) })
 
     expect(response).to have_http_status(:see_other)

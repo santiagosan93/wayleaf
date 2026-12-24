@@ -18,6 +18,7 @@ module Packs
       sections = @reading_group.sections
 
       outcome = pack.with_lock do
+        pack.request_sections!(sections)
         state = pack.state_for(sections)
         next state unless state == :missing
 
@@ -25,7 +26,7 @@ module Packs
         :started
       end
 
-      MakePackJob.perform_later(pack.id, sections) if outcome == :started
+      MakePackJob.perform_later(pack.id) if outcome == :started
       outcome
     rescue ActiveRecord::RecordNotFound, ActiveRecord::InvalidForeignKey
       :removed

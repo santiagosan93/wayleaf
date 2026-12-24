@@ -47,7 +47,7 @@ RSpec.describe "Making a pack" do
     expect(row(chapter).text.squish).to include("Making your pack…")
     expect(row(chapter).css("button")).to be_empty
 
-    drain_jobs { MakePackJob.perform_later(ChapterPack.last.id, mia.sections) }
+    drain_jobs { MakePackJob.perform_later(ChapterPack.last.id) }
 
     open_group(mia)
     expect(row(chapter).text.squish).to include("★ Ready")
@@ -105,7 +105,7 @@ RSpec.describe "Making a pack" do
     click_make_pack(mia)
     follow_redirect!
     expect(row(chapter).text.squish).to include("Making your pack…")
-    drain_jobs { MakePackJob.perform_later(pack_for(chapter).id, mia.sections) }
+    drain_jobs { MakePackJob.perform_later(pack_for(chapter).id) }
 
     expect(fake_ai.calls - calls).to eq(1)
     open_group(mia)
@@ -137,6 +137,35 @@ RSpec.describe "Making a pack" do
 
     expect(ChapterPack.count).to eq(1)
     expect(enqueued_jobs.select { |job| job["job_class"] == "MakePackJob" }.size).to eq(1)
+  end
+
+  it "offers Make pack to a second group while the first group's pack is being made, and makes its sections in the same job" do
+    mia.update!(sections: [ "before_reading" ])
+    leo = alex.shelve!(book).reading_groups.create!(name: "Saturdays with Leo", age_range: "4_5")
+    offered = nil
+
+    allow(fake_ai).to receive(:text).and_wrap_original do |original, **args|
+      if args[:prompt].include?("=== SECTION before_reading")
+        open_group(leo)
+        offered = row(chapter).css("button").map { |button| button.text.squish }
+        click_make_pack(leo)
+      end
+
+      original.call(**args)
+    end
+
+    click_make_pack(mia)
+    drain_jobs
+
+    expect(offered).to eq([ "Make pack" ])
+    expect(pack_for(chapter).pack_sections.map(&:key)).to match_array(ActivitySection.keys)
+    expect(pack_for(chapter).pack_sections).to all(be_written)
+    expect(performed_jobs.count { |job| job["job_class"] == "MakePackJob" && job["arguments"].size == 1 }).to eq(1)
+
+    [ mia, leo ].each do |group|
+      open_group(group)
+      expect(row(chapter).text.squish).to include("★ Ready")
+    end
   end
 
   it "does nothing when the chapter is already ready" do

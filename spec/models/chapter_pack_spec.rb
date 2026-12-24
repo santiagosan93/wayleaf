@@ -27,6 +27,9 @@ RSpec.describe ChapterPack do
 
     pack.picture_for(pack.planned_pictures.first).drawn!
     expect(pack.reload.state_for([])).to eq(:ready)
+    expect(pack.state_for([ "play" ])).to eq(:missing)
+
+    pack.request_sections!([ "play" ])
     expect(pack.state_for([ "play" ])).to eq(:making)
 
     pack.section_for("play").written!

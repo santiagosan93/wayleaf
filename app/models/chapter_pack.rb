@@ -64,6 +64,14 @@ class ChapterPack < ApplicationRecord
     pictures_finished? && sections_finished?(keys)
   end
 
+  def finished?
+    ready_for?(requested_sections)
+  end
+
+  def request_sections!(keys)
+    update_columns(requested_sections: ActivitySection.keys & (requested_sections | keys))
+  end
+
   def being_worked_on?
     updated_at > WORKING_FOR.ago
   end
@@ -76,13 +84,26 @@ class ChapterPack < ApplicationRecord
     update_columns(updated_at: (WORKING_FOR + 1.second).ago)
   end
 
+  def stop_working_if_finished!
+    with_lock do
+      next false unless finished?
+
+      stop_working!
+      true
+    end
+  end
+
   def state_for(keys)
     return :ready if ready_for?(keys)
 
-    being_worked_on? ? :making : :missing
+    being_worked_on? && requested?(keys) ? :making : :missing
   end
 
   private
+
+    def requested?(keys)
+      (keys - requested_sections).empty?
+    end
 
     def planned_positions
       planned_pictures.map { |planned| planned["position"] }

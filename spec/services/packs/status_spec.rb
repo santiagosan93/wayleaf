@@ -18,6 +18,12 @@ RSpec.describe Packs::Status do
     pack
   end
 
+  def pack_being_made_for(chapter, sections)
+    pack = ChapterPack.for(chapter, "4_5")
+    pack.request_sections!(sections)
+    pack.keep_working!
+  end
+
   def statuses_of_every_chapter
     chapters.to_h { |each| [ each.id, described_class.of(group, each) ] }
   end
@@ -44,10 +50,16 @@ RSpec.describe Packs::Status do
     expect(described_class.of(group, chapter)).to eq(:missing)
   end
 
-  it "calls a chapter making while its pack is being worked on" do
-    ChapterPack.for(chapter, "4_5").keep_working!
+  it "calls a chapter making while its pack is being made with the group's sections" do
+    pack_being_made_for(chapter, %w[ before_reading play ])
 
     expect(described_class.of(group, chapter)).to eq(:making)
+  end
+
+  it "calls a chapter missing while its pack is being made without the group's sections, so the group can ask for them" do
+    pack_being_made_for(chapter, %w[ play ])
+
+    expect(described_class.of(group, chapter)).to eq(:missing)
   end
 
   it "calls a chapter ready when its pack has every picture and the group's sections" do
@@ -58,7 +70,7 @@ RSpec.describe Packs::Status do
 
   it "gives each chapter the same status as the whole-book list does" do
     finished_pack_for(chapters.first)
-    ChapterPack.for(chapter, "4_5").keep_working!
+    pack_being_made_for(chapter, group.sections)
     refuse_analysis_of(3)
 
     expect(statuses_of_every_chapter).to eq(described_class.for(group))
