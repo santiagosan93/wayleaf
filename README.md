@@ -50,7 +50,7 @@ WAYLEAF_FAKE_GOOGLE=true bin/dev
 
 Then open http://localhost:3000.
 
-`bin/dev` starts three processes: the web server, the Tailwind watcher and `bin/jobs`, which runs background jobs with Solid Queue. Job logs show in the same terminal on the `jobs` lines, and in `log/development.log`. Jobs and live page updates have their own databases, `wayleaf_development_queue` and `wayleaf_development_cable`, which `bin/rails db:prepare` creates. A queued job stays queued until a jobs process runs it, so `bin/rails server` on its own runs no jobs. Restart `bin/dev` after changing `.env`.
+`bin/dev` starts three processes: the web server, the Tailwind watcher and `bin/jobs`, which runs background jobs with Solid Queue. Job logs show in the same terminal on the `jobs` lines, and in `log/development.log`. Jobs and live page updates keep their tables in the app's own database. A queued job stays queued until a jobs process runs it, so `bin/rails server` on its own runs no jobs. Restart `bin/dev` after changing `.env`.
 
 ### Signing in without Google credentials
 

@@ -19,7 +19,7 @@ finish() {
   /bin/cp -f "$VERIFY_DIR"/*.out "$VERIFY_DIR/server.log" "$VERIFY_DIR/jobs.log" "$VERIFY_EVIDENCE/verify-all/" 2>/dev/null
   "$scripts/cleanup.sh" >/dev/null
 }
-drop_databases
+drop_database
 rm -rf "$VERIFY_DIR"
 trap finish EXIT
 "$scripts/launch.sh" || exit 1
