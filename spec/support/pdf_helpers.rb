@@ -31,7 +31,11 @@ module PdfHelpers
   end
 
   def picture_count(data)
-    pdf_pages(data).sum { |page| page.xobjects.values.count { |object| object.hash[:Subtype] == :Image } }
+    pdf_pages(data).sum { |page| images_on(page).size }
+  end
+
+  def images_on(page)
+    page.xobjects.values.select { |object| object.hash[:Subtype] == :Image }
   end
 
   def pages_marked(data, audience)

@@ -58,14 +58,16 @@ class ReadingGroup < ApplicationRecord
   end
 
   def leave_out!(picture, left_out)
-    if left_out
-      PackChoice.insert({ reading_group_id: id, picture_id: picture.id }, unique_by: %i[ reading_group_id picture_id ])
-    else
-      PackChoice.where(reading_group_id: id, picture_id: picture.id).delete_all
+    with_lock do
+      if left_out
+        PackChoice.insert({ reading_group_id: id, picture_id: picture.id }, unique_by: %i[ reading_group_id picture_id ])
+      else
+        PackChoice.where(reading_group_id: id, picture_id: picture.id).delete_all
+      end
     end
 
     :saved
-  rescue ActiveRecord::InvalidForeignKey
+  rescue ActiveRecord::RecordNotFound, ActiveRecord::InvalidForeignKey
     :removed
   end
 
