@@ -1,4 +1,6 @@
 class Sheet < ApplicationRecord
+  include InFlight
+
   belongs_to :look
 
   has_one_attached :image

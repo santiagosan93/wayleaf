@@ -4,6 +4,7 @@ cd "$(dirname "$0")/.."
 scripts=.claude/skills/verify-wayleaf/scripts
 export VERIFY_PORT="${VERIFY_PORT:-3150}"
 export VERIFY_DB="wayleaf_verify_all_${VERIFY_PORT}"
+export WAYLEAF_FAKE_AI=true
 source "$scripts/env.sh" || exit 1
 
 pid="$(our_pid)"
@@ -25,7 +26,7 @@ trap finish EXIT
 "$scripts/launch.sh" || exit 1
 
 failed=0
-for script in sign_in.sh reading_groups.sh reading_group_layout.sh section_autosave.sh two_tabs.sh write_failures.sh text_widths.sh; do
+for script in sign_in.sh reading_groups.sh reading_group_layout.sh section_autosave.sh two_tabs.sh write_failures.sh making_a_pack.sh text_widths.sh; do
   args=()
   [ "$script" = text_widths.sh ] && args=(verify-all/text-widths all)
   if "$scripts/$script" ${args[@]+"${args[@]}"} >"$VERIFY_DIR/$script.out" 2>&1; then

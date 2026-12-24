@@ -1,0 +1,22 @@
+%li.flex.flex-wrap.items-center.gap-x-4.gap-y-2.border-b.border-line.px-5.py-3.last:border-b-0{id: dom_id(chapter)}
+  %span.w-8.shrink-0.text-right.text-sm.text-muted= chapter.position
+  .min-w-0.flex-1.basis-48
+    %p.font-medium
+      = chapter.title
+      - if chapter.position == 1
+        %span.ml-2.rounded-full.bg-soft.px-2.py-0.5.align-middle.text-xs.font-medium.text-accent Start here
+    %p.truncate.text-sm.text-muted= chapter.first_line
+  .ml-12.shrink-0.sm:ml-0
+    - case state
+    - when :ready
+      %span.inline-flex.items-center.gap-1.5.rounded-full.bg-soft.px-3.py-1.5.text-sm.font-medium.text-accent
+        %span{aria: {hidden: true}} ★
+        Ready
+    - when :making
+      %span.inline-flex.items-center.gap-2.text-sm.text-muted{role: "status"}
+        %span.size-4.shrink-0.animate-spin.rounded-full.border-2.border-accent.border-t-transparent.motion-reduce:animate-none{aria: {hidden: true}}
+        Making your pack…
+    - when :unavailable
+      %span.text-sm.text-muted This chapter can't be made.
+    - else
+      = button_to "Make pack", reading_group_chapter_pack_path(reading_group, chapter), class: "cursor-pointer rounded-panel border border-line bg-surface px-3 py-1.5 text-sm font-medium", aria: {label: "Make pack for #{chapter.title}"}, data: {submit_once_target: "button"}, form: {data: {controller: "submit-once", action: "turbo:submit-start->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Starting…"}}

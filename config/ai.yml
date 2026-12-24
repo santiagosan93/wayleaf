@@ -1,6 +1,9 @@
 default: &default
   chapter_analysis: <%= ENV.fetch("WAYLEAF_AI_CHAPTER_ANALYSIS", "anthropic:claude-opus-5-5") %>
   reference_sheet: <%= ENV.fetch("WAYLEAF_AI_REFERENCE_SHEET", "google:gemini-3.1-flash-image") %>
+  scene_plan: <%= ENV.fetch("WAYLEAF_AI_SCENE_PLAN", "anthropic:claude-opus-5-5") %>
+  picture: <%= ENV.fetch("WAYLEAF_AI_PICTURE", "google:gemini-3.1-flash-image") %>
+  pack_section: <%= ENV.fetch("WAYLEAF_AI_PACK_SECTION", "anthropic:claude-opus-5-5") %>
 
 development:
   <<: *default

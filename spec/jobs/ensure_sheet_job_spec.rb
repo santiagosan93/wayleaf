@@ -30,6 +30,32 @@ RSpec.describe EnsureSheetJob do
     expect { described_class.perform_now(peter.id, "4_5") }.not_to change { fake_ai.calls }
   end
 
+  it "marks the sheet refused after three attempts that fail for good, and never asks again" do
+    allow(fake_ai).to receive(:image).and_raise(Ai::Error, "Google returned 400")
+
+    drain_jobs { described_class.perform_later(peter.id, "4_5") }
+    described_class.perform_now(peter.id, "4_5")
+
+    expect(fake_ai).to have_received(:image).exactly(InFlight::MOST_ATTEMPTS).times
+    expect(peter.sheets.find_by!(age_range: "4_5")).to be_refused
+  end
+
+  it "keeps the sheet pending when the provider is busy on every retry, and draws it once the provider is back" do
+    allow(fake_ai).to receive(:image).and_raise(Ai::Unavailable, "Google returned 429")
+
+    drain_jobs do
+      expect { described_class.perform_later(peter.id, "4_5") }.to raise_error(Ai::Unavailable, /429/)
+    end
+
+    expect(fake_ai).to have_received(:image).exactly(InFlight::MOST_ATTEMPTS).times
+    expect(peter.sheets.find_by!(age_range: "4_5")).to be_pending
+
+    allow(fake_ai).to receive(:image).and_call_original
+    described_class.perform_now(peter.id, "4_5")
+
+    expect(peter.sheets.find_by!(age_range: "4_5")).to be_drawn
+  end
+
   it "retries a refused image once without names" do
     fake_ai.refuse_images_when { |prompt| prompt.include?("Peter") }
 
@@ -74,7 +100,7 @@ RSpec.describe EnsureSheetJob do
   end
 
   it "leaves the sheet pending when the provider fails, so a retry draws it" do
-    allow(fake_ai).to receive(:image).and_raise(Ai::Error, "Google returned 503")
+    allow(fake_ai).to receive(:image).and_raise(Ai::Unavailable, "Google returned 503")
 
     expect { described_class.perform_now(peter.id, "4_5") }.to have_enqueued_job(described_class)
     expect(peter.sheets.find_by!(age_range: "4_5")).to be_pending

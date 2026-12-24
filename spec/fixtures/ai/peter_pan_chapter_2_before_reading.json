@@ -1,0 +1,61 @@
+{
+  "activities": [
+    {
+      "key": "picture_walk",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Show the first picture. Ask: what do you think is happening here?"
+        }
+      ],
+      "picture_positions": [
+        1,
+        3
+      ],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "last_time_on",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Say: last time we met three children and a big dog who looks after them."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "meet_the_new_character",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Show the card. Ask: what do you think this boy likes to do?"
+        },
+        {
+          "audience": "kids",
+          "text": "Peter"
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "word_to_listen_for",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "This activity is not for this age range."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [
+        "window"
+      ],
+      "points": 0
+    }
+  ]
+}

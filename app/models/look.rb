@@ -4,4 +4,14 @@ class Look < ApplicationRecord
   has_many :sheets, dependent: :destroy
 
   validates :subject_id, uniqueness: { scope: :from_chapter_id }
+
+  def sheet_for(age_range)
+    sheets.find_or_create_by!(age_range: age_range)
+  rescue ActiveRecord::RecordNotUnique
+    sheets.find_by!(age_range: age_range)
+  rescue ActiveRecord::RecordInvalid => error
+    raise unless error.record.errors.of_kind?(:age_range, :taken)
+
+    sheets.find_by!(age_range: age_range)
+  end
 end

@@ -32,6 +32,10 @@ class AgeRange
     ALL.find { |entry| entry.key == key }&.label
   end
 
+  def self.listeners(key)
+    ALL.find { |entry| entry.key == key }.listeners.downcase
+  end
+
   def self.style(key)
     ALL.find { |entry| entry.key == key }.style
   end

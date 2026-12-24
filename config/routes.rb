@@ -19,5 +19,9 @@ Rails.application.routes.draw do
 
   resources :reading_groups, only: %i[ show edit update destroy ] do
     resources :sections, only: :update, controller: "reading_group_sections"
+
+    resources :chapters, only: [] do
+      resource :pack, only: :create
+    end
   end
 end

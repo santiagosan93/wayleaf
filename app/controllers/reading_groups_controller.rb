@@ -4,7 +4,8 @@ class ReadingGroupsController < ApplicationController
   before_action :set_reading_group, only: %i[ show edit update destroy ]
 
   def show
-    @chapters = @reading_group.book.chapters
+    @chapters = @reading_group.book.chapters.to_a
+    @states = Packs::Status.for(@reading_group, @chapters)
   end
 
   def new

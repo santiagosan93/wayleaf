@@ -1,7 +1,7 @@
 module Ai
   class Config
     PROVIDERS = %w[ anthropic google ].freeze
-    TASKS = %w[ chapter_analysis reference_sheet ].freeze
+    TASKS = %w[ chapter_analysis reference_sheet scene_plan picture pack_section ].freeze
 
     def self.tasks
       Rails.application.config_for(:ai).to_h.stringify_keys

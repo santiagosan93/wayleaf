@@ -1,8 +1,10 @@
 module Ai
   class AnthropicAdapter
     MAX_TOKENS = 16_000
+    TIMEOUT = 300
     TRANSIENT_ERRORS = [
       ::Anthropic::Errors::APIConnectionError,
+      ::Anthropic::Errors::APITimeoutError,
       ::Anthropic::Errors::InternalServerError,
       ::Anthropic::Errors::RateLimitError,
       ::Anthropic::Errors::RequestTimeoutError
@@ -21,13 +23,19 @@ module Ai
       Reply.new(content: parse(block.text), usage: usage)
     end
 
-    def image(model:, prompt:)
+    def image(model:, prompt:, references: [])
       raise Error, "Anthropic does not draw images"
     end
 
     private
 
       def create_message(model, prompt, schema)
+        Timeout.timeout(TIMEOUT + 30) { send_message(model, prompt, schema) }
+      rescue Timeout::Error
+        raise Unavailable, "Anthropic did not answer in time"
+      end
+
+      def send_message(model, prompt, schema)
         client.beta.messages.create(
           model: model.to_sym,
           max_tokens: MAX_TOKENS,
@@ -37,7 +45,7 @@ module Ai
           messages: [ { role: "user", content: prompt } ]
         )
       rescue *TRANSIENT_ERRORS => error
-        raise Error, "Anthropic failed: #{error.class}"
+        raise Unavailable, "Anthropic failed: #{error.class}"
       end
 
       def parse(text)
@@ -47,7 +55,7 @@ module Ai
       end
 
       def client
-        @client ||= ::Anthropic::Client.new(api_key: ENV.fetch("ANTHROPIC_API_KEY"))
+        @client ||= ::Anthropic::Client.new(api_key: ENV.fetch("ANTHROPIC_API_KEY"), timeout: TIMEOUT)
       end
   end
 end

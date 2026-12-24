@@ -19,6 +19,17 @@ RSpec.describe Ai::GoogleAdapter do
     expect(stub).to have_been_requested.once
   end
 
+  it "sends the reference images before the prompt" do
+    stub = stub_request(:post, url).with { |request|
+      parts = JSON.parse(request.body).dig("contents", 0, "parts")
+      parts.size == 2 && parts[0].dig("inlineData", "mimeType") == "image/png" && Base64.decode64(parts[0].dig("inlineData", "data")) == "sheet" && parts[1]["text"] == "a scene"
+    }.to_return(body: { candidates: [ { content: { parts: [ { inlineData: { mimeType: "image/png", data: Base64.strict_encode64("x") } } ] } } ] }.to_json)
+
+    described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a scene", references: [ Ai::Reference.new(bytes: "sheet", content_type: "image/png") ])
+
+    expect(stub).to have_been_requested.once
+  end
+
   it "returns the mime type of the image" do
     stub_request(:post, url).to_return(
       body: { candidates: [ { content: { parts: [ { inlineData: { mimeType: "image/jpeg", data: Base64.strict_encode64("jpg") } } ] } } ] }.to_json
@@ -27,10 +38,27 @@ RSpec.describe Ai::GoogleAdapter do
     expect(described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf").content_type).to eq("image/jpeg")
   end
 
-  it "raises on a server error so the job can retry" do
-    stub_request(:post, url).to_return(status: 503, body: "busy")
+  it "gives up on a call that never answers and raises Ai::Unavailable" do
+    stub_const("Ai::GoogleAdapter::READ_TIMEOUT", -29.9)
+    stub_request(:post, url).to_return { sleep 2 }
 
-    expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Error, /503/)
+    expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Unavailable, /request failed: Net::ReadTimeout/)
+  end
+
+  [ 408, 429, 500, 503 ].each do |status|
+    it "raises Ai::Unavailable on a #{status}, so the attempt is not counted" do
+      stub_request(:post, url).to_return(status: status, body: "busy")
+
+      expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Unavailable, /#{status}/)
+    end
+  end
+
+  [ 400, 403 ].each do |status|
+    it "raises an Ai::Error that is not Ai::Unavailable on a #{status}, so the attempt counts" do
+      stub_request(:post, url).to_return(status: status, body: "no")
+
+      expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Error, /#{status}/) { |error| expect(error).not_to be_a(Ai::Unavailable) }
+    end
   end
 
   [
@@ -54,16 +82,16 @@ RSpec.describe Ai::GoogleAdapter do
     end
   end
 
-  it "turns a timeout into Ai::Error" do
+  it "turns a timeout into Ai::Unavailable" do
     stub_request(:post, url).to_timeout
 
-    expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Error, /request failed/)
+    expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Unavailable, /request failed/)
   end
 
-  it "turns a dropped connection into Ai::Error" do
+  it "turns a dropped connection into Ai::Unavailable" do
     stub_request(:post, url).to_raise(Errno::ECONNRESET)
 
-    expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Error, /request failed/)
+    expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Unavailable, /request failed/)
   end
 
   it "turns an unparseable body into Ai::Error" do

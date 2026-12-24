@@ -1,0 +1,40 @@
+{
+  "activities": [
+    {
+      "key": "draw_what_happens_next",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Draw what you think happens next."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "puppet_or_mask",
+      "parts": [
+        {
+          "audience": "kids",
+          "text": "Cut out Peter."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    },
+    {
+      "key": "act_it_out",
+      "parts": [
+        {
+          "audience": "grown_up",
+          "text": "Act out Peter coming through the window."
+        }
+      ],
+      "picture_positions": [],
+      "cue_words": [],
+      "points": 0
+    }
+  ]
+}

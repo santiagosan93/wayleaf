@@ -9,17 +9,17 @@ module Analysis
     end
 
     def call
-      @chapter.with_lock do
-        next @chapter if @chapter.analysed? || @chapter.analysis_refused?
-
-        prompt = Prompt.new(@chapter)
-        reply = Ai::Client.new(:chapter_analysis).text(prompt: prompt.to_s, schema: Schema.chapter(prompt.known_keys))
+      @chapter.answer_once(-> { ask }, done: :analysis_finished?) do |reply|
         reply.refused? ? @chapter.update!(analysis_refused_at: Time.current) : record(reply.content)
-        @chapter
       end
     end
 
     private
+
+      def ask
+        prompt = Prompt.new(@chapter)
+        Ai::Client.new(:chapter_analysis).text(prompt: prompt.to_s, schema: Schema.chapter(prompt.known_keys))
+      end
 
       def record(analysis)
         book = @chapter.book

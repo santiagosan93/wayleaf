@@ -12,6 +12,7 @@ Paths below are relative to `.claude/skills/verify-wayleaf/`. If a path can't be
 - [Adding a book from an EPUB](./adding-a-book.md): `GET /books/new`, `POST /books`, `GET /books/:id/chapters`, `POST /books/:id/chapter_approval`, `POST /grown_up_books`, and the library cover grid.
 - [Reading groups and the chapter screen](./reading-groups.md): `GET /grown_up_books/:id`, `/grown_up_books/:id/reading_groups/new`, `GET/PATCH/DELETE /reading_groups/:id`, `DELETE /grown_up_books/:id`, and the `section-autosave` section checkboxes. `bin/verify-all` runs its scripts in order.
 - [AI chapter analysis and reference sheets](./ai-sheets.md): `EnsureChapterSheetsJob`, `EnsureChapterAnalysedJob` and `EnsureSheetJob`, run against the real APIs with a cost cap. No route.
+- [Making a pack](./making-a-pack.md): `POST /reading_groups/:id/chapters/:chapter_id/pack`, `MakePackJob`, `EnsurePictureJob`, `EnsureSectionJob`, and the live row over Turbo Streams.
 
 Browser-only behaviour has no spec: Wayleaf bans system specs (`Wayleaf/NoSystemSpecs`), so these feature files are where it is checked.
 

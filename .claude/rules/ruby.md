@@ -37,6 +37,24 @@ update!(chapters_approved_at: Time.current)
 
 Enforced by `Wayleaf/EmptyLinesAroundMultilineBlock`, and `bin/rubocop -a` fixes it.
 
+## No `{ }` block inside a `{ }` block
+
+A one-line block nested in another reads inside out. Name what the inner block builds in a small private method, then compare the collections. Set difference reads well for "is everything here?" checks:
+
+```ruby
+def sections_finished?(keys)
+  (keys - finished_section_keys).empty?
+end
+
+private
+
+  def finished_section_keys
+    pack_sections.select(&:finished?).map(&:key)
+  end
+```
+
+Symbol shorthand (`map(&:title)`) and lambdas (`-> { }`) inside a block are fine. When the inner block really belongs inside, write the outer one as `do ... end`. Enforced by `Wayleaf/NoNestedBraceBlocks`.
+
 ## Environment variables
 
 **Read them with `ENV.fetch("NAME", default)`, never `ENV["NAME"]`.** Pass the default the app should use when the variable is missing, or `nil` when there is none. Leave the default out only when the app must not start without the variable, so `ENV.fetch` raises. Setting a variable with `ENV["NAME"] ||= value` is allowed. Enforced by `Wayleaf/EnvFetch`.

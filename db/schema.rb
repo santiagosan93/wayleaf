@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_24_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -52,6 +52,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
     t.datetime "updated_at", null: false
     t.index ["gutenberg_id"], name: "index_books_on_gutenberg_id", unique: true, where: "(gutenberg_id IS NOT NULL)"
     t.index ["uploader_id"], name: "index_books_on_uploader_id"
+  end
+
+  create_table "chapter_packs", force: :cascade do |t|
+    t.bigint "chapter_id", null: false
+    t.string "age_range", null: false
+    t.jsonb "scene_plan"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "requested_sections", default: [], null: false, array: true
+    t.index ["chapter_id", "age_range"], name: "index_chapter_packs_on_chapter_id_and_age_range", unique: true
+    t.index ["chapter_id"], name: "index_chapter_packs_on_chapter_id"
   end
 
   create_table "chapters", force: :cascade do |t|
@@ -99,6 +110,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
     t.index ["subject_id"], name: "index_looks_on_subject_id"
   end
 
+  create_table "pack_sections", force: :cascade do |t|
+    t.bigint "chapter_pack_id", null: false
+    t.string "key", null: false
+    t.jsonb "activities", default: [], null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "attempts", default: 0, null: false
+    t.index ["chapter_pack_id", "key"], name: "index_pack_sections_on_chapter_pack_id_and_key", unique: true
+    t.index ["chapter_pack_id"], name: "index_pack_sections_on_chapter_pack_id"
+  end
+
+  create_table "pictures", force: :cascade do |t|
+    t.bigint "chapter_pack_id", null: false
+    t.integer "position", null: false
+    t.string "kind", null: false
+    t.jsonb "plan", default: {}, null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.integer "attempts", default: 0, null: false
+    t.index ["chapter_pack_id", "position"], name: "index_pictures_on_chapter_pack_id_and_position", unique: true
+    t.index ["chapter_pack_id"], name: "index_pictures_on_chapter_pack_id"
+  end
+
   create_table "reading_groups", force: :cascade do |t|
     t.bigint "grown_up_book_id", null: false
     t.string "name", null: false
@@ -118,6 +154,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
     t.string "status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.integer "attempts", default: 0, null: false
     t.index ["look_id", "age_range"], name: "index_sheets_on_look_id_and_age_range", unique: true
     t.index ["look_id"], name: "index_sheets_on_look_id"
   end
@@ -138,11 +175,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_22_300001) do
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
   add_foreign_key "books", "grown_ups", column: "uploader_id"
+  add_foreign_key "chapter_packs", "chapters"
   add_foreign_key "chapters", "books"
   add_foreign_key "grown_up_books", "books"
   add_foreign_key "grown_up_books", "grown_ups"
   add_foreign_key "looks", "chapters", column: "from_chapter_id"
   add_foreign_key "looks", "subjects"
+  add_foreign_key "pack_sections", "chapter_packs"
+  add_foreign_key "pictures", "chapter_packs"
   add_foreign_key "reading_groups", "grown_up_books"
   add_foreign_key "sheets", "looks"
   add_foreign_key "subjects", "books"

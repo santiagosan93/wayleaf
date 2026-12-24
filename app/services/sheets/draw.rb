@@ -10,31 +10,15 @@ module Sheets
     end
 
     def call
-      sheet = find_or_create_sheet
+      sheet = @look.sheet_for(@age_range)
 
-      sheet.with_lock do
-        next sheet if sheet.finished?
-
-        reply = drawn_reply(request_image(prompt.to_s))
-        attach_or_refuse(sheet, reply)
-        sheet
-      end
+      sheet.answer_once(-> { drawn_reply(request_image(prompt.to_s)) }) { |reply| attach_or_refuse(sheet, reply) }
     end
 
     private
 
       def prompt
         @prompt ||= Prompt.new(@look, @age_range)
-      end
-
-      def find_or_create_sheet
-        @look.sheets.find_or_create_by!(age_range: @age_range)
-      rescue ActiveRecord::RecordNotUnique
-        @look.sheets.find_by!(age_range: @age_range)
-      rescue ActiveRecord::RecordInvalid => error
-        raise unless error.record.errors.of_kind?(:age_range, :taken)
-
-        @look.sheets.find_by!(age_range: @age_range)
       end
 
       def request_image(text)
@@ -50,9 +34,7 @@ module Sheets
       def attach_or_refuse(sheet, reply)
         return sheet.refused! if reply.refused?
 
-        content_type = reply.content_type || "image/png"
-        extension = MiniMime.lookup_by_content_type(content_type)&.extension || "png"
-        sheet.image.attach(io: StringIO.new(reply.content), filename: "#{@look.subject.key}-#{@age_range}.#{extension}", content_type: content_type)
+        reply.attach_to(sheet.image, "#{@look.subject.key}-#{@age_range}")
         sheet.drawn!
       end
   end

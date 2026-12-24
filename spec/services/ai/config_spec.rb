@@ -1,8 +1,10 @@
 require "rails_helper"
 
 RSpec.describe Ai::Config do
+  let(:shipped) { described_class.tasks }
+
   def with_tasks(tasks)
-    allow(described_class).to receive(:tasks).and_return(tasks.stringify_keys)
+    allow(described_class).to receive(:tasks).and_return(shipped.merge(tasks.stringify_keys))
   end
 
   it "accepts the shipped config/ai.yml" do
@@ -28,9 +30,15 @@ RSpec.describe Ai::Config do
   end
 
   it "rejects a missing task" do
-    with_tasks(chapter_analysis: "anthropic:claude-opus-5-5")
+    allow(described_class).to receive(:tasks).and_return(shipped.except("reference_sheet"))
 
     expect { described_class.validate! }.to raise_error(ArgumentError, /missing task "reference_sheet"/)
+  end
+
+  it "rejects a missing task for packs" do
+    allow(described_class).to receive(:tasks).and_return(shipped.except("pack_section"))
+
+    expect { described_class.validate! }.to raise_error(ArgumentError, /missing task "pack_section"/)
   end
 
   it "raises a clear error for a task that is not configured" do

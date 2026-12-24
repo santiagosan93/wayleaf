@@ -4,6 +4,7 @@ module Ai
   class GoogleAdapter
     ENDPOINT = "https://generativelanguage.googleapis.com/v1beta"
     READ_TIMEOUT = 300
+    BUSY_STATUSES = /\A(408|429|5\d\d)\z/
     NETWORK_ERRORS = [
       Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout, Net::HTTPBadResponse, Net::ProtocolError,
       SocketError, EOFError, IOError, SystemCallError, OpenSSL::SSL::SSLError
@@ -13,9 +14,10 @@ module Ai
       raise Error, "Google adapter only draws images"
     end
 
-    def image(model:, prompt:)
+    def image(model:, prompt:, references: [])
+      parts = references.map { |reference| { inlineData: { mimeType: reference.content_type, data: Base64.strict_encode64(reference.bytes) } } }
       body = post("models/#{model}:generateContent",
-                  contents: [ { parts: [ { text: prompt } ] } ],
+                  contents: [ { parts: parts + [ { text: prompt } ] } ],
                   generationConfig: { responseModalities: [ "IMAGE" ], imageConfig: { aspectRatio: "1:1" } })
 
       usage = { images: 1, **body.fetch("usageMetadata", {}).slice("promptTokenCount", "candidatesTokenCount").symbolize_keys }
@@ -34,14 +36,22 @@ module Ai
         request["content-type"] = "application/json"
         request.body = JSON.generate(payload)
 
-        response = Net::HTTP.start(uri.host, uri.port, use_ssl: true, read_timeout: READ_TIMEOUT) { |http| http.request(request) }
-        raise Error, "Google returned #{response.code}: #{response.body.to_s.first(300)}" unless response.is_a?(Net::HTTPSuccess)
+        response = Timeout.timeout(READ_TIMEOUT + 30, Net::ReadTimeout) do
+          Net::HTTP.start(uri.host, uri.port, use_ssl: true, read_timeout: READ_TIMEOUT) { |http| http.request(request) }
+        end
+
+        failed(response) unless response.is_a?(Net::HTTPSuccess)
 
         JSON.parse(response.body)
       rescue *NETWORK_ERRORS => error
-        raise Error, "Google request failed: #{error.class}"
+        raise Unavailable, "Google request failed: #{error.class}"
       rescue JSON::ParserError
         raise Error, "Google returned a body that does not parse"
+      end
+
+      def failed(response)
+        error = response.code.match?(BUSY_STATUSES) ? Unavailable : Error
+        raise error, "Google returned #{response.code}: #{response.body.to_s.first(300)}"
       end
   end
 end
