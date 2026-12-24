@@ -12,13 +12,13 @@ RSpec.describe Ai::Config do
   end
 
   it "names the task and value when a task has no provider and model" do
-    with_tasks(chapter_analysis: "claude-opus-5-5", reference_sheet: "google:gemini-3.1-flash-image")
+    with_tasks(chapter_analysis: "claude-opus-5-6", reference_sheet: "google:gemini-3.1-flash-image")
 
-    expect { described_class.validate! }.to raise_error(ArgumentError, /"chapter_analysis" is "claude-opus-5-5"/)
+    expect { described_class.validate! }.to raise_error(ArgumentError, /"chapter_analysis" is "claude-opus-5-6"/)
   end
 
   it "names the task and value when the provider is unknown" do
-    with_tasks(chapter_analysis: "anthropic:claude-opus-5-5", reference_sheet: "openai:gpt-image")
+    with_tasks(chapter_analysis: "anthropic:claude-opus-5-6", reference_sheet: "openai:gpt-image")
 
     expect { described_class.validate! }.to raise_error(ArgumentError, /"reference_sheet" is "openai:gpt-image"/)
   end

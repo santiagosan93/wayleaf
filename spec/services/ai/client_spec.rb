@@ -16,7 +16,7 @@ RSpec.describe Ai::Client do
   it "reads the provider and model of each task from config/ai.yml" do
     tasks = Rails.application.config_for(:ai)
 
-    expect(tasks[:chapter_analysis]).to eq("anthropic:claude-opus-5-5")
+    expect(tasks[:chapter_analysis]).to eq("anthropic:claude-opus-5-6")
     expect(tasks[:reference_sheet]).to eq("google:gemini-3.1-flash-image")
   end
 end

@@ -16,6 +16,7 @@ module Ai
       usage = { input_tokens: message.usage.input_tokens, output_tokens: message.usage.output_tokens }
       return Reply.new(content: nil, usage: usage) if message.stop_reason == :refusal
       raise Error, "Anthropic stopped at the token limit before finishing" if message.stop_reason == :max_tokens
+      raise Error, "Anthropic could not match the schema" if message.stop_reason == :schema_enforcement_failed
 
       block = message.content.find { |candidate| candidate.type == :text }
       raise Error, "Anthropic returned no text block" unless block
