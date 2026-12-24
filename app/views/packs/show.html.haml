@@ -29,11 +29,11 @@
     - if @empty_sections.any?
       %p.mt-1.text-red-700 Nothing could be written for #{@empty_sections.map(&:label).to_sentence}, so it isn't in the pack.
     %p.mt-2.text-muted
-      Change the parts, the age range or the score mode on
+      Use
       = link_to "the group's page", reading_group_path(@reading_group), class: "underline"
-      and the paper size in
+      to change the parts, the age range or the score mode, and
       = link_to "Settings", settings_path, class: "underline"
-      \.
+      to change the paper size.
 
   %ul.grid.items-start.gap-5.sm:grid-cols-2.lg:grid-cols-3
     - @cards.each do |card|
