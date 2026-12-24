@@ -48,6 +48,10 @@ module Packs
       chosen.select { |written| references.numbers(written.activity).include?(picture.position) }.map(&:label)
     end
 
+    def needing_some_picture
+      chosen.select { |written| references.numbers(written.activity).empty? && references.missing?(written.activity, []) }.map(&:label)
+    end
+
     def pictures
       @pack.pictures.sort_by(&:position)
     end

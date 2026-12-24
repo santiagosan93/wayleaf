@@ -31,6 +31,10 @@ module Packs
       cards.find { |card| card.picture.id == picture_id }
     end
 
+    def needing_some_picture
+      @content.needing_some_picture
+    end
+
     def chosen_sections
       ActivitySection::ALL.select { |section| @reading_group.sections.include?(section.key) }
     end

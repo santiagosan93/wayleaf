@@ -97,6 +97,15 @@ RSpec.describe "Previewing and downloading a pack", type: :request do
     expect(body_text(data)).to include_wording("Chapter 2: Chapter II", "Grown-up words for would_you_rather")
   end
 
+  it "says beforehand which activities need at least one picture" do
+    section = pack.pack_sections.find_by!(key: "after_reading")
+    section.update!(activities: section.activities.map { |activity| activity["key"] == "whose_is_this" ? activity.merge("parts" => [ { "audience" => "grown_up", "text" => "Point to things in the pictures." } ]) : activity })
+
+    get preview_path
+
+    expect(response.parsed_body.text).to include("If you leave every picture out, Whose is this? will be left out too.")
+  end
+
   it "covers only the chosen sections, and drops the scoring with the scored ones" do
     patch "/reading_groups/#{mia.id}/sections/during_reading", params: { on: false }
     data = download

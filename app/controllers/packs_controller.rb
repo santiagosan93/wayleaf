@@ -8,6 +8,7 @@ class PacksController < ApplicationController
     @cards = preview.cards
     @sections = preview.chosen_sections
     @empty_sections = preview.sections_left_empty
+    @needing_some_picture = preview.needing_some_picture
     @guide_pages = Packs::Pdf.guide_pages(preview.content.build, Current.grown_up.paper_size)
   end
 

@@ -26,6 +26,8 @@
       %p.mt-1.break-words Parts: #{@sections.map(&:label).to_sentence}.
     - else
       %p.mt-1 No parts are ticked, so the pack has the pictures only.
+    - if @needing_some_picture.any?
+      %p.mt-1 If you leave every picture out, #{@needing_some_picture.to_sentence} will be left out too.
     - if @empty_sections.any?
       %p.mt-1.text-red-700 Nothing could be written for #{@empty_sections.map(&:label).to_sentence}, so it isn't in the pack.
     %p.mt-2.text-muted
