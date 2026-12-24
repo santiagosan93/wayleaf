@@ -11,10 +11,18 @@ module Packs
     end
 
     def self.of(reading_group, chapter)
-      return :unavailable if chapter.up_to_here.where.not(analysis_refused_at: nil).exists?
+      new(chapter, reading_group.age_range).state_for(reading_group.sections)
+    end
 
-      pack = ChapterPack.includes(:pictures, :pack_sections).find_by(chapter: chapter, age_range: reading_group.age_range)
-      pack&.state_for(reading_group.sections) || :missing
+    def initialize(chapter, age_range)
+      @unavailable = chapter.up_to_here.where.not(analysis_refused_at: nil).exists?
+      @pack = ChapterPack.includes(:pictures, :pack_sections).find_by(chapter: chapter, age_range: age_range)
+    end
+
+    def state_for(sections)
+      return :unavailable if @unavailable
+
+      @pack&.state_for(sections) || :missing
     end
   end
 end

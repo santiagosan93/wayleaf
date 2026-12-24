@@ -16,7 +16,16 @@ module Packs
 
       picture = @pack.picture_for(@planned)
 
-      picture.answer_once(-> { drawn_reply(request_image(prompt.to_s)) }) { |reply| attach_or_refuse(picture, reply) }
+      picture.answer_once(-> { reply }) { |answer| attach_or_refuse(picture, answer) }
+    end
+
+    def reply
+      drawn_reply(request_image(prompt.to_s))
+    end
+
+    def attach(picture, answer)
+      answer.attach_to(picture.image, "#{@pack.chapter.book_id}-#{@pack.chapter.position}-#{@pack.age_range}-#{picture.position}")
+      picture.drawn!
     end
 
     private
@@ -33,12 +42,14 @@ module Packs
       end
 
       def referenced
-        @referenced ||= looks.filter_map do |look|
-          sheet = look.sheets.drawn.find_by(age_range: @pack.age_range)
-          next unless sheet&.image&.attached?
+        @referenced ||= looks.select { |look| drawn_sheets[look.id]&.image&.attached? }.first(MOST_REFERENCES).map do |look|
+          image = drawn_sheets[look.id].image
+          [ look, Ai::Reference.new(bytes: image.download, content_type: image.content_type) ]
+        end
+      end
 
-          [ look, Ai::Reference.new(bytes: sheet.image.download, content_type: sheet.image.content_type) ]
-        end.first(MOST_REFERENCES)
+      def drawn_sheets
+        @drawn_sheets ||= Sheet.drawn.where(look: looks, age_range: @pack.age_range).with_attached_image.index_by(&:look_id)
       end
 
       def request_image(text)
@@ -52,10 +63,7 @@ module Packs
       end
 
       def attach_or_refuse(picture, reply)
-        return picture.refused! if reply.refused?
-
-        reply.attach_to(picture.image, "#{@pack.chapter.book_id}-#{@pack.chapter.position}-#{@pack.age_range}-#{picture.position}")
-        picture.drawn!
+        reply.refused? ? picture.refused! : attach(picture, reply)
       end
   end
 end

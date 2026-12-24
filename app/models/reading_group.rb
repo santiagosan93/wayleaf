@@ -4,6 +4,7 @@ class ReadingGroup < ApplicationRecord
 
   belongs_to :grown_up_book
   has_one :book, through: :grown_up_book
+  has_many :left_out_pictures
 
   enum :score_mode, { everyone: "everyone", team: "team" }, default: :everyone, validate: { message: "isn't one of the two choices" }
 
@@ -56,6 +57,34 @@ class ReadingGroup < ApplicationRecord
     :removed
   end
 
+  def leave_out!(picture)
+    change_pictures { LeftOutPicture.insert({ reading_group_id: id, picture_id: picture.id }, unique_by: %i[ reading_group_id picture_id ]) }
+  end
+
+  def put_back!(picture)
+    change_pictures { LeftOutPicture.where(reading_group_id: id, picture_id: picture.id).delete_all }
+  end
+
+  def revise_left_out!(pictures, ticked:, shown:)
+    pictures.each do |picture|
+      wanted = ticked.include?(picture.id.to_s)
+      next if wanted == shown.include?(picture.id.to_s)
+
+      outcome = wanted ? leave_out!(picture) : put_back!(picture)
+      return outcome if outcome == :removed
+    end
+
+    :saved
+  end
+
+  def left_out_ids
+    left_out_pictures.pluck(:picture_id).to_set
+  end
+
+  def pack_pictures
+    Picture.joins(chapter_pack: :chapter).where(chapter_packs: { age_range: age_range }, chapters: { book_id: grown_up_book.book_id })
+  end
+
   def age_range_label
     AgeRange.label(age_range)
   end
@@ -65,6 +94,13 @@ class ReadingGroup < ApplicationRecord
   end
 
   private
+
+    def change_pictures
+      with_lock { yield }
+      :saved
+    rescue ActiveRecord::RecordNotFound, ActiveRecord::InvalidForeignKey
+      :removed
+    end
 
     def sections_after(ticked, shown)
       (sections | (ticked - shown)) - (shown - ticked)

@@ -17,18 +17,18 @@ The tables Wayleaf needs for its first version, and the rules they follow. Terms
 | `chapter_packs` | `chapter_id`, `age_range`, `scene_plan` (JSON, null until planned: 3 to 5 scenes in story order with `position`, `moment`, `subject_keys`, `names` and `opening`, plus a `coloring` entry for 4 to 5 and 6 to 7), `requested_sections` (every section key any group has clicked Make pack for, in the fixed section order), unique on chapter and age range. `updated_at` is the pack job's heartbeat | PR 5 |
 | `pictures` | `chapter_pack_id`, `position` (unique per pack), `kind` (`scene` or `coloring`), `plan` (JSON copy of its scene plan entry), `status` (`pending`, `drawn` or `refused`). Attachment: `image`. A row exists once its drawing has started | PR 5 |
 | `pack_sections` | `chapter_pack_id`, `key` (one of the six section keys, unique per pack), `activities` (JSON list: activity key, `parts` each marked `grown_up` or `kids`, `picture_positions`, `cue_words`), `status` (`pending`, `written` or `refused`). A row exists once its writing has started | PR 5 |
-| `pack_choices` | `reading_group_id`, `chapter_pack_id`, `left_out_picture_ids`, unique on group and pack | PR 6 |
+| `left_out_pictures` | `reading_group_id`, `picture_id`, unique on both. A row means the group leaves that picture out | PR 6 |
 
 ```
-grown_ups ─< grown_up_books >─ books ─< chapters ─< chapter_packs ─< pictures
-                 │                 │                     │        └─< pack_sections
-                 └─< reading_groups │                     └─< pack_choices >─ reading_groups
+grown_ups ─< grown_up_books >─ books ─< chapters ─< chapter_packs ─< pictures ─< left_out_pictures >─ reading_groups
+                 │                 │                              └─< pack_sections
+                 └─< reading_groups │
                                    └─< subjects ─< looks ─< sheets
 ```
 
 ## Rules
 
-- **Shared content and group choices are kept apart.** Everything generated (chapter packs, pictures, sections, sheets) belongs to a chapter or a book and an age range, never to a reading group. A group's own choices live only in `reading_groups.sections` and `pack_choices`. See [ADR 0001](adr/0001-shared-chapter-packs.md).
+- **Shared content and group choices are kept apart.** Everything generated (chapter packs, pictures, sections, sheets) belongs to a chapter or a book and an age range, never to a reading group. A group's own choices live only in `reading_groups.sections` and `left_out_pictures`. See [ADR 0001](adr/0001-shared-chapter-packs.md).
 - **Which books are kept.** A book exists while a grown-up book points to it, unless it is in the catalog. A book is in the catalog when `gutenberg_id` is present. When a grown-up book is removed, its reading groups go with it, and the book is removed too if it is not in the catalog and no grown-up book points to it any more.
 - **The chapter list locks itself.** It can be changed until any of the book's chapters has a chapter pack. Lock status is worked out from the data, not stored.
 - **"Ready" is worked out, not stored.** A pack is ready for a group when its scene plan exists, every planned picture is finished (drawn or refused) and every section the group chose is finished (written or refused). It is making while a needed part is unfinished and the pack job has touched the pack in the last five minutes, and otherwise the chapter shows "Make pack", which makes only what is missing. If any chapter up to this one had its analysis refused, the chapter can't be made. There is no pack status column to keep in sync.

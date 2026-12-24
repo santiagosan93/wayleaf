@@ -3,6 +3,11 @@ class Look < ApplicationRecord
   belongs_to :from_chapter, class_name: "Chapter"
   has_many :sheets, dependent: :destroy
 
+  scope :latest_by, lambda { |chapter|
+    joins(:from_chapter).where(chapters: { position: ..chapter.position })
+      .select("DISTINCT ON (looks.subject_id) looks.*").order("looks.subject_id, chapters.position DESC")
+  }
+
   validates :subject_id, uniqueness: { scope: :from_chapter_id }
 
   def sheet_for(age_range)

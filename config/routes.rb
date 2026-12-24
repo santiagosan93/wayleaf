@@ -20,8 +20,17 @@ Rails.application.routes.draw do
   resources :reading_groups, only: %i[ show edit update destroy ] do
     resources :sections, only: :update, controller: "reading_group_sections"
 
+    resources :pictures, only: :update, controller: "reading_group_pictures" do
+      resource :retry, only: :create, controller: "picture_retries"
+    end
+
     resources :chapters, only: [] do
-      resource :pack, only: :create
+      resource :pack, only: %i[ show create ] do
+        resource :pdf, only: :show, controller: "pack_pdfs"
+        resource :left_out_pictures, only: :update
+      end
     end
   end
+
+  resource :settings, only: %i[ show update ]
 end

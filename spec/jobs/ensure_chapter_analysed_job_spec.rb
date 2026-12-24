@@ -69,8 +69,8 @@ RSpec.describe EnsureChapterAnalysedJob do
 
     wendy = book.subjects.find_by!(key: "wendy")
     expect(wendy.looks.map { |look| look.from_chapter.position }).to contain_exactly(1, 3)
-    expect(wendy.look_for(book.chapters.second).design_card["signature_detail"]).to eq("a blue hair ribbon")
-    expect(wendy.look_for(book.chapters.third).design_card["signature_detail"]).to eq("a leaf dress")
+    expect(wendy.looks.latest_by(book.chapters.second).first.design_card["signature_detail"]).to eq("a blue hair ribbon")
+    expect(wendy.looks.latest_by(book.chapters.third).first.design_card["signature_detail"]).to eq("a leaf dress")
   end
 
   it "does not retry a refused chapter and returns :refused" do

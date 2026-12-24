@@ -1,5 +1,5 @@
 class FakeAi
-  PNG = "\x89PNG\r\n\x1a\nfake".b.freeze
+  PNG = Ai::FakeAdapter::PNG
 
   attr_reader :text_prompts, :text_schemas, :text_sections, :image_prompts, :image_references
 

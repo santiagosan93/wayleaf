@@ -1,0 +1,50 @@
+- pack_path = reading_group_chapter_pack_path(@reading_group, @chapter)
+= turbo_stream_from @reading_group, :pack
+- content_for :title, "#{@chapter.title} · #{@reading_group.name} · Wayleaf"
+
+%div{data: {controller: "picture-autosave", picture_autosave_token_value: form_authenticity_token}}
+  .mb-8.flex.flex-col.gap-4.sm:flex-row.sm:items-start.sm:justify-between.sm:gap-6
+    .min-w-0
+      = link_to "← #{@reading_group.name}", reading_group_path(@reading_group), class: "block break-words text-sm text-muted hover:text-ink"
+      %h1.mt-1.break-words.font-heading.text-2xl.font-semibold.tracking-tight.sm:text-3xl= @chapter.title
+      %p.mt-2.flex.flex-wrap.gap-2
+        %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent Ages #{@reading_group.age_range_label}
+        %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent= @reading_group.score_mode_label
+        %span.rounded-full.bg-soft.px-3.py-1.text-xs.font-medium.text-accent= Current.grown_up.paper_size_label
+    .shrink-0
+      = link_to "Download PDF", reading_group_chapter_pack_pdf_path(@reading_group, @chapter), class: "inline-block rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink", data: {turbo: false, action: "picture-autosave#download"}
+
+  %p.mb-6.rounded-panel.border.border-red-200.bg-red-50.px-5.py-3.text-sm.text-red-700{hidden: true, role: "status", data: {picture_autosave_target: "message"}} Not saved, try again.
+
+  .mb-8.rounded-panel.border.border-line.bg-surface.p-5.text-sm
+    %h2.font-heading.text-lg.font-semibold In this pack
+    - if @has_activities
+      %p.mt-1
+        A reading guide
+        = @guide_pages == 1 ? "on one page," : "that runs to #{@guide_pages} pages,"
+        then the kids' pages.
+    - else
+      %p.mt-1 A title page, then the pictures. There are no activities in this pack.
+    - if @sections.any?
+      %p.mt-1.break-words Parts: #{@sections.map(&:label).to_sentence}.
+    - if @needing_some_picture.any?
+      %p.mt-1 If you leave every picture out, #{@needing_some_picture.to_sentence} will be left out too.
+    - if @empty_sections.any?
+      %p.mt-1.text-red-700 Nothing could be written for #{@empty_sections.map(&:label).to_sentence}, so it isn't in the pack.
+    %p.mt-2.text-muted
+      Use
+      = link_to "the group's page", reading_group_path(@reading_group), class: "underline"
+      to change the parts, the age range or the score mode, and
+      = link_to "Settings", settings_path, class: "underline"
+      to change the paper size.
+
+  %ul.grid.items-start.gap-5.sm:grid-cols-2.lg:grid-cols-3
+    - @cards.each do |card|
+      = render "packs/card", reading_group: @reading_group, card: card
+
+  %noscript
+    = form_with url: reading_group_chapter_pack_left_out_pictures_path(@reading_group, @chapter), method: :patch, id: "left-out-pictures", class: "mt-6" do |form|
+      - @cards.select(&:left_out).each do |card|
+        = hidden_field_tag "opened[]", card.picture.id, id: nil
+      = form.submit "Save choices", class: "cursor-pointer rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink"
+      %p.mt-2.text-sm.text-muted Save your choices before you download.
