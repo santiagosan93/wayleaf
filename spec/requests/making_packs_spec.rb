@@ -118,7 +118,7 @@ RSpec.describe "Making a pack" do
     drain_jobs { click_make_pack(mia) }
 
     expect(pack_for(chapter).pack_sections.map(&:key)).to match_array(%w[ before_reading making ])
-    expect(fake_ai.text_prompts.count { |prompt| prompt.include?("=== SECTION") }).to eq(2)
+    expect(fake_ai.section_prompts.size).to eq(2)
   end
 
   it "shows ready with the pictures only when the group chose no sections" do
@@ -145,7 +145,7 @@ RSpec.describe "Making a pack" do
     offered = nil
 
     allow(fake_ai).to receive(:text).and_wrap_original do |original, **args|
-      if args[:prompt].include?("=== SECTION before_reading")
+      if FakeAi.section_of(args[:schema]) == "before_reading"
         open_group(leo)
         offered = row(chapter).css("button").map { |button| button.text.squish }
         click_make_pack(leo)

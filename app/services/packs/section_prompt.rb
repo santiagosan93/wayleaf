@@ -49,7 +49,6 @@ module Packs
         #{@chapter.earlier_summaries}
 
         === CHAPTER #{@chapter.position}: #{@chapter.title} ===
-        === SECTION #{@section.key} ===
         #{@chapter.text}
       PROMPT
     end

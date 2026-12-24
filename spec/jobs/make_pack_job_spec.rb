@@ -123,7 +123,7 @@ RSpec.describe MakePackJob do
 
     made = make_pack(group, chapter)
 
-    expect(fake_ai.text_prompts.count { |prompt| prompt.include?("=== SECTION during_reading") }).to eq(2)
+    expect(fake_ai.section_prompts("during_reading").size).to eq(2)
     expect(made.pack_sections.find_by!(key: "during_reading")).to be_written
     expect(made).to be_ready_for(group.sections)
   end
@@ -136,13 +136,13 @@ RSpec.describe MakePackJob do
 
     made = make_pack(group, chapter)
 
-    expect(fake_ai.text_prompts.count { |prompt| prompt.include?("=== SECTION during_reading") }).to eq(3)
+    expect(fake_ai.section_prompts("during_reading").size).to eq(3)
     expect(made.pack_sections.find_by!(key: "during_reading")).to be_refused
     expect(made).to be_ready_for(group.sections)
 
     travel_to(InFlight::IN_FLIGHT_FOR.from_now + 1.minute) { make_pack(group, chapter) }
 
-    expect(fake_ai.text_prompts.count { |prompt| prompt.include?("=== SECTION during_reading") }).to eq(3)
+    expect(fake_ai.section_prompts("during_reading").size).to eq(3)
   end
 
   it "leaves a picture and a section pending through a provider outage, and makes them on a later click" do
@@ -156,7 +156,7 @@ RSpec.describe MakePackJob do
     end
 
     allow(fake_ai).to receive(:text).and_wrap_original do |original, **args|
-      raise Ai::Unavailable, "Anthropic failed: Anthropic::Errors::RateLimitError" if outage && args[:prompt].include?("=== SECTION play")
+      raise Ai::Unavailable, "Anthropic failed: Anthropic::Errors::RateLimitError" if outage && FakeAi.section_of(args[:schema]) == "play"
 
       original.call(**args)
     end
@@ -207,7 +207,7 @@ RSpec.describe MakePackJob do
   it "offers and stores Meet the new character in a chapter where a character first appears" do
     made = make_pack(group, chapter)
 
-    expect(fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION before_reading") }).to include("- meet_the_new_character:")
+    expect(fake_ai.section_prompt("before_reading")).to include("- meet_the_new_character:")
     expect(made.pack_sections.find_by!(key: "before_reading").activities.pluck("key")).to include("meet_the_new_character")
   end
 
@@ -216,7 +216,7 @@ RSpec.describe MakePackJob do
 
     made = make_pack(group, chapter)
 
-    expect(fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION before_reading") }).not_to include("meet_the_new_character")
+    expect(fake_ai.section_prompt("before_reading")).not_to include("meet_the_new_character")
     expect(made.pack_sections.find_by!(key: "before_reading").activities.pluck("key")).not_to include("meet_the_new_character")
   end
 
@@ -225,7 +225,7 @@ RSpec.describe MakePackJob do
 
     make_pack(group, chapter)
 
-    prompts = fake_ai.text_prompts.select { |prompt| prompt.include?("=== SECTION") || prompt.include?("Subjects in this chapter") }
+    prompts = fake_ai.section_prompts + fake_ai.text_prompts.select { |prompt| prompt.include?("Subjects in this chapter") }
     expect(prompts.size).to eq(7)
     expect(prompts.join).not_to include("Captain Hook", "=== CHAPTER 3")
     expect(fake_ai.image_prompts.join).not_to include("Hook")
@@ -234,7 +234,7 @@ RSpec.describe MakePackJob do
   it "asks for the playful, never-homework rules, and for the activities of its section only" do
     make_pack(group, chapter)
 
-    making = fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION making") }
+    making = fake_ai.section_prompt("making")
     expect(making).to include("Playful, never homework").and include("- draw_what_happens_next:").and include("- puppet_or_mask:")
     expect(making).not_to include("- charades:", "- comic_strip:")
   end
@@ -242,7 +242,7 @@ RSpec.describe MakePackJob do
   it "gives 'Last time on' the earlier chapters' summaries" do
     make_pack(group, chapter)
 
-    before = fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION before_reading") }
+    before = fake_ai.section_prompt("before_reading")
     expect(before).to include("Chapter 1: Wendy, John and Michael live in a nursery")
   end
 
@@ -250,15 +250,15 @@ RSpec.describe MakePackJob do
     first = book.chapters.find_by!(position: 1)
 
     allow(fake_ai).to receive(:text).and_wrap_original do |original, **args|
-      next original.call(**args) unless args[:prompt].include?("=== SECTION")
+      next original.call(**args) unless FakeAi.section_of(args[:schema])
 
-      fake_ai.text_prompts << args[:prompt]
+      fake_ai.remember(prompt: args[:prompt], schema: args[:schema])
       Ai::Reply.new(content: { "activities" => [ { "key" => "picture_walk", "parts" => [ { "audience" => "grown_up", "text" => "Look." } ], "picture_positions" => [ 1 ], "cue_words" => [], "points" => 0 } ] }, usage: {})
     end
 
     make_pack(group, first)
 
-    before = fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION before_reading") }
+    before = fake_ai.section_prompt("before_reading")
     expect(before).not_to include("last_time_on")
   end
 
@@ -299,7 +299,7 @@ RSpec.describe MakePackJob do
     make_pack(second, chapter)
 
     expect(fake_ai.calls - calls_before).to eq(1)
-    expect(fake_ai.text_prompts.last).to include("=== SECTION play")
+    expect(fake_ai.text_sections.last).to eq("play")
     expect(pack.pack_sections.count).to eq(6)
   end
 
@@ -314,13 +314,13 @@ RSpec.describe MakePackJob do
     expect(made.pictures).to be_empty
     expect(made).to be_ready_for(group.sections)
     expect(made.pack_sections.find_by!(key: "before_reading").activities.pluck("key")).not_to include("picture_walk")
-    expect(fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION before_reading") }).not_to include("picture_walk")
-    expect(fake_ai.text_prompts.find { |prompt| prompt.include?("=== SECTION during_reading") }).not_to include("hold_up_the_scene_card")
+    expect(fake_ai.section_prompt("before_reading")).not_to include("picture_walk")
+    expect(fake_ai.section_prompt("during_reading")).not_to include("hold_up_the_scene_card")
   end
 
   it "marks a section Claude refuses as refused and still finishes" do
     allow(fake_ai).to receive(:text).and_wrap_original do |original, **args|
-      args[:prompt].include?("=== SECTION play") ? Ai::Reply.new(content: nil, usage: {}) : original.call(**args)
+      FakeAi.section_of(args[:schema]) == "play" ? Ai::Reply.new(content: nil, usage: {}) : original.call(**args)
     end
 
     made = make_pack(group, chapter)

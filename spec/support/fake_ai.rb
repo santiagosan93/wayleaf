@@ -1,7 +1,12 @@
 class FakeAi
   PNG = "\x89PNG\r\n\x1a\nfake".b.freeze
 
-  attr_reader :text_prompts, :text_schemas, :image_prompts, :image_references
+  attr_reader :text_prompts, :text_schemas, :text_sections, :image_prompts, :image_references
+
+  def self.section_of(schema)
+    key = schema.dig(:properties, :activities, :items, :properties, :key, :enum)&.first
+    key && Activity.find(key).section
+  end
 
   def self.install!
     fake = new
@@ -12,6 +17,7 @@ class FakeAi
   def initialize
     @text_prompts = []
     @text_schemas = []
+    @text_sections = []
     @image_prompts = []
     @image_references = []
     @image_responder = ->(_prompt) { PNG }
@@ -35,9 +41,14 @@ class FakeAi
     @on_ask = hook
   end
 
-  def text(model:, prompt:, schema:)
+  def remember(prompt:, schema:)
     @text_prompts << prompt
     @text_schemas << schema
+    @text_sections << self.class.section_of(schema)
+  end
+
+  def text(model:, prompt:, schema:)
+    remember(prompt: prompt, schema: schema)
     number = prompt[/=== CHAPTER (\d+)/, 1]
     name = fixture_name(number, prompt, schema)
     @on_ask.call(name)
@@ -50,7 +61,15 @@ class FakeAi
     return "peter_pan_chapter_#{number}" if properties.key?(:new_subjects)
     return "peter_pan_chapter_#{number}_scenes" if properties.key?(:scenes)
 
-    "peter_pan_chapter_#{number}_#{prompt[/=== SECTION (\w+)/, 1]}"
+    "peter_pan_chapter_#{number}_#{self.class.section_of(schema)}"
+  end
+
+  def section_prompts(key = nil)
+    text_prompts.zip(text_sections).filter_map { |prompt, section| prompt if section && (key.nil? || section == key) }
+  end
+
+  def section_prompt(key)
+    section_prompts(key).first
   end
 
   def image(model:, prompt:, references: [])
