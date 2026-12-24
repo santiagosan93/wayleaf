@@ -119,20 +119,26 @@ Landed on 2026-12-22 as GitHub PR #10.
 
 Throwaway scripts in `tmp/prototypes/pdf/`. They decide between drawing the PDF in Ruby (Prawn) and printing an HTML page to PDF with headless Chrome.
 
-- [ ] Depends on: nothing.
-- [ ] Builds: the same two pages (a reading guide and a picture page with a coloring page) both ways, on A4 and Letter.
-- [ ] Result you see: four PDFs side by side.
+- [x] Depends on: nothing.
+- [x] Builds: the same two pages (a reading guide and a picture page with a coloring page) both ways, on A4 and Letter.
+- [x] Result you see: four PDFs side by side.
 - [ ] Verification: compare how they look in colour and in black and white, how long each takes, and how much code each needs. The owner picks one, and it goes into PR 6's brief.
+
+- Result (2026-12-24, [report](../tmp/prototypes/pdf/REPORT.md), local): three pages built each way on A4 and Letter. Prawn took 0.12 s from a cold process and about 0.020 s warm in 167 lines. Headless Chrome took 0.58 s cold and 0.054 s warm in 116 lines. Both made 3 pages of about 1.1 MB that look nearly the same in colour and greyscale.
+- Picked: **Prawn**, by the lead with the owner's permission, not by the owner, so the verification box stays open and the owner may overrule it. Everything Prawn-specific is in `app/services/packs/pdf.rb` and `app/services/packs/pdf/`.
 
 ## PR 6: pack preview and PDF download
 
-- [ ] Depends on: PR 5, Prototype B.
-- [ ] Files: `db/migrate/`, `app/models/` (`pack_choice`, `grown_up`), `app/services/packs/`, `app/controllers/`, `app/views/packs/`, `app/views/settings/`, `spec/`.
-- [ ] Change: a `pack_choices` table. A preview page showing the pack's pictures, each with a "leave this out" switch, and a "try again" button on refused ones. The PDF opens with the reading guide, then the kids' pages for the chosen sections, each marked "for the grown-up" or "for the kids". The guide covers only the chosen sections, with the scoring paragraph for the group's score mode. The PDF is laid out for the grown-up's paper size (an A4 or Letter setting), prints well in black and white, and carries the "for family use only" notice. Downloading again keeps the choices, which can be changed at no cost.
-- [ ] Result you see: a downloaded PDF for *Peter Pan* chapter 1 at 4 to 5, without the one picture left out.
-- [ ] Unit: request specs cover leaving a picture out, changing sections, and switching score mode, each checking the PDF's text.
-- [ ] Live: in the verify instance, download the pack in team mode on Letter, then in everyone-for-themselves mode on A4 with one picture left out. Pass if the page size, the scoring paragraph and the picture count differ exactly as chosen, and a greyscale render of each page is readable.
-- [ ] Perf: time to build the PDF from stored parts. Fail if over 5 seconds.
+- [x] Depends on: PR 5, Prototype B.
+- [x] Files: `db/migrate/`, `app/models/` (`pack_choice`, `grown_up`), `app/services/packs/`, `app/controllers/`, `app/views/packs/`, `app/views/settings/`, `spec/`.
+- [x] Change: a `pack_choices` table. A preview page showing the pack's pictures, each with a "leave this out" switch, and a "try again" button on refused ones. The PDF opens with the reading guide, then the kids' pages for the chosen sections, each marked "for the grown-up" or "for the kids". The guide covers only the chosen sections, with the scoring paragraph for the group's score mode. The PDF is laid out for the grown-up's paper size (an A4 or Letter setting), prints well in black and white, and carries the "for family use only" notice. Downloading again keeps the choices, which can be changed at no cost.
+- [x] Result you see: a downloaded PDF for *Peter Pan* chapter 1 at 4 to 5, without the one picture left out.
+- [x] Unit: request specs cover leaving a picture out, changing sections, and switching score mode, each checking the PDF's text.
+- [x] Live: in the verify instance, download the pack in team mode on Letter, then in everyone-for-themselves mode on A4 with one picture left out. Pass if the page size, the scoring paragraph and the picture count differ exactly as chosen, and a greyscale render of each page is readable.
+- [x] Perf: time to build the PDF from stored parts. Fail if over 5 seconds.
+- Unit result: 545 examples green. Request specs cover leaving a picture out, chosen sections, score mode and paper size by reading the PDF's text, page size and picture count, plus concurrency and removal-race specs for preview, leave-out and try again.
+- Live result (2026-12-24, real APIs): the pack was copied, read only, from the owner's development database. It was chapter 1 of *The Hobbit* at 4 to 5, not *Peter Pan*. Its sixth section (thinking and talking) had never been requested, so "Make pack" wrote it (6.9 s). Team mode on Letter gave 6 pictures, and everyone for themselves on A4 with one left out gave 5. Each page was looked at in colour and greyscale. The guide runs to 2 pages at 10pt. A refused picture was drawn again by "try again". 2 paid calls, about US$0.17.
+- Perf result: the server built the PDF in 143 to 205 ms (click to file about 0.3 s).
 
 ## PR 7: PDF books and generated covers
 
