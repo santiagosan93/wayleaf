@@ -1,5 +1,21 @@
 module Packs
   class Broadcast
+    def self.picture(picture)
+      pack = picture.chapter_pack
+      chapter = pack.chapter
+      groups = ReadingGroup.joins(:grown_up_book).where(grown_up_books: { book_id: chapter.book_id }, age_range: pack.age_range)
+
+      groups.find_each do |group|
+        card = Preview.new(group, pack).card(picture.id)
+        next unless card
+
+        Turbo::StreamsChannel.broadcast_replace_to(
+          [ group, :pack ], target: ActionView::RecordIdentifier.dom_id(card.picture), partial: "packs/card",
+          locals: { reading_group: group, card: card }
+        )
+      end
+    end
+
     def self.call(pack)
       chapter = pack.chapter
       groups = ReadingGroup.joins(:grown_up_book).where(grown_up_books: { book_id: chapter.book_id }, age_range: pack.age_range)

@@ -9,9 +9,11 @@
   .ml-12.shrink-0.sm:ml-0
     - case state
     - when :ready
-      %span.inline-flex.items-center.gap-1.5.rounded-full.bg-soft.px-3.py-1.5.text-sm.font-medium.text-accent
-        %span{aria: {hidden: true}} ★
-        Ready
+      %span.inline-flex.flex-wrap.items-center.gap-3
+        %span.inline-flex.items-center.gap-1.5.rounded-full.bg-soft.px-3.py-1.5.text-sm.font-medium.text-accent
+          %span{aria: {hidden: true}} ★
+          Ready
+        = link_to "Preview", reading_group_chapter_pack_path(reading_group, chapter), class: "rounded-panel border border-line bg-surface px-3 py-1.5 text-sm font-medium", aria: {label: "Preview the pack for #{chapter.title}"}
     - when :making
       %span.inline-flex.items-center.gap-2.text-sm.text-muted{role: "status"}
         %span.size-4.shrink-0.animate-spin.rounded-full.border-2.border-accent.border-t-transparent.motion-reduce:animate-none{aria: {hidden: true}}

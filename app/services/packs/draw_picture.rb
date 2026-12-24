@@ -16,7 +16,16 @@ module Packs
 
       picture = @pack.picture_for(@planned)
 
-      picture.answer_once(-> { drawn_reply(request_image(prompt.to_s)) }) { |reply| attach_or_refuse(picture, reply) }
+      picture.answer_once(-> { reply }) { |answer| attach_or_refuse(picture, answer) }
+    end
+
+    def reply
+      drawn_reply(request_image(prompt.to_s))
+    end
+
+    def attach(picture, answer)
+      answer.attach_to(picture.image, "#{@pack.chapter.book_id}-#{@pack.chapter.position}-#{@pack.age_range}-#{picture.position}")
+      picture.drawn!
     end
 
     private
@@ -52,10 +61,7 @@ module Packs
       end
 
       def attach_or_refuse(picture, reply)
-        return picture.refused! if reply.refused?
-
-        reply.attach_to(picture.image, "#{@pack.chapter.book_id}-#{@pack.chapter.position}-#{@pack.age_range}-#{picture.position}")
-        picture.drawn!
+        reply.refused? ? picture.refused! : attach(picture, reply)
       end
   end
 end

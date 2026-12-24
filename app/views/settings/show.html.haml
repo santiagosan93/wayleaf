@@ -1,0 +1,17 @@
+- content_for :title, "Settings · Wayleaf"
+
+.mb-8
+  %h1.font-heading.text-3xl.font-semibold.tracking-tight Settings
+
+= form_with model: @grown_up, url: settings_path, method: :patch, class: "max-w-2xl", data: {controller: "submit-once", action: "submit->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Saving…"} do |form|
+  = hidden_field_tag "opened[paper_size]", @grown_up.paper_size, id: nil
+  %fieldset.mb-8
+    %legend.mb-2.font-medium What paper do you print on?
+    %p.mb-3.text-sm.text-muted Every pack you download is laid out for this size.
+    .grid.gap-3.sm:grid-cols-2
+      - GrownUp::PAPER_SIZE_LABELS.each do |size, label|
+        %label{class: "flex cursor-pointer items-center gap-3 rounded-panel border border-line bg-surface p-4 has-[:checked]:border-accent has-[:checked]:bg-soft"}
+          = form.radio_button :paper_size, size, class: "cursor-pointer"
+          %span.font-medium= label
+
+  = form.submit "Save settings", class: "cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink", data: {submit_once_target: "button"}

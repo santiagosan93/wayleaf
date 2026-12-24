@@ -6,7 +6,7 @@ class SessionsController < ApplicationController
   end
 
   def create
-    start_session_for GrownUp.from_omniauth(request.env["omniauth.auth"])
+    start_session_for GrownUp.from_omniauth(request.env["omniauth.auth"], languages: request.env["HTTP_ACCEPT_LANGUAGE"])
     redirect_to root_path
   end
 

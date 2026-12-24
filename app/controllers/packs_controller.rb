@@ -1,6 +1,15 @@
 class PacksController < ApplicationController
-  before_action :set_reading_group
-  before_action :set_chapter
+  include PackScoped
+
+  before_action :set_ready_pack, only: :show
+
+  def show
+    preview = Packs::Preview.new(@reading_group, @pack)
+    @cards = preview.cards
+    @sections = preview.chosen_sections
+    @empty_sections = preview.sections_left_empty
+    @guide_pages = Packs::Pdf.guide_pages(preview.content.build, Current.grown_up.paper_size)
+  end
 
   def create
     case Packs::Request.call(@reading_group, @chapter)
@@ -12,16 +21,4 @@ class PacksController < ApplicationController
       redirect_to @reading_group, status: :see_other
     end
   end
-
-  private
-
-    def set_reading_group
-      @reading_group = Current.grown_up.reading_groups.eager_load(:grown_up_book, book: :chapters).find_by(id: params[:reading_group_id])
-      group_gone unless @reading_group
-    end
-
-    def set_chapter
-      @chapter = @reading_group.book.chapters.find { |chapter| chapter.id.to_s == params[:chapter_id] }
-      redirect_to @reading_group, notice: "That chapter isn't in this book.", status: :see_other unless @chapter
-    end
 end
