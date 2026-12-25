@@ -12,7 +12,7 @@ class BooksController < ApplicationController
   end
 
   def create
-    book = Books::Add.call(grown_up: Current.grown_up, file: params[:epub]).book
+    book = Books::Add.call(grown_up: Current.grown_up, file: params[:epub], token: params[:creation_token]).book
     if book.chapters_approved?
       redirect_to root_path, notice: "#{book.title} is in your library."
     else

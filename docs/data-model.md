@@ -7,7 +7,7 @@ The tables Wayleaf needs for its first version, and the rules they follow. Terms
 | Table | Columns | Added in |
 |---|---|---|
 | `grown_ups` | `google_uid` (unique), `email`, `name`, `paper_size` (`a4` or `letter`, default `a4`) | PR 1 |
-| `books` | `title`, `author`, `gutenberg_id` (unique when present, read from the EPUB's identifier), `uploader_id` (the grown-up who uploaded it), `chapters_approved_at`. Attachments: `cover`, `source_file` | PR 2 |
+| `books` | `title`, `author`, `gutenberg_id` (unique when present, read from the EPUB's identifier), `uploader_id` (the grown-up who uploaded it), `chapters_approved_at`, `creation_token` (unique per uploader, made from the upload form's token and the file, so the same form sent twice makes one book). Attachments: `cover`, `source_file` | PR 2 |
 | `grown_up_books` | `grown_up_id`, `book_id`, unique together | PR 2 |
 | `chapters` | `book_id`, `position` (unique per book), `title`, `text`, `analysis` (JSON), `analyzed_at`, `analysis_refused_at` | PR 2, PR 4 |
 | `reading_groups` | `grown_up_book_id`, `name`, `age_range`, `score_mode` (`everyone` or `team`), `sections` (list of section keys, all six by default) | PR 3 |
