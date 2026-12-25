@@ -6,6 +6,7 @@ class ReadingGroupsController < ApplicationController
   def show
     @chapters = @reading_group.book.chapters.to_a
     @states = Packs::Status.for(@reading_group, @chapters)
+    @steps = Packs::Steps.current(@chapters.select { |chapter| @states[chapter.id] == :making }, @reading_group.age_range)
   end
 
   def new

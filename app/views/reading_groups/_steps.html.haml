@@ -1,0 +1,12 @@
+%div{class: "@container basis-full pl-10"}
+  %ol{class: "grid gap-1 text-sm @min-[34rem]:grid-cols-4"}
+    - Packs::Steps::ALL.each.with_index do |step, number|
+      - done = number < current
+      - now = number == current
+      - later = number > current
+      %li{class: class_names("flex items-center gap-2 rounded-panel px-2 py-1.5 @min-[34rem]:flex-col @min-[34rem]:items-start", "bg-soft text-accent": now, "text-muted": later), aria: {current: ("step" if now)}}
+        %span{class: class_names("flex size-5 shrink-0 items-center justify-center rounded-full text-xs font-medium", "bg-accent text-accent-ink": done, "border-2 border-accent": now, "border border-line": later), aria: {hidden: "true"}}= done ? "✓" : number + 1
+        %span
+          - if done
+            %span.sr-only Done:
+          = step.label

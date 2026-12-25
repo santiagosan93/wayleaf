@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Making a pack while the AI account is out of service" do
   include ActiveJob::TestHelper
+  include ActionCable::TestHelper
 
   let(:alex) { create_grown_up(google_uid: "test-uid-alex@example.com") }
   let(:book) { create_peter_pan(uploader: alex) }
@@ -100,7 +101,11 @@ RSpec.describe "Making a pack while the AI account is out of service" do
   it "tells the open page once" do
     out_of_service_when { |name| name == "image" }
 
-    expect { click_and_drain }.to have_broadcasted_to(mia.to_gid_param).from_channel(Turbo::StreamsChannel).once.with { |data| expect(data).to include(notice) }
+    click_and_drain
+
+    sent = broadcasts(mia.to_gid_param)
+    expect(sent.count { |message| message.include?(notice) }).to eq(1)
+    expect(sent.last).to include(notice)
   end
 
   it "turns the open page to Ready when work already running finishes the pack for a group" do

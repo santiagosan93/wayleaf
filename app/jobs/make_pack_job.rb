@@ -14,14 +14,15 @@ class MakePackJob < ApplicationJob
 
   discard_on ActiveRecord::RecordNotFound
 
-  def perform(pack_id, polls = 0)
+  def perform(pack_id, polls = 0, shown_step = nil)
     pack = ChapterPack.find(pack_id)
+    progress = Packs::Progress.new(pack, shown_step)
 
-    case Packs::Make.call(pack)
+    case Packs::Make.call(pack, progress)
     when :done
-      pack.stop_working_if_finished! ? Packs::Broadcast.call(pack) : poll_again(pack, polls)
+      pack.stop_working_if_finished! ? Packs::Broadcast.call(pack) : poll_again(pack, polls, progress.shown)
     when :waiting
-      poll_again(pack, polls)
+      poll_again(pack, polls, progress.shown)
     when :refused
       Packs::Broadcast.call(pack)
     end
@@ -29,8 +30,8 @@ class MakePackJob < ApplicationJob
 
   private
 
-    def poll_again(pack, polls)
-      return self.class.set(wait: POLL_EVERY).perform_later(pack.id, polls + 1) if polls < MOST_POLLS
+    def poll_again(pack, polls, shown_step)
+      return self.class.set(wait: POLL_EVERY).perform_later(pack.id, polls + 1, shown_step) if polls < MOST_POLLS
 
       pack.stop_working!
       Packs::Broadcast.call(pack)

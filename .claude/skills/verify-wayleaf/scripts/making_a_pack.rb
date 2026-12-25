@@ -29,6 +29,33 @@ def shot(page, out, name)
   File.write(File.join(out, "#{name}.txt"), page.text)
 end
 
+STEPS = [ "Reading the chapter", "Drawing the characters", "Planning the scenes", "Drawing pictures and writing activities" ]
+
+def watch_steps(page, row)
+  page.execute_script(<<~JS, "#{row} [aria-current=step] > span:last-child")
+    const current = arguments[0]
+    window.stepsSeen = []
+    const note = () => {
+      const label = document.querySelector(current)?.textContent.trim()
+      if (label && window.stepsSeen.at(-1) !== label) window.stepsSeen.push(label)
+    }
+    new MutationObserver(note).observe(document.documentElement, { childList: true, subtree: true, attributes: true })
+  JS
+end
+
+def looks(page, row)
+  page.evaluate_script(<<~JS)
+    [...document.querySelectorAll("#{row} ol li")].map((item) => {
+      const mark = getComputedStyle(item.querySelector("[aria-hidden]"))
+      return [getComputedStyle(item).backgroundColor, getComputedStyle(item).color, mark.borderTopWidth, mark.borderRadius === "0px" ? "square" : "round"].join(" / ")
+    })
+  JS
+end
+
+def fits(page)
+  page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth")
+end
+
 def counts
   q("select (select count(*) from chapter_packs), (select count(*) from pictures), (select count(*) from pack_sections), (select count(*) from sheets)")
 end
@@ -48,17 +75,26 @@ page.visit("/reading_groups/#{mia}")
 row = "#chapter_#{chapter_id}"
 check(out, "chapter 1 offers Make pack", page.has_css?("#{row} button", text: "Make pack"))
 check(out, "the old 'not switched on' copy is gone", !page.has_text?("isn't switched on"))
+check(out, "the green box says how long a pack takes, in bold", page.has_css?("strong", exact_text: "A pack takes about 5 minutes to make. You can leave this page and come back."))
 shot(page, out, "1-before-375")
+watch_steps(page, row)
 
 clicked = Process.clock_gettime(Process::CLOCK_MONOTONIC)
 page.find("#{row} button", text: "Make pack").click
 check(out, "a spinner row says Making your pack…", page.has_css?("#{row} [role=status]", text: "Making your pack…"))
-check(out, "the button is gone while making", !page.has_css?("#{row} button"))
+check(out, "the button is gone while making", page.has_no_css?("#{row} button", wait: 0))
+check(out, "four steps show under the row", page.has_css?("#{row} ol li", count: 4))
+current, *later = looks(page, row)
+check(out, "the current step is highlighted and the later ones look different from it (#{current} vs #{later.uniq.join(', ')})", later.uniq.size == 1 && current.split(" / ").zip(later.first.split(" / ")).first(3).all? { |mine, theirs| mine != theirs })
+check(out, "the group page does not scroll sideways at 375 px while making", fits(page))
 shot(page, out, "2-making-375")
 
 check(out, "the row turns into Ready by itself, with no reload", page.has_css?("#{row}", text: "Ready"))
 log(out, "ready #{(Process.clock_gettime(Process::CLOCK_MONOTONIC) - clicked).round(1)} s after the click")
-check(out, "no spinner is left", !page.has_css?("#{row} [role=status]"))
+check(out, "no spinner is left", page.has_no_css?("#{row} [role=status]"))
+check(out, "no steps are left", page.has_no_css?("#{row} ol"))
+seen = page.evaluate_script("window.stepsSeen")
+check(out, "all four steps went by in order with no reload (saw #{seen.inspect})", seen == STEPS)
 shot(page, out, "3-ready-375")
 
 pictures = q("select count(*) filter (where status = 'drawn'), count(*) filter (where status = 'refused'), count(*) from pictures")
@@ -66,7 +102,7 @@ drawn, refused, total = pictures.split("|").map(&:to_i)
 check(out, "every picture is drawn or refused (#{drawn} drawn, #{refused} refused, #{total} in all)", total.positive? && drawn + refused == total)
 check(out, "every section is finished", q("select count(*) from pack_sections").to_i.positive? && q("select count(*) from pack_sections where status not in ('written', 'refused')").to_i.zero?)
 check(out, "one pack exists", q("select count(*) from chapter_packs").to_i == 1)
-check(out, "the group page does not scroll sideways at 375 px", page.evaluate_script("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
+check(out, "the group page does not scroll sideways at 375 px", fits(page))
 
 before = counts
 page.visit("/reading_groups/#{leo}")

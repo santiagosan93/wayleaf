@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe MakePackJob do
   include ActiveJob::TestHelper
+  include Turbo::Broadcastable::TestHelper
   include ActiveSupport::Testing::TimeHelpers
 
   let(:book) { create_peter_pan }
@@ -396,9 +397,16 @@ RSpec.describe MakePackJob do
     let!(:other_family) { create_grown_up(email: "sam@example.com").shelve!(book).reading_groups.create!(name: "Sam's", age_range: "4_5") }
     let!(:older) { book.uploader.shelve!(book).reading_groups.create!(name: "Older", age_range: "8_10") }
 
+    def last_row_sent(group)
+      capture_turbo_stream_broadcasts(group).last.to_html
+    end
+
     it "replaces the chapter row with Ready on the page of every group of the same book and age range" do
-      expect { make_pack(group, chapter) }.to have_broadcasted_to(row_stream(other_family)).from_channel(Turbo::StreamsChannel).with { |data| expect(data).to include("Ready").and include(%(target="chapter_#{chapter.id}")) }
-      expect { make_pack(group, chapter) }.to have_broadcasted_to(row_stream(group)).from_channel(Turbo::StreamsChannel)
+      make_pack(group, chapter)
+
+      [ other_family, group ].each do |watching|
+        expect(last_row_sent(watching)).to include("Ready").and include(%(target="chapter_#{chapter.id}"))
+      end
     end
 
     it "does not touch the page of a group of another age range" do
