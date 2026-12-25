@@ -5,7 +5,7 @@ A grown-up adds a book by uploading an EPUB, checks its chapter list, and sees i
 ## Sub-features
 
 - `upload-epub` `POST /books` parses the file in the request. A refused file redirects back to `/books/new` with the reason.
-- `chapter-check` `GET /books/:id/chapters` lists number, title and first line. Each row has a "Remove" checkbox. Rows that don't look like chapters (`FrontOrBackMatter`: known front and back matter titles, or far less text than the rest of the book and no chapter number) open already ticked. Ticked rows show struck through with no server call (a CSS `:has(:checked)` state that only a real browser shows: tick a row, screenshot, untick it, screenshot). "Approve chapter list" posts the ticked ids, and in one transaction deletes them, renumbers the rest from 1 and sets `chapters_approved_at`. Ticking every row is refused. If the book was already approved with a different chapter list (another holder won, or the page was stale), the redirect to the library shows an alert saying the ticks were not applied and the book kept the chapter list already approved; an identical double submit shows the normal notice.
+- `chapter-check` `GET /books/:id/chapters` lists number, title and first line. Each row has a "Remove" checkbox. Rows that don't look like chapters (`FrontOrBackMatter`: known front and back matter titles, or almost no text at the start or end of the book) and don't hold a chapter's worth of text open already ticked. Ticked rows show struck through with no server call (a CSS `:has(:checked)` state that only a real browser shows: tick a row, screenshot, untick it, screenshot). "Approve chapter list" posts the ticked ids, and in one transaction deletes them, renumbers the rest from 1 and sets `chapters_approved_at`. Ticking every row is refused. If the book was already approved with a different chapter list (another holder won, or the page was stale), the redirect to the library shows an alert saying the ticks were not applied and the book kept the chapter list already approved; an identical double submit shows the normal notice.
 - `catalog-search` `GET /books/new?q=<words>` searches approved catalog books. Without `q` it shows the well-loved classics already in the catalog.
 - `gutenberg-link` when search finds nothing, a link to `https://www.gutenberg.org/ebooks/search/?query=<words>` shows next to the upload form.
 - `add-catalog-book` "Add to my library" posts `POST /grown_up_books`, with no chapter check.
@@ -13,7 +13,7 @@ A grown-up adds a book by uploading an EPUB, checks its chapter list, and sees i
 
 ## How to get to it (user POV)
 
-- Sign in, click "+ Add a book", search, or click "Choose an EPUB to upload" and pick a file. Picking the file uploads it: there is no second button, except inside `%noscript`.
+- Sign in, click "+ Add a book", search, or click "Choose an EPUB to upload" and pick a file. Picking the file uploads it: there is no second button, except inside `%noscript`, or when a file was picked before the page's JavaScript was ready.
 - A second grown-up is needed for catalog checks. Fake Google always signs in as one person per server, so `launch_second.sh` starts a second server on `VERIFY_PORT + 1`, against the same database, with `WAYLEAF_FAKE_GOOGLE_NAME`, `WAYLEAF_FAKE_GOOGLE_EMAIL` and `WAYLEAF_FAKE_GOOGLE_UID` set (defaults: Sam Lee, `second@example.com`). Only development honours these variables.
 
 ## Driving it

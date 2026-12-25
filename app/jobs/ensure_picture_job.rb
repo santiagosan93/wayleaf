@@ -8,6 +8,8 @@ class EnsurePictureJob < ApplicationJob
   discard_on ActiveRecord::RecordNotFound
 
   def perform(pack_id, position)
-    Packs::DrawPicture.call(ChapterPack.find(pack_id), position)
+    pack = ChapterPack.find(pack_id)
+    Packs::DrawPicture.call(pack, position)
+    Packs::Outage.show_progress(pack)
   end
 end

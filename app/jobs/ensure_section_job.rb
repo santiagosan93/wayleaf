@@ -8,6 +8,8 @@ class EnsureSectionJob < ApplicationJob
   discard_on ActiveRecord::RecordNotFound
 
   def perform(pack_id, key)
-    Packs::WriteSection.call(ChapterPack.find(pack_id), key)
+    pack = ChapterPack.find(pack_id)
+    Packs::WriteSection.call(pack, key)
+    Packs::Outage.show_progress(pack)
   end
 end

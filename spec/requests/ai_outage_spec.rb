@@ -91,6 +91,16 @@ RSpec.describe "Making a pack while the AI account is out of service" do
     expect { click_and_drain }.to have_broadcasted_to(mia.to_gid_param).from_channel(Turbo::StreamsChannel).once.with { |data| expect(data).to include(notice) }
   end
 
+  it "turns the open page to Ready when work already running finishes the pack for a group" do
+    made = make_pack(mia, chapter)
+    made.pictures.first.update!(status: :pending)
+    made.keep_working!
+    made.stop_for_outage!
+
+    expect { EnsurePictureJob.perform_now(made.id, made.pictures.first.position) }
+      .to have_broadcasted_to(mia.to_gid_param).from_channel(Turbo::StreamsChannel).with { |data| expect(data).to include("Ready") }
+  end
+
   it "leaves another chapter's pack alone when it already has its sheets" do
     first = ChapterPack.for(book.chapters.first, "4_5")
     first.update!(scene_plan: { "scenes" => [] })

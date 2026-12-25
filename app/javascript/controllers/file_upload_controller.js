@@ -1,8 +1,12 @@
 import { Controller } from "@hotwired/stimulus"
 
 export default class extends Controller {
-  static targets = ["input", "label"]
+  static targets = ["input", "label", "submit"]
   static values = { busyText: String }
+
+  connect() {
+    this.submitTarget.hidden = this.inputTarget.files.length === 0
+  }
 
   clear() {
     if (!this.sending) this.inputTarget.value = ""

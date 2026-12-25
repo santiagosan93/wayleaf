@@ -10,5 +10,9 @@ module Packs
         next
       end
     end
+
+    def self.show_progress(pack)
+      Broadcast.call(pack) if pack.reload.out_of_service?
+    end
   end
 end
