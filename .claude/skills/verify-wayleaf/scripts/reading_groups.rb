@@ -1,6 +1,7 @@
 require "capybara"
 require "selenium-webdriver"
 require "fileutils"
+require_relative "library_setup"
 require "uri"
 require_relative "detached_nodes"
 
@@ -74,8 +75,7 @@ page = Capybara::Session.new(:selenium_chrome_headless)
 page.config.app_host = ENV.fetch("VERIFY_URL")
 page.current_window.resize_to(1280, 1000)
 begin
-  page.visit("/")
-  page.click_button("Sign in with Google")
+  LibrarySetup.sign_in(page)
   page.assert_text("Alex Rivera")
   check(out, "the library starts empty (run this script first, on a fresh database)", page.has_text?("Your library is empty"))
   shot(page, out, "00-empty-library")

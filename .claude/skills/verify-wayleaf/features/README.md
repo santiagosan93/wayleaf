@@ -7,7 +7,8 @@ Paths below are relative to `.claude/skills/verify-wayleaf/`. If a path can't be
 ## Features
 
 - [Health check](./health-check.md): `GET /up`.
-- [Sign in and the library](./sign-in.md): `GET /` redirects to `/sign_in`, then the fake Google sign-in lands on the empty library.
+- [The landing page](./landing.md): `GET /` signed out.
+- [Sign in and the library](./sign-in.md): `GET /settings` signed out redirects to `/sign_in`, then the fake Google sign-in lands on the empty library.
 - [Submitting a form only once](./submit-once.md): the `submit-once` Stimulus controller on the upload, approve and add-to-library forms.
 - [Adding a book from an EPUB](./adding-a-book.md): `GET /books/new`, `POST /books`, `GET /books/:id/chapters`, `POST /books/:id/chapter_approval`, `POST /grown_up_books`, and the library cover grid.
 - [Reading groups and the chapter screen](./reading-groups.md): `GET /grown_up_books/:id`, `/grown_up_books/:id/reading_groups/new`, `GET/PATCH/DELETE /reading_groups/:id`, `DELETE /grown_up_books/:id`, and the `section-autosave` section checkboxes. `bin/verify-all` runs its scripts in order.

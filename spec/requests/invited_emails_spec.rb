@@ -35,7 +35,7 @@ RSpec.describe "Signing in when only some emails are allowed" do
     expect(flash[:alert]).to eq("Wayleaf is invite-only for now, and that Google account isn't on the list.")
     expect(GrownUp.count).to eq(0)
 
-    get root_path
+    get new_book_path
     expect(response).to redirect_to(sign_in_path)
   end
 
@@ -50,7 +50,7 @@ RSpec.describe "Signing in when only some emails are allowed" do
     allow(email)
     sign_in
     allow("someone-else@example.com")
-    get root_path
+    get new_book_path
 
     expect(response).to redirect_to(sign_in_path)
   end

@@ -6,8 +6,8 @@ RSpec.describe "Signing in" do
     follow_redirect!
   end
 
-  it "sends a signed-out visitor to the sign-in page" do
-    get root_path
+  it "sends a signed-out visitor to any page but the landing page to the sign-in page" do
+    get new_book_path
 
     expect(response).to redirect_to(sign_in_path)
 
@@ -34,7 +34,7 @@ RSpec.describe "Signing in" do
 
     expect(response).to redirect_to(sign_in_path)
 
-    get root_path
+    get new_book_path
 
     expect(response).to redirect_to(sign_in_path)
   end

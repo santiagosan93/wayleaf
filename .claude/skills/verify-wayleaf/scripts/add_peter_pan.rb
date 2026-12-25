@@ -1,6 +1,7 @@
 require "capybara"
 require "selenium-webdriver"
 require "fileutils"
+require_relative "library_setup"
 
 out = File.join(ENV.fetch("VERIFY_EVIDENCE"), ARGV.fetch(0, "add-peter-pan"))
 FileUtils.mkdir_p(out)
@@ -11,8 +12,7 @@ Capybara.default_max_wait_time = 20
 page = Capybara::Session.new(:selenium_chrome_headless)
 page.config.app_host = ENV.fetch("VERIFY_URL")
 begin
-  page.visit("/")
-  page.click_button("Sign in with Google")
+  LibrarySetup.sign_in(page)
   page.assert_text("Alex Rivera")
   page.visit("/books/new")
   page.attach_file("epub", File.join(ENV.fetch("BOOKS_DIR"), "gutenberg-16-peter-pan.epub"), make_visible: true)

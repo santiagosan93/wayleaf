@@ -1,5 +1,5 @@
 !!!
-%html
+%html{lang: "en"}
   %head
     %title= content_for(:title) || "Wayleaf"
     %meta{name: "viewport", content: "width=device-width,initial-scale=1"}
@@ -29,7 +29,7 @@
       - if notice || alert
         = render "layouts/flash", message: notice || alert, alert: alert.present?
 
-    %main.mx-auto.max-w-page.px-5.pt-10.pb-28.sm:px-12
+    %main{class: content_for(:main_class) || "mx-auto max-w-page px-5 pt-10 pb-28 sm:px-12"}
       = yield
 
     %p{class: "fixed inset-x-4 bottom-4 mx-auto max-w-md rounded-panel bg-ink px-4 py-3 text-sm text-surface shadow-lg", hidden: true, role: "alert", data: {write_failure_target: "message"}} That didn't go through. Check your connection and try again.

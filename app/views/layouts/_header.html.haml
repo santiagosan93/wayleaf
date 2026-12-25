@@ -12,3 +12,5 @@
       %span{class: "hidden size-[30px] place-items-center sm:grid rounded-full bg-soft text-xs font-semibold text-accent", title: Current.grown_up.name}= Current.grown_up.initials
       %span.hidden.text-ink.sm:inline= Current.grown_up.name
       = button_to "Sign out", sign_out_path, method: :delete, class: "cursor-pointer text-muted hover:text-ink", data: {submit_once_target: "button"}, form: {data: {controller: "submit-once", action: "turbo:submit-start->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Signing out…"}}
+  - elsif current_page?(root_path)
+    = link_to "Sign in", sign_in_path, class: "text-sm font-medium hover:text-accent"
