@@ -20,9 +20,10 @@
   %section.min-w-0
     %p.mb-4.rounded-panel.bg-soft.px-5.py-3.text-sm.text-accent
       Start with chapter 1. Choose what goes in each pack under "What goes in a pack", then make the first pack.
+      %strong.mt-1.block.font-semibold A pack takes about 5 minutes to make. You can leave this page and come back.
     %ol.overflow-hidden.rounded-panel.border.border-line.bg-surface
       - @chapters.each do |chapter|
-        = render "reading_groups/chapter", reading_group: @reading_group, chapter: chapter, state: @states.fetch(chapter.id)
+        = render "reading_groups/chapter", reading_group: @reading_group, chapter: chapter, state: @states.fetch(chapter.id), step: @steps[chapter.id]
 
   %aside.min-w-0.rounded-panel.border.border-line.bg-surface.p-5
     %h2.font-heading.text-lg.font-semibold What goes in a pack

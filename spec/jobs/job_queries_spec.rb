@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Jobs run the same number of queries however many records they read" do
   include ActiveJob::TestHelper
+  include ActionCable::TestHelper
 
   let(:book) { create_peter_pan }
   let(:chapter) { book.chapters.find_by!(position: 2) }
@@ -111,6 +112,34 @@ RSpec.describe "Jobs run the same number of queries however many records they re
 
   it "updates a chapter's row live, for more groups" do
     expect_same_queries("Packs::Broadcast.call", -> { Packs::Broadcast.call(ChapterPack.find(pack.id)) }) { add_groups }
+  end
+
+  def being_made
+    pack.update!(scene_plan: nil, requested_sections: ActivitySection.keys)
+    pack.keep_working!
+    Sheet.first.update!(status: "pending")
+  end
+
+  it "updates the row of a chapter being made live, for more groups" do
+    being_made
+    watching = -> { Packs::Broadcast.call(ChapterPack.find(pack.id)) }
+
+    expect_same_queries("Packs::Broadcast.call", watching) { add_groups }
+    expect(broadcasts(ReadingGroup.last.to_gid_param).last).to include("aria-current")
+  end
+
+  it "looks for a new step while a pack waits, with more groups" do
+    being_made
+    looking = -> { Packs::Progress.new(ChapterPack.find(pack.id), 1).announce }
+
+    expect_same_queries("Packs::Progress#announce", looking) { add_groups }
+  end
+
+  it "works out the step of a chapter being made, with more characters" do
+    being_made
+    look = -> { expect(Packs::Steps.current([ chapter.reload ], "4_5")).to eq(chapter.id => 1) }
+
+    expect_same_queries("Packs::Steps.current", look) { add_subjects("nana", "john", "michael") }
   end
 
   it "updates a picture's card live, for more groups" do

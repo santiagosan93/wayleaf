@@ -7,6 +7,8 @@ class ChapterPack < ApplicationRecord
 
   validates :age_range, inclusion: { in: AgeRange.keys }, uniqueness: { scope: :chapter_id }
 
+  scope :planned, -> { where.not(scene_plan: nil) }
+
   def self.for(chapter, age_range)
     now = Time.current
     insert({ chapter_id: chapter.id, age_range: age_range, created_at: now, updated_at: (WORKING_FOR + 1.second).ago }, unique_by: %i[ chapter_id age_range ])

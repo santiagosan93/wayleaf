@@ -1,11 +1,12 @@
 module Packs
   class Make
-    def self.call(pack)
-      new(pack).call
+    def self.call(pack, progress = Progress.new(pack))
+      new(pack, progress).call
     end
 
-    def initialize(pack)
+    def initialize(pack, progress)
       @pack = pack
+      @progress = progress
       @chapter = pack.chapter
     end
 
@@ -16,8 +17,9 @@ module Packs
       @pack.keep_working!
       return refuse if Analysis::AnalyseThrough.call(@chapter) { @pack.keep_working! } == :refused
 
+      @progress.announce
       ensure_sheets
-      PlanScenes.call(@pack) if sheets_finished? && !@pack.reload.planned?
+      plan_scenes if sheets_finished? && !@pack.reload.planned?
 
       if @pack.planned?
         ensure_pictures
@@ -36,6 +38,12 @@ module Packs
       def refuse
         @pack.destroy!
         :refused
+      end
+
+      def plan_scenes
+        @progress.announce
+        PlanScenes.call(@pack)
+        @progress.announce
       end
 
       def looks
@@ -57,7 +65,7 @@ module Packs
       end
 
       def sheets_finished?
-        sheets.finished.count == looks.size
+        Sheet.unfinished_look_ids(looks, @pack.age_range).empty?
       end
 
       def sheets

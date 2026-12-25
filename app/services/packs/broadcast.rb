@@ -16,16 +16,19 @@ module Packs
       end
     end
 
-    def self.call(pack)
+    def self.call(pack, step: nil)
       chapter = pack.chapter
       groups = ReadingGroup.joins(:grown_up_book).where(grown_up_books: { book_id: chapter.book_id }, age_range: pack.age_range)
 
       status = Status.new(chapter, pack.age_range)
 
       groups.find_each do |group|
+        state = status.state_for(group.sections)
+        step ||= Steps.of(chapter, pack.age_range) if state == :making
+
         Turbo::StreamsChannel.broadcast_replace_to(
           group, target: ActionView::RecordIdentifier.dom_id(chapter), partial: "reading_groups/chapter",
-          locals: { reading_group: group, chapter: chapter, state: status.state_for(group.sections) }
+          locals: { reading_group: group, chapter: chapter, state: state, step: step }
         )
       end
     end

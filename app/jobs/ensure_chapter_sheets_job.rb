@@ -7,8 +7,7 @@ class EnsureChapterSheetsJob < ApplicationJob
     return :analysis_refused if Analysis::AnalyseThrough.call(chapter) == :refused
 
     looks = Sheets::ForChapter.looks(chapter.reload)
-    finished = Sheet.finished.where(look: looks, age_range: age_range).pluck(:look_id)
-    (looks.map(&:id) - finished).each { |look_id| EnsureSheetJob.perform_later(look_id, age_range) }
+    Sheet.unfinished_look_ids(looks, age_range).each { |look_id| EnsureSheetJob.perform_later(look_id, age_range) }
 
     :enqueued
   end

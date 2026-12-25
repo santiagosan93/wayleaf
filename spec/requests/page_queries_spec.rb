@@ -78,6 +78,25 @@ RSpec.describe "Pages run the same number of queries however much they show", ty
     end
   end
 
+  def make_at_step(position, step)
+    record = book.chapters.find_by!(position: position)
+    pack = making_pack(record)
+    read_chapter(record, "wendy_#{position}", "peter_#{position}") if step > 1
+    draw_sheets(record) if step > 2
+    pack.update!(scene_plan: stored_scene_plan) if step > 3
+  end
+
+  it "shows a group's chapters while several packs are being made" do
+    add_chapters
+    make_at_step(2, 2)
+
+    expect_no_extra_queries("/reading_groups/#{mia.id}") do
+      { 3 => 2, 4 => 1, 5 => 2, 6 => 3, 7 => 4, 8 => 3 }.each { |position, step| make_at_step(position, step) }
+    end
+
+    expect(response.parsed_body.css("[aria-current=step]").size).to eq(7)
+  end
+
   it "previews a pack" do
     pack = stored_pack(chapter)
 

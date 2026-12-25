@@ -24,3 +24,5 @@
       %span.text-sm.text-muted This chapter can't be made.
     - else
       = button_to "Make pack", reading_group_chapter_pack_path(reading_group, chapter), class: "cursor-pointer rounded-panel border border-line bg-surface px-3 py-1.5 text-sm font-medium", aria: {label: "Make pack for #{chapter.title}"}, data: {submit_once_target: "button"}, form: {data: {controller: "submit-once", action: "turbo:submit-start->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Starting…"}}
+  - if state == :making
+    = render "reading_groups/steps", current: step

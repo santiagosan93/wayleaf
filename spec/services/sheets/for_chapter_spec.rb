@@ -24,6 +24,19 @@ RSpec.describe Sheets::ForChapter do
     expect(wendy_look.from_chapter).to eq(book.chapters.third)
   end
 
+  it "answers for several chapters at once, each with its own subjects and the look that holds there" do
+    looks = described_class.looks_by_chapter([ book.chapters.first, book.chapters.third ])
+
+    expect(looks.fetch(book.chapters.first.id).map { |look| look.subject.key }).to match_array(%w[ wendy nana nursery ])
+    expect(looks.fetch(book.chapters.third.id).map { |look| look.subject.key }).to match_array(%w[ wendy peter_pan captain_hook ])
+
+    wendy_looks = looks.values.map do |each|
+      each.find { |look| look.subject.key == "wendy" }
+    end
+
+    expect(wendy_looks.map { |look| look.from_chapter.position }).to eq([ 1, 3 ])
+  end
+
   it "counts a subject the chapter introduces or changes as present even when the list omits it" do
     chapter = book.chapters.third
     chapter.update!(analysis: chapter.analysis.merge("subjects_present" => []))

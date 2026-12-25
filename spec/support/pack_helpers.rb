@@ -22,6 +22,31 @@ module PackHelpers
     ChapterPack.find_by!(chapter: chapter, age_range: age_range)
   end
 
+  def making_pack(chapter, age_range: "4_5")
+    pack = ChapterPack.for(chapter, age_range)
+    pack.request_sections!(ActivitySection.keys)
+    pack.keep_working!
+    pack
+  end
+
+  def read_chapter(chapter, *subject_keys)
+    first = chapter.book.chapters.first
+
+    subject_keys.each do |key|
+      subject = chapter.book.subjects.find_or_create_by!(key: key) do |created|
+        created.assign_attributes(kind: "character", name: key.humanize, first_chapter: first)
+      end
+
+      subject.looks.find_or_create_by!(from_chapter: first) { |look| look.design_card = {} }
+    end
+
+    chapter.update!(analysis: { "subjects_present" => subject_keys }, analyzed_at: Time.current)
+  end
+
+  def draw_sheets(chapter, age_range: "4_5", status: "drawn")
+    Sheets::ForChapter.looks(chapter).each { |look| look.sheet_for(age_range).update!(status: status) }
+  end
+
   def make_pack(group, chapter)
     pack = ChapterPack.for(chapter, group.age_range)
     pack.request_sections!(group.sections)
