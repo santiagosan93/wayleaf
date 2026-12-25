@@ -6,7 +6,6 @@ class UnguardedForms
     "submit-once" => /(?<!\S)(turbo:submit-start|submit)->submit-once#disable(?!\S)/,
     "file-upload" => /(?<!\S)submit->file-upload#start(?!\S)/
   }.freeze
-  TARGETS = { "submit-once" => :submit_once_target, "file-upload" => :file_upload_target }.freeze
   AUTOSAVES = %w[ section-autosave ].freeze
   FORMS = %i[ form_with form_for form_tag button_to ].freeze
   LINKS = %i[ link_to link_to_if link_to_unless ].freeze
@@ -30,7 +29,7 @@ class UnguardedForms
       return [] if without_javascript?(node)
       return [ "#{at(node)}: use form_with or button_to, not a bare %form" ] if tag?(node, "form")
 
-      calls_in(node).filter_map { |call| problem_with(call, node) }
+      calls_in(node).select { |call| (FORMS + LINKS).include?(call.name) }.filter_map { |call| problem_with(call, node) }
     end
 
     def problem_with(call, node)
@@ -45,11 +44,12 @@ class UnguardedForms
       guard = (controller & GUARDS.keys).first
       return "#{at(node)}: #{call.name} writes data but doesn't lock on the first click" unless guard && GUARDS.fetch(guard).match?(data[:action].to_s)
 
-      "#{at(node)}: #{call.name} has no #{TARGETS.fetch(guard)}, so there is no button to lock" unless target?(call, node, TARGETS.fetch(guard))
+      target = :"#{guard.underscore}_target"
+      "#{at(node)}: #{call.name} has no #{target}, so there is no button to lock" unless target?(call, node, target)
     end
 
     def writing_link?(call, options)
-      method = options.dig(:data, :turbo_method) || options.dig(:data, "turbo-method") || options[:method]
+      method = options.dig(:data, :turbo_method) || options[:method]
       method && method.to_s != "get"
     end
 
@@ -57,7 +57,7 @@ class UnguardedForms
       return options_of(call).dig(:data, key).present? if call.name == :button_to
 
       nodes(node).drop(1).reject { |child| without_javascript?(child) }.any? do |child|
-        calls_in(child, names: nil).any? { |inner| options_of(inner).dig(:data, key).in?(%w[ button submit ]) }
+        calls_in(child).any? { |inner| options_of(inner).dig(:data, key).in?(%w[ button submit ]) }
       end
     end
 
@@ -77,11 +77,11 @@ class UnguardedForms
       "#{@name}:#{node.line}"
     end
 
-    def calls_in(node, names: FORMS + LINKS)
+    def calls_in(node)
       code = node.type == :tag ? node.value[:value] : node.value&.dig(:text)
       return [] unless %i[ script silent_script tag ].include?(node.type) && code.is_a?(String)
 
-      descend(Prism.parse(code).value).grep(Prism::CallNode).select { |call| names.nil? || names.include?(call.name) }
+      descend(Prism.parse(code).value).grep(Prism::CallNode)
     end
 
     def descend(node)

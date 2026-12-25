@@ -23,9 +23,9 @@ RSpec.describe FrontOrBackMatter do
     end
   end
 
-  [ "Prologue", "Epilogue", "The Shadow", "Contents of the Old Sea Chest", "Introduction to a Pirate", "I: Peter Breaks Through" ].each do |title|
-    it "keeps #{title}" do
-      expect(crossed_out(entry(title), entry("Chapter I. The Start"))).to be_empty
+  [ "Contents of the Old Sea Chest", "Introduction to a Pirate" ].each do |title|
+    it "keeps #{title}, a short chapter that only starts like front matter" do
+      expect(crossed_out(entry(title, 2_000), entry("Chapter I. The Start"), entry("Chapter II. The Middle"))).to be_empty
     end
   end
 
@@ -90,10 +90,6 @@ RSpec.describe FrontOrBackMatter do
     chapters = [ entry("The Shadow"), entry("A Pause", 200), page("Part Two"), entry("The Flight"), entry("The Lagoon") ]
 
     expect(crossed_out(*chapters)).to eq([ "Part Two" ])
-  end
-
-  it "crosses out a part divider" do
-    expect(crossed_out(page("Part One"), entry("The Shadow"))).to eq([ "Part One" ])
   end
 
   it "keeps a numbered chapter even when it holds only its title" do

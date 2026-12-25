@@ -15,7 +15,8 @@ class ChapterPack < ApplicationRecord
 
   def self.waiting_for_sheet(look, age_range)
     unplanned = where(scene_plan: nil, age_range: age_range, out_of_service_at: nil, updated_at: WORKING_FOR.ago.., chapter: Chapter.where(book_id: look.subject.book_id))
-    unplanned.includes(:chapter).select { |pack| Sheets::ForChapter.looks(pack.chapter).include?(look) }
+    showing = unplanned.includes(:chapter).select { |pack| Sheets::ForChapter.subject_keys(pack.chapter).include?(look.subject.key) }
+    showing.select { |pack| Sheets::ForChapter.looks(pack.chapter).include?(look) }
   end
 
   def picture_for(planned)
@@ -93,7 +94,7 @@ class ChapterPack < ApplicationRecord
     with_lock do
       next false if out_of_service? || !being_worked_on?
 
-      update_columns(updated_at: (WORKING_FOR + 1.second).ago, out_of_service_at: Time.current)
+      update_columns(out_of_service_at: Time.current)
       true
     end
   end
