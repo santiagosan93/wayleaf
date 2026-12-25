@@ -82,9 +82,8 @@ begin
 
   BOOKS.each do |book|
     alex.visit("/books/new")
-    alex.attach_file("EPUB file", File.join(books_dir, book[:file]), make_visible: true)
+    alex.attach_file("epub", File.join(books_dir, book[:file]), make_visible: true)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-    alex.click_button("Upload book")
     alex.assert_text("Check the chapters of #{book[:title]}")
     seconds = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(2)
     entries = chapter_rows(alex).size
@@ -94,7 +93,8 @@ begin
 
     rows = chapter_rows(alex)
     extras = rows.filter_map { |id, title, _number| id if title !~ book[:real] }
-    extras.each { |id| alex.within("##{id}") { alex.check("remove_#{id}") } }
+    suggested = rows.map(&:first).select { |id| alex.has_css?("##{id} input:checked", wait: 0) }
+    raise "#{book[:slug]}: expected exactly the non-chapters ticked on opening, saw #{suggested}" unless suggested == extras
 
     if book[:slug] == "peter-pan"
       second_real = rows.find { |_id, title, _number| title =~ book[:real] }.first

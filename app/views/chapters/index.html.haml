@@ -3,9 +3,9 @@
 .mb-8
   %h1.break-words.font-heading.text-3xl.font-semibold.tracking-tight Check the chapters of #{@book.title}
   %p.mt-1.max-w-2xl.text-muted
-    Wayleaf cut this book using its table of contents. Tick "Remove" on anything that isn't a chapter,
-    such as the title page, the contents or the licence. Nothing is removed until you approve the list,
-    so you can untick a row if you change your mind.
+    Wayleaf cut this book using its table of contents, and crossed out anything that doesn't look like a chapter,
+    such as the title page, the contents or the licence. Tick "Remove" on anything it missed, and untick anything
+    you want to keep. Nothing is removed until you approve the list.
 
 = form_with url: book_chapter_approval_path(@book), data: {turbo: false, controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore", submit_once_busy_text_value: "Approving…"} do |form|
   - @chapters.each do |chapter|
