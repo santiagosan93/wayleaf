@@ -13,7 +13,7 @@ module Packs
       step = Steps.of(@pack.chapter.reload, @pack.age_range)
       return if step == @shown
 
-      @shown = step if deliver { Broadcast.call(@pack, only: :making, step: step) }
+      @shown = step if deliver { Broadcast.call(@pack, step: step) }
       @pack.reload
       deliver { Broadcast.call(@pack) } if @pack.out_of_service? || !@pack.being_worked_on?
     end

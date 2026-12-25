@@ -122,7 +122,7 @@ RSpec.describe "Jobs run the same number of queries however many records they re
 
   it "updates the row of a chapter being made live, for more groups" do
     being_made
-    watching = -> { Packs::Broadcast.call(ChapterPack.find(pack.id), only: :making) }
+    watching = -> { Packs::Broadcast.call(ChapterPack.find(pack.id)) }
 
     expect_same_queries("Packs::Broadcast.call", watching) { add_groups }
     expect(broadcasts(ReadingGroup.last.to_gid_param).last).to include("aria-current")

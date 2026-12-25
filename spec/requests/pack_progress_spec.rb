@@ -209,14 +209,17 @@ RSpec.describe "Seeing how far a pack has got" do
     expect(sent_to(older)).to eq([ drawing, planning, pictures, "Ready" ])
   end
 
-  it "keeps a group that never asked for the pack out of the step updates" do
-    leo = add_group("Saturdays with Leo")
-    mia.update!(sections: [ "play" ])
+  it "stops showing steps to a group that ticks a section the pack wasn't asked for, instead of leaving them on an old step" do
+    mia.update!(sections: ActivitySection.keys - [ "play" ])
+    fake_ai.on_ask { |name| mia.reload.update!(sections: ActivitySection.keys) if name == "image" }
 
-    click_make_pack(mia)
+    click_make_pack
     run_queue
 
-    expect(sent_to(leo)).to eq([ "Make pack" ])
+    expect(sent_to.first).to eq(drawing)
+    expect(sent_to.drop(1).uniq).to eq([ "Make pack" ])
+    expect(sent_to.size).to be > 2
+    expect(row.text).to include("Make pack")
   end
 
   it "shows step four to a group that only needs more sections of a pack already made" do

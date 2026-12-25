@@ -16,7 +16,7 @@ module Packs
       end
     end
 
-    def self.call(pack, only: nil, step: nil)
+    def self.call(pack, step: nil)
       chapter = pack.chapter
       groups = ReadingGroup.joins(:grown_up_book).where(grown_up_books: { book_id: chapter.book_id }, age_range: pack.age_range)
 
@@ -24,8 +24,6 @@ module Packs
 
       groups.find_each do |group|
         state = status.state_for(group.sections)
-        next if only && state != only
-
         step ||= Steps.of(chapter, pack.age_range) if state == :making
 
         Turbo::StreamsChannel.broadcast_replace_to(
