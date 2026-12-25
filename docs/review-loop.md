@@ -16,7 +16,7 @@ Every finding from a PR should make the next PR less likely to have the same kin
 8. **`bin/ready-for-review <pr-number>` decides when a PR is ready.** The PR stays a draft until it prints `READY FOR REVIEW`. It fails when a checklist is missing, skips an item, has a fail, or ran on older code, and when a `bin/verify-all` script has no pass in `verify-all.txt`. PR #19 was called ready with no checklist run, and a double submit reached the owner.
 9. **Prune.** A rule that never fires, or keeps needing `# exception:`, is removed or reworded. Keep each rule file well under 200 lines.
 
-The log's "Home" column is the check: a row that says "none yet" is the backlog for the next retro.
+The log's "Home" column is the check: a row that says "none yet" is the backlog for the next retro. A `dropped` row is not.
 
 ## Severity
 
@@ -30,11 +30,19 @@ Judge a finding by how likely a normal grown-up is to hit it, not only by whethe
 
 1. The `build` skill starts the work in poteto mode and gives the builder its brief. The builder builds, runs `/simplify` on its diff, opens a draft PR, runs every checklist and `bin/verify-all`, and gets `READY FOR REVIEW` from `bin/ready-for-review`. No review starts before that. Its self-check gets a row in the "Rounds" table of [review-log.md](review-log.md).
 2. `/code-review high` runs on the head. The lead checks each finding against the code and gives it a severity from the scale above. Every finding gets a row in the log.
-3. Only high findings go back, to a fresh builder. Medium and low findings become inline PR review comments, which the owner dismisses or asks to have implemented.
+3. Only high findings go back, to a fresh builder. Medium and low findings become inline PR review comments, which the owner drops or asks to have implemented (see "Dropped findings").
 4. Repeat steps 2 and 3 while a review finds a high, with **at most three reviews per PR**. After the third review, stop. Any high still open goes to the owner as a PR comment marked high, not into another round. Three reviews is where a human steps in: the owner looks at what kept coming back and decides whether it needs a new checklist item, rule or cop (see the homes above) rather than another fix.
 5. The PR goes to the owner when a review finds no high, or after the third review.
 
 The lead never starts a round for medium or low findings on its own judgment. A blind checker runs only when the owner asks for one. Checklist evals (`eval-checklist`) are not part of this loop. They run as a separate batch, for example overnight.
+
+### Dropped findings
+
+When the owner decides not to fix a finding, the lead sets its row in the log to `dropped`, with the reason in the Home column. Only the owner drops a finding.
+
+Before posting a review's findings, the lead compares them with the dropped rows. A finding that matches one is not posted again, unless something changed that makes it likelier or worse. Then the comment says what changed.
+
+### Why there is a cap
 
 The cap exists because rounds feed themselves. PR 3 ran six rounds over about four hours, chasing ever-rarer bugs. In PR 5, the fix for one round's high caused the next round's high.
 
