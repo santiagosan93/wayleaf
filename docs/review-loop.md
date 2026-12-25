@@ -28,7 +28,7 @@ Judge a finding by how likely a normal grown-up is to hit it, not only by whethe
 
 ## When to stop
 
-1. The builder builds, runs every matching checklist and `bin/verify-all`, and opens the PR. Its self-check gets a row in the "Rounds" table of [review-log.md](review-log.md).
+1. The `build` skill starts the work in poteto mode and gives the builder its brief. The builder builds, opens a draft PR, runs every checklist and `bin/verify-all`, and gets `READY FOR REVIEW` from `bin/ready-for-review`. No review starts before that. Its self-check gets a row in the "Rounds" table of [review-log.md](review-log.md).
 2. `/code-review high` runs on the head. The lead checks each finding against the code and gives it a severity from the scale above. Every finding gets a row in the log.
 3. Only high findings go back, to a fresh builder. Medium and low findings become inline PR review comments, which the owner dismisses or asks to have implemented.
 4. Repeat steps 2 and 3 while a review finds a high, with **at most three reviews per PR**. After the third review, stop. Any high still open goes to the owner as a PR comment marked high, not into another round. Three reviews is where a human steps in: the owner looks at what kept coming back and decides whether it needs a new checklist item, rule or cop (see the homes above) rather than another fix.
