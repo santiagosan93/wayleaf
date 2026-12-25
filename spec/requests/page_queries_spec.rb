@@ -97,6 +97,21 @@ RSpec.describe "Pages run the same number of queries however much they show", ty
     expect(response.parsed_body.css("[aria-current=step]").size).to eq(7)
   end
 
+  def stop_at(position)
+    making_pack(book.chapters.find_by!(position: position)).stop_for_outage!("image_out_of_credit")
+  end
+
+  it "shows a group's chapters with several packs stopped" do
+    add_chapters
+    stop_at(2)
+
+    expect_no_extra_queries("/reading_groups/#{mia.id}") do
+      (3..8).each { |position| stop_at(position) }
+    end
+
+    expect(response.body.scan("image model has run out of credit").size).to eq(7)
+  end
+
   it "previews a pack" do
     pack = stored_pack(chapter)
 
