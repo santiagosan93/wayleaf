@@ -10,6 +10,10 @@ module Packs
       end
     end
 
+    def self.outage_reasons(chapters, age_range)
+      ChapterPack.where(chapter: chapters, age_range: age_range).pluck(:chapter_id, :out_of_service_reason).to_h
+    end
+
     def self.of(reading_group, chapter)
       new(chapter, reading_group.age_range).state_for(reading_group.sections)
     end
@@ -17,6 +21,10 @@ module Packs
     def initialize(chapter, age_range)
       @unavailable = chapter.up_to_here.where.not(analysis_refused_at: nil).exists?
       @pack = ChapterPack.includes(:pictures, :pack_sections).find_by(chapter: chapter, age_range: age_range)
+    end
+
+    def outage_reason
+      @pack&.out_of_service_reason
     end
 
     def state_for(sections)

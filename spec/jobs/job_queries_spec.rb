@@ -128,6 +128,14 @@ RSpec.describe "Jobs run the same number of queries however many records they re
     expect(broadcasts(ReadingGroup.last.to_gid_param).last).to include("aria-current")
   end
 
+  it "updates the row of a stopped chapter live, for more groups" do
+    being_made
+    pack.stop_for_outage!("writing_out_of_credit")
+
+    expect_same_queries("Packs::Broadcast.call", -> { Packs::Broadcast.call(ChapterPack.find(pack.id)) }) { add_groups }
+    expect(broadcasts(ReadingGroup.last.to_gid_param).last).to include("writing model has run out of credit")
+  end
+
   it "looks for a new step while a pack waits, with more groups" do
     being_made
     looking = -> { Packs::Progress.new(ChapterPack.find(pack.id), 1).announce }

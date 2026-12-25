@@ -61,28 +61,34 @@ RSpec.describe Ai::AnthropicAdapter do
       expect { call }.to raise_error(Ai::Unavailable, /RateLimitError/)
     end
 
-    [ 401, 402, 403 ].each do |status|
-      it "turns a #{status} into Ai::OutOfService" do
+    [ 401, 403 ].each do |status|
+      it "turns a #{status} into Ai::OutOfService, not out of credit" do
         stub_request(:post, url).to_return(status: status, headers: json, body: "{}")
 
-        expect { call }.to raise_error(Ai::OutOfService, /#{status}/)
+        expect { call }.to raise_error(Ai::OutOfService, /#{status}/) { |error| expect(error.reason).to eq("out_of_service") }
       end
     end
 
-    it "turns a reached spend limit into Ai::OutOfService, not a rate limit to wait out" do
+    it "turns a 402 into Ai::OutOfCredit for the writing model" do
+      stub_request(:post, url).to_return(status: 402, headers: json, body: { type: "error", error: { type: "billing_error", message: "There is an issue with billing." } }.to_json)
+
+      expect { call }.to raise_error(Ai::OutOfCredit, /402/) { |error| expect(error.reason).to eq("writing_out_of_credit") }
+    end
+
+    it "turns a reached spend limit into Ai::OutOfCredit, not a rate limit to wait out" do
       body = { error: { type: "rate_limit_error", message: "limit reached", details: { error_code: "enforced_spend_limit_reached" } } }.to_json
       stub_request(:post, url).to_return(status: 429, headers: json, body: body)
 
-      expect { call }.to raise_error(Ai::OutOfService, /limit reached/)
+      expect { call }.to raise_error(Ai::OutOfCredit, /limit reached/) { |error| expect(error.reason).to eq("writing_out_of_credit") }
     end
 
-    it "turns an empty credit balance into Ai::OutOfService, and leaves other bad requests alone" do
+    it "turns an empty credit balance into Ai::OutOfCredit, and leaves other bad requests alone" do
       stub_request(:post, url).to_return(
         { status: 400, headers: json, body: { error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } }.to_json },
         { status: 400, headers: json, body: { error: { type: "invalid_request_error", message: "max_tokens is too large" } }.to_json }
       )
 
-      expect { call }.to raise_error(Ai::OutOfService, /credit balance/)
+      expect { call }.to raise_error(Ai::OutOfCredit, /credit balance/) { |error| expect(error.reason).to eq("writing_out_of_credit") }
       expect { call }.to raise_error(::Anthropic::Errors::BadRequestError)
     end
 

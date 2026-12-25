@@ -5,8 +5,9 @@ module Ai
     ENDPOINT = "https://generativelanguage.googleapis.com/v1beta"
     READ_TIMEOUT = 300
     BUSY_STATUSES = /\A(408|429|5\d\d)\z/
-    OUT_OF_SERVICE_STATUSES = %w[ 401 402 403 ].freeze
+    OUT_OF_SERVICE_STATUSES = %w[ 401 403 ].freeze
     ACCOUNT_REASONS = /API_KEY_INVALID|FAILED_PRECONDITION/
+    NO_CREDIT_429 = /exceeded its monthly spending cap|prepayment credits are depleted/i
     NETWORK_ERRORS = [
       Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout, Net::HTTPBadResponse, Net::ProtocolError,
       SocketError, EOFError, IOError, SystemCallError, OpenSSL::SSL::SSLError
@@ -52,7 +53,15 @@ module Ai
       end
 
       def failed(response)
-        raise error_for(response.code, response.body.to_s), "Google returned #{response.code}: #{response.body.to_s.first(300)}"
+        status, body = response.code, response.body.to_s
+        message = "Google returned #{status}: #{body.first(300)}"
+        raise OutOfCredit.new(message, model: "image") if out_of_credit?(status, body)
+
+        raise error_for(status, body), message
+      end
+
+      def out_of_credit?(status, body)
+        status == "402" || (status == "429" && body.match?(NO_CREDIT_429))
       end
 
       def error_for(status, body)

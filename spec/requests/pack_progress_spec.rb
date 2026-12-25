@@ -138,7 +138,7 @@ RSpec.describe "Seeing how far a pack has got" do
   end
 
   it "shows the outage message and no steps on a pack stopped for an outage" do
-    making_pack(chapter).stop_for_outage!
+    making_pack(chapter).stop_for_outage!("out_of_service")
 
     expect(row.text).to include(outage_notice)
     expect(row.at_css("ol")).to be_nil

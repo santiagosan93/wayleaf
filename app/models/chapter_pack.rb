@@ -89,14 +89,14 @@ class ChapterPack < ApplicationRecord
   end
 
   def start_working!
-    update_columns(updated_at: Time.current, out_of_service_at: nil)
+    update_columns(updated_at: Time.current, out_of_service_at: nil, out_of_service_reason: nil)
   end
 
-  def stop_for_outage!
+  def stop_for_outage!(reason)
     with_lock do
       next false if out_of_service? || !being_worked_on?
 
-      update_columns(out_of_service_at: Time.current)
+      update_columns(out_of_service_at: Time.current, out_of_service_reason: reason)
       true
     end
   end
