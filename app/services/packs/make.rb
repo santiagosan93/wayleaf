@@ -11,6 +11,7 @@ module Packs
 
     def call
       return :done if finished?
+      return :out_of_service if @pack.out_of_service?
 
       @pack.keep_working!
       return refuse if Analysis::AnalyseThrough.call(@chapter) { @pack.keep_working! } == :refused

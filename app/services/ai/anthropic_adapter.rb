@@ -10,6 +10,13 @@ module Ai
       ::Anthropic::Errors::RequestTimeoutError
     ].freeze
 
+    ACCOUNT_ERRORS = [
+      ::Anthropic::Errors::AuthenticationError,
+      ::Anthropic::Errors::PaymentRequiredError,
+      ::Anthropic::Errors::PermissionDeniedError
+    ].freeze
+    NO_CREDIT = /credit balance/i
+
     def text(model:, prompt:, schema:)
       message = create_message(model, prompt, schema)
 
@@ -47,6 +54,12 @@ module Ai
         )
       rescue *TRANSIENT_ERRORS => error
         raise Unavailable, "Anthropic failed: #{error.class}"
+      rescue *ACCOUNT_ERRORS => error
+        raise OutOfService, "Anthropic refused the account: #{error.message}"
+      rescue ::Anthropic::Errors::BadRequestError => error
+        raise unless error.message.match?(NO_CREDIT)
+
+        raise OutOfService, "Anthropic refused the account: #{error.message}"
       end
 
       def parse(text)

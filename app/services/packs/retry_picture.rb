@@ -14,6 +14,9 @@ module Packs
 
       drawing = DrawPicture.new(@picture.chapter_pack, @picture.position)
       store(drawing, drawing.reply)
+    rescue Ai::OutOfService => error
+      Rails.logger.error("Picture #{@picture.id} wasn't tried again, the AI account needs attention: #{error.message}")
+      give_up("out_of_service")
     rescue Ai::Error => error
       Rails.logger.warn("Trying picture #{@picture.id} again failed: #{error.message}")
       give_up
@@ -34,8 +37,8 @@ module Packs
         end
       end
 
-      def give_up
-        @picture.reload.settle_retry!(@token) { @picture.update!(retry_outcome: "unreachable") }
+      def give_up(outcome = "unreachable")
+        @picture.reload.settle_retry!(@token) { @picture.update!(retry_outcome: outcome) }
       end
   end
 end

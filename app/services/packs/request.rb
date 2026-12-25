@@ -1,5 +1,7 @@
 module Packs
   class Request
+    STARTABLE = %i[ missing out_of_service ].freeze
+
     def self.call(reading_group, chapter)
       new(reading_group, chapter).call
     end
@@ -20,9 +22,9 @@ module Packs
       outcome = pack.with_lock do
         pack.request_sections!(sections)
         state = pack.state_for(sections)
-        next state unless state == :missing
+        next state unless STARTABLE.include?(state)
 
-        pack.keep_working!
+        pack.start_working!
         :started
       end
 

@@ -49,11 +49,19 @@ RSpec.describe Ai::GoogleAdapter do
     it "raises Ai::Unavailable on a #{status}, so the attempt is not counted" do
       stub_request(:post, url).to_return(status: status, body: "busy")
 
-      expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Unavailable, /#{status}/)
+      expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::Unavailable, /#{status}/) { |error| expect(error).not_to be_a(Ai::OutOfService) }
     end
   end
 
-  [ 400, 403 ].each do |status|
+  [ 401, 402, 403 ].each do |status|
+    it "raises Ai::OutOfService on a #{status}, because asking again can't help" do
+      stub_request(:post, url).to_return(status: status, body: "credits are depleted")
+
+      expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::OutOfService, /#{status}: credits are depleted/)
+    end
+  end
+
+  [ 400, 404 ].each do |status|
     it "raises an Ai::Error that is not Ai::Unavailable on a #{status}, so the attempt counts" do
       stub_request(:post, url).to_return(status: status, body: "no")
 
