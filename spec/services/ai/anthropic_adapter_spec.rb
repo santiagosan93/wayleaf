@@ -69,6 +69,13 @@ RSpec.describe Ai::AnthropicAdapter do
       end
     end
 
+    it "turns a reached spend limit into Ai::OutOfService, not a rate limit to wait out" do
+      body = { error: { type: "rate_limit_error", message: "limit reached", details: { error_code: "enforced_spend_limit_reached" } } }.to_json
+      stub_request(:post, url).to_return(status: 429, headers: json, body: body)
+
+      expect { call }.to raise_error(Ai::OutOfService, /limit reached/)
+    end
+
     it "turns an empty credit balance into Ai::OutOfService, and leaves other bad requests alone" do
       stub_request(:post, url).to_return(
         { status: 400, headers: json, body: { error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } }.to_json },

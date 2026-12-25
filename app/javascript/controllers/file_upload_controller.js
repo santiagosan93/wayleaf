@@ -4,6 +4,10 @@ export default class extends Controller {
   static targets = ["input", "label"]
   static values = { busyText: String }
 
+  clear() {
+    if (!this.sending) this.inputTarget.value = ""
+  }
+
   send() {
     if (this.sending || this.inputTarget.files.length === 0) return
 

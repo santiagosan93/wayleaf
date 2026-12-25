@@ -6,6 +6,7 @@ module Ai
     READ_TIMEOUT = 300
     BUSY_STATUSES = /\A(408|429|5\d\d)\z/
     OUT_OF_SERVICE_STATUSES = %w[ 401 402 403 ].freeze
+    ACCOUNT_REASONS = /API_KEY_INVALID|FAILED_PRECONDITION/
     NETWORK_ERRORS = [
       Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout, Net::HTTPBadResponse, Net::ProtocolError,
       SocketError, EOFError, IOError, SystemCallError, OpenSSL::SSL::SSLError
@@ -51,11 +52,11 @@ module Ai
       end
 
       def failed(response)
-        raise error_for(response.code), "Google returned #{response.code}: #{response.body.to_s.first(300)}"
+        raise error_for(response.code, response.body.to_s), "Google returned #{response.code}: #{response.body.to_s.first(300)}"
       end
 
-      def error_for(status)
-        return OutOfService if OUT_OF_SERVICE_STATUSES.include?(status)
+      def error_for(status, body)
+        return OutOfService if OUT_OF_SERVICE_STATUSES.include?(status) || (status == "400" && body.match?(ACCOUNT_REASONS))
 
         status.match?(BUSY_STATUSES) ? Unavailable : Error
       end

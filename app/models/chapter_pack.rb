@@ -13,8 +13,9 @@ class ChapterPack < ApplicationRecord
     find_by!(chapter_id: chapter.id, age_range: age_range)
   end
 
-  def self.of_book(book_id, age_range)
-    joins(:chapter).where(chapters: { book_id: book_id }, age_range: age_range)
+  def self.waiting_for_sheet(look, age_range)
+    unplanned = where(scene_plan: nil, age_range: age_range, chapter: Chapter.where(book_id: look.subject.book_id))
+    unplanned.includes(:chapter).select { |pack| Sheets::ForChapter.looks(pack.chapter).include?(look) }
   end
 
   def picture_for(planned)

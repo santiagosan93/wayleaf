@@ -33,6 +33,25 @@ RSpec.describe FrontOrBackMatter do
     expect(crossed_out(entry("Chapter XXIV Home Again", 40), entry("IV. The Flight", 40), entry("12", 40), entry("The Shadow"))).to be_empty
   end
 
+  [ "Prologue", "Epilogue", "One", "Twenty-One", "Interlude" ].each do |title|
+    it "keeps #{title} however short it is" do
+      expect(crossed_out(entry(title, 40), entry("The Shadow"), entry("The Flight"))).to be_empty
+    end
+  end
+
+  it "keeps short stories in a book of short stories" do
+    expect(crossed_out(entry("Contents", 200), entry("The Fox and the Grapes", 350), entry("The Hare", 700), entry("The Crow", 600))).to eq([ "Contents" ])
+  end
+
+  it "keeps an entry that holds the text of the empty chapter after it" do
+    expect(crossed_out(entry("Title Page"), entry("Chapter 1", 0), entry("Chapter 2"))).to be_empty
+    expect(crossed_out(entry("Part One"), entry("The Shadow", 0), entry("The Flight"))).to be_empty
+  end
+
+  it "crosses out an empty title page, and front matter followed by empty front matter" do
+    expect(crossed_out(entry("Titlepage", 0), entry("Contents", 300), entry("Imprint", 0), entry("Chapter 1"))).to eq([ "Titlepage", "Contents", "Imprint" ])
+  end
+
   it "crosses out nothing when it would cross out everything" do
     expect(crossed_out(entry("One", 10), entry("Two", 10))).to be_empty
   end

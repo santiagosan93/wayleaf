@@ -2,9 +2,8 @@ class EnsureSheetJob < ApplicationJob
   retry_on Ai::Error, wait: 30.seconds, attempts: InFlight::MOST_ATTEMPTS
 
   discard_on Ai::OutOfService do |job, error|
-    look_id, age_range = job.arguments
-    book_id = Subject.joins(:looks).where(looks: { id: look_id }).pick(:book_id)
-    Packs::Outage.call(ChapterPack.of_book(book_id, age_range), error)
+    look = Look.find_by(id: job.arguments.first)
+    Packs::Outage.call(ChapterPack.waiting_for_sheet(look, job.arguments.second), error) if look
   end
 
   discard_on ActiveRecord::RecordNotFound

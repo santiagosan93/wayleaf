@@ -91,6 +91,17 @@ RSpec.describe "Making a pack while the AI account is out of service" do
     expect { click_and_drain }.to have_broadcasted_to(mia.to_gid_param).from_channel(Turbo::StreamsChannel).once.with { |data| expect(data).to include(notice) }
   end
 
+  it "leaves another chapter's pack alone when it already has its sheets" do
+    first = ChapterPack.for(book.chapters.first, "4_5")
+    first.update!(scene_plan: { "scenes" => [] })
+    out_of_service_when { |name| name == "image" }
+
+    click_and_drain
+
+    expect(first.reload).not_to be_out_of_service
+    expect(row.text).to include(notice)
+  end
+
   it "leaves the packs of another age range and another book alone" do
     older = ChapterPack.for(chapter, "8_10")
     elsewhere = ChapterPack.for(create_book(uploader: alex, title: "Other").chapters.first, "4_5")
