@@ -2,6 +2,8 @@ class MakePackJob < ApplicationJob
   POLL_EVERY = 5.seconds
   MOST_POLLS = 240
 
+  drop_once_removed ChapterPack
+
   retry_on Ai::Error, wait: 30.seconds, attempts: 3 do |job, _error|
     pack = ChapterPack.find_by(id: job.arguments.first)
     pack&.stop_working!

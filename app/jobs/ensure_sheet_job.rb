@@ -1,4 +1,6 @@
 class EnsureSheetJob < ApplicationJob
+  drop_once_removed Look
+
   retry_on Ai::Error, wait: 30.seconds, attempts: InFlight::MOST_ATTEMPTS
 
   discard_on Ai::OutOfService do |job, error|
