@@ -168,6 +168,16 @@ RSpec.describe "Seeing how far a pack has got" do
     ])
   end
 
+  it "shows planning the scenes before planning, when the last sheet lands while the job is still running" do
+    showing = nil
+    fake_ai.on_ask { |name| showing = sent_to.last if name == "peter_pan_chapter_2_scenes" }
+
+    click_make_pack
+    drain_jobs
+
+    expect(showing).to eq(planning)
+  end
+
   it "shows the same step to a page loaded at any moment" do
     seen = []
     fake_ai.on_ask { |_name| seen << current_step(row) }
