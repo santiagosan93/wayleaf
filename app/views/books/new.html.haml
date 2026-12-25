@@ -18,11 +18,11 @@
     - else
       %p.text-muted No classics have been added yet. Upload one below and it will show up here for everyone.
   - elsif @results.any?
-    %h2.mt-8.mb-3.font-heading.text-lg.font-semibold Results for “#{@query}”
+    %h2.mt-8.mb-3.break-words.font-heading.text-lg.font-semibold Results for “#{@query}”
     %ul.grid.gap-3.sm:grid-cols-2
       = render partial: "books/result", collection: @results, as: :book, locals: {held_book_ids: @held_book_ids}
   - else
-    %p.mt-8.text-muted Nobody has added a book matching “#{@query}” yet.
+    %p.mt-8.break-words.text-muted Nobody has added a book matching “#{@query}” yet.
 
 %section.rounded-panel.border.border-line.bg-surface.p-6
   %h2.font-heading.text-lg.font-semibold Upload an EPUB
@@ -38,7 +38,7 @@
     %noscript
       = form.submit "Upload the chosen file", class: "cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium"
   - if @query.present? && @results.none?
-    %p.mt-4.text-sm
+    %p.mt-4.break-words.text-sm
       Looking for it on Project Gutenberg?
       = link_to "Search Project Gutenberg for “#{@query}”", "https://www.gutenberg.org/ebooks/search/?query=#{CGI.escape(@query)}", target: "_blank", rel: "noopener noreferrer", class: "font-medium text-accent underline"
       Download its EPUB there, then upload it here.
