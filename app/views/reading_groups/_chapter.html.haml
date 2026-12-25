@@ -7,7 +7,10 @@
         %span.ml-2.rounded-full.bg-soft.px-2.py-0.5.align-middle.text-xs.font-medium.text-accent Start here
     %p.truncate.text-sm.text-muted= chapter.first_line
     - if state == :out_of_service
-      %p.mt-1.text-sm.text-red-700{role: "status"} We had to stop making this pack. The problem is on our side, so please try again later. Anything already made is kept.
+      %p.mt-1.text-sm.text-red-700{role: "status"}
+        We had to stop making this pack.
+        = outage_sentence(outage_reason, otherwise: "The problem is on our side, so please try again later.")
+        Anything already made is kept.
   .ml-12.shrink-0.sm:ml-0
     - case state
     - when :ready

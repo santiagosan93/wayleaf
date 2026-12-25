@@ -53,11 +53,44 @@ RSpec.describe Ai::GoogleAdapter do
     end
   end
 
-  [ 401, 402, 403 ].each do |status|
-    it "raises Ai::OutOfService on a #{status}, because asking again can't help" do
-      stub_request(:post, url).to_return(status: status, body: "credits are depleted")
+  def draw
+    described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf")
+  end
 
-      expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::OutOfService, /#{status}: credits are depleted/)
+  [ 401, 403 ].each do |status|
+    it "raises Ai::OutOfService, not out of credit, on a #{status}, because asking again can't help" do
+      stub_request(:post, url).to_return(status: status, body: google_error(status, "API key not valid.", status: "PERMISSION_DENIED"))
+
+      expect { draw }.to raise_error(Ai::OutOfService, /#{status}/) { |error| expect(error.reason).to eq("out_of_service") }
+    end
+  end
+
+  {
+    "a 402 for depleted credits" => [ 402, :depleted_credits ],
+    "a 429 for the project's spending cap" => [ 429, :project_spending_cap ],
+    "a 429 for the billing account's spending cap" => [ 429, :billing_account_spending_cap ],
+    "a 429 for depleted credits" => [ 429, :depleted_credits_as_429 ]
+  }.each do |name, (status, body)|
+    it "raises Ai::OutOfCredit for the image model on #{name}" do
+      stub_request(:post, url).to_return(status: status, body: send(body))
+
+      expect { draw }.to raise_error(Ai::OutOfCredit, /#{status}/) { |error| expect(error.reason).to eq("image_out_of_credit") }
+    end
+  end
+
+  it "reads the whole body to tell, not only the part it keeps in the message" do
+    padding = [ { "@type": "type.googleapis.com/google.rpc.DebugInfo", detail: "x" * 400 } ]
+    body = { error: { code: 429, details: padding, message: "Your project has exceeded its monthly spending cap." } }.to_json
+    stub_request(:post, url).to_return(status: 429, body: body)
+
+    expect { draw }.to raise_error(Ai::OutOfCredit) { |error| expect(error.message).not_to include("spending cap") }
+  end
+
+  [ "a per-minute quota", "a spend-based rate limit", "an exhausted resource" ].each do |limit|
+    it "keeps a 429 for #{limit} as busy, to be asked again" do
+      stub_request(:post, url).to_return(status: 429, body: busy_429s.fetch(limit))
+
+      expect { draw }.to raise_error(Ai::Unavailable) { |error| expect(error).not_to be_a(Ai::OutOfService) }
     end
   end
 
@@ -65,7 +98,7 @@ RSpec.describe Ai::GoogleAdapter do
     it "raises Ai::OutOfService on a 400 that blames the account: #{reason}" do
       stub_request(:post, url).to_return(status: 400, body: { error: { code: 400, details: [ { reason: reason } ] } }.to_json)
 
-      expect { described_class.new.image(model: "gemini-3.1-flash-image", prompt: "a leaf") }.to raise_error(Ai::OutOfService, /400/)
+      expect { draw }.to raise_error(Ai::OutOfService, /400/) { |error| expect(error.reason).to eq("out_of_service") }
     end
   end
 

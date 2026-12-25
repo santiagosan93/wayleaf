@@ -15,8 +15,10 @@
           %p.mt-1.text-sm.text-muted It was refused again. The pack is fine without it.
         - when "unreachable"
           %p.mt-1.text-sm.text-muted We couldn't reach the artist just now.
-        - when "out_of_service"
-          %p.mt-1.text-sm.text-muted We can't draw pictures right now. The problem is on our side, so please try again later. The rest of the pack still works.
+        - when String
+          %p.mt-1.text-sm.text-muted
+            = outage_sentence(card.picture.retry_outcome, otherwise: "We can't draw pictures right now. The problem is on our side, so please try again later.")
+            The rest of the pack still works.
         = button_to "Try again", reading_group_picture_retry_path(reading_group, card.picture), class: "mt-3 cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium", data: {submit_once_target: "button"}, form: {data: {controller: "submit-once", action: "turbo:submit-start->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Starting…"}}
   .p-4
     %p.font-medium= card.label

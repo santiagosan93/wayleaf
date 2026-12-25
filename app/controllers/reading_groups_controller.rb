@@ -7,6 +7,7 @@ class ReadingGroupsController < ApplicationController
     @chapters = @reading_group.book.chapters.to_a
     @states = Packs::Status.for(@reading_group, @chapters)
     @steps = Packs::Steps.current(@chapters.select { |chapter| @states[chapter.id] == :making }, @reading_group.age_range)
+    @outage_reasons = Packs::Status.outage_reasons(@chapters.select { |chapter| @states[chapter.id] == :out_of_service }, @reading_group.age_range)
   end
 
   def new

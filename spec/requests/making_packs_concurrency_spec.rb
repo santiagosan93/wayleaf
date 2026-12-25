@@ -66,7 +66,7 @@ RSpec.describe "Making a pack at the same moment", :concurrent, type: :request d
     10.times do
       pack.reload.start_working!
 
-      stopped = concurrently(*Array.new(3) { -> { ChapterPack.find(pack.id).stop_for_outage! } })
+      stopped = concurrently(*Array.new(3) { -> { ChapterPack.find(pack.id).stop_for_outage!("out_of_service") } })
 
       expect(stopped.count(true)).to eq(1)
     end
