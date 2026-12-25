@@ -21,5 +21,5 @@ The `submit-once` Stimulus controller (`app/javascript/controllers/submit_once_c
 
 ## Gotchas
 
-- Turbo is off on these forms (`data-turbo="false"`), so the submit is a full page load. Screenshot right after the click.
+- Turbo is off on "Add to my library" and "Sign in with Google" (`data-turbo="false"`), so the submit is a full page load. Screenshot right after the click. The chapter check goes through Turbo, so a stale form token keeps the ticks (`scripts/write_failures.sh`).
 - Headless Chrome may not use the back-forward cache. If the restored button still shows the busy label after Back, report it with a screenshot instead of calling it verified.
