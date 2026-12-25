@@ -1,9 +1,9 @@
 class FrontOrBackMatter
-  SHORTEST_CHAPTER = 500
+  LONGEST_TITLE_PAGE = 500
   NUMBER_WORDS = "one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|(thir|four|fif|six|seven|eigh|nine)teen|(twen|thir|for|fif)ty"
   STORY = /\d|\A(chapter|prologue|epilogue|interlude|[ivxlc]+|#{NUMBER_WORDS})\b/i
   DIVIDER = /\A(part|book|volume)[ ](\d+|[ivxlc]+|#{NUMBER_WORDS})\z/i
-  LICENCE = /\A(licen[cs]e|.*project[ ]gutenberg.*)\z/i
+  LICENCE = /\A(.*project[ ]gutenberg[ ](tm[ ])?)?licen[cs]e\z/i
 
   TITLES = /\A(
     (half[ ]?)?title[ ]?page | cover | (table[ ]of[ ])?contents | (list[ ]of[ ])?illustrations |
@@ -11,15 +11,16 @@ class FrontOrBackMatter
     dedication | epigraph | acknowledge?ments? | introduction | preface | foreword | afterword |
     (author|publisher|editor|translator|transcriber)s?[ ]notes? | (a[ ])?note[ ]on[ ]the[ ]text |
     about[ ]the[ ](author|illustrator|publisher|book)s? | (also|(other[ ])?(books|works))[ ]by[ ].* | praise[ ]for[ ].* |
-    bibliography | glossary | index | (foot|end)?notes
+    bibliography | glossary | index | (foot|end)?notes | .*project[ ]gutenberg.*
   )\z/xi
 
-  def self.among(chapters)
-    new(chapters).found
+  def self.among(chapters, author:)
+    new(chapters, author).found
   end
 
-  def initialize(chapters)
+  def initialize(chapters, author)
     @chapters = chapters.to_a
+    @author = author
     @typical = @chapters.map { |chapter| length(chapter) }.sort[@chapters.size / 2].to_i
   end
 
@@ -32,19 +33,32 @@ class FrontOrBackMatter
   private
 
     def edge(chapters)
-      chapters.take_while { |chapter| titled?(chapter) || tiny?(chapter) }
+      chapters.take_while { |chapter| titled?(chapter) || title_page?(chapter) }
     end
 
     def titled?(chapter)
       title = plain(chapter.title)
       return true if LICENCE.match?(title)
-      return tiny?(chapter, numbered: true) if DIVIDER.match?(title)
+      return only_a_title?(chapter) if DIVIDER.match?(title)
 
       TITLES.match?(title) && length(chapter) <= @typical / 2
     end
 
-    def tiny?(chapter, numbered: false)
-      length(chapter).between?(1, [ SHORTEST_CHAPTER, @typical / 10 ].min) && (numbered || !STORY.match?(plain(chapter.title)))
+    def title_page?(chapter)
+      return false if STORY.match?(plain(chapter.title))
+
+      only_a_title?(chapter) || names_the_author?(chapter)
+    end
+
+    def only_a_title?(chapter)
+      chapter.text.squish.casecmp?(chapter.title.squish)
+    end
+
+    def names_the_author?(chapter)
+      return false if @author.blank? || length(chapter) > [ LONGEST_TITLE_PAGE, @typical / 10 ].min
+
+      heading = Regexp.escape("#{chapter.title} by #{@author}".squish)
+      chapter.text.squish.match?(/\A#{heading}(?!\w)/i)
     end
 
     def holds_a_later_chapter?(index)
