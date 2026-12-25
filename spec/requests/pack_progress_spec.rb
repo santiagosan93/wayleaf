@@ -2,6 +2,7 @@ require "rails_helper"
 
 RSpec.describe "Seeing how far a pack has got" do
   include ActiveJob::TestHelper
+  include ActiveSupport::Testing::TimeHelpers
   include Turbo::Broadcastable::TestHelper
 
   let(:alex) { create_grown_up(google_uid: "test-uid-alex@example.com") }
@@ -186,6 +187,24 @@ RSpec.describe "Seeing how far a pack has got" do
     run_queue
 
     expect(seen.chunk_while { |a, b| a == b }.map(&:first)).to eq(steps)
+  end
+
+  it "still shows planning just before a plan that took 330 seconds ends, and a click then starts no second job" do
+    shown = nil
+
+    fake_ai.on_ask do |name|
+      next unless name == "peter_pan_chapter_2_scenes"
+
+      travel(330.seconds) do
+        shown = shown_in(row)
+        expect { click_make_pack }.not_to have_enqueued_job(MakePackJob)
+      end
+    end
+
+    click_make_pack
+    run_queue
+
+    expect(shown).to eq(planning)
   end
 
   it "says nothing new while it waits on the same step" do

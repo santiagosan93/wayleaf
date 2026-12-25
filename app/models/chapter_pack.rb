@@ -1,5 +1,5 @@
 class ChapterPack < ApplicationRecord
-  WORKING_FOR = 5.minutes
+  WORKING_FOR = 6.minutes
 
   belongs_to :chapter
   has_many :pictures, -> { order(:position) }, dependent: :destroy
