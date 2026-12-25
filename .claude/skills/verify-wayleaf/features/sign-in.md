@@ -7,6 +7,7 @@ Every page but [the landing page](./landing.md) requires a signed-in grown-up. S
 - `signed-out-redirect` returns 302 to `/sign_in` for `GET /settings`.
 - `sign-in-page` shows the "Sign in with Google" button.
 - `empty-library` shows "Your library is empty" and the grown-up's name in the header after signing in.
+- `not-invited` a Google account that isn't on `WAYLEAF_ALLOWED_EMAILS` lands on `/sign_in`, and the message names the account and where to ask for an invite. Development lets everyone in, so set `Rails.configuration.x.allowed_emails` in the server's process to see it.
 
 ## How to get to it (user POV)
 

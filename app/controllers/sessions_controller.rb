@@ -7,7 +7,7 @@ class SessionsController < ApplicationController
 
   def create
     auth = request.env["omniauth.auth"]
-    return not_invited unless GrownUp.allowed?(auth.info.email)
+    return not_invited(auth.info.email) unless GrownUp.allowed?(auth.info.email)
 
     start_session_for GrownUp.from_omniauth(auth, languages: request.env["HTTP_ACCEPT_LANGUAGE"])
     redirect_to root_path
@@ -24,8 +24,8 @@ class SessionsController < ApplicationController
 
   private
 
-    def not_invited
+    def not_invited(email)
       reset_session
-      redirect_to sign_in_path, alert: "Wayleaf is invite-only for now, and that Google account isn't on the list."
+      redirect_to sign_in_path, alert: "#{email.presence || "That Google account"} isn't invited yet. Wayleaf is invite-only for now. To ask for an invite, email #{InvitesHelper::INVITE_EMAIL}."
     end
 end

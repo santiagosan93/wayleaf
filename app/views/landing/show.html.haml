@@ -44,7 +44,7 @@
 %section#how-it-works.scroll-mt-4.bg-surface
   %div{class: "#{band} py-16 sm:py-24"}
     %h2{class: h2} How it works
-    %p.mt-3.max-w-xl.text-muted You need a computer or a phone to make the pack and a printer to print it.
+    %p.mt-3.max-w-xl.text-muted You need a computer or a phone. Each pack is a PDF, so you can print it or open it on a screen.
     %ol{class: "mt-12 space-y-16 sm:space-y-24"}
       = render layout: "landing/step", locals: {number: 1, title: "Add a book", shot: "add-book", narrow_height: 1095, wide_height: 873, alt: "The Add a book page, with a search box, two classics to add and a button to upload an EPUB"} do
         %p Search the books that are already in Wayleaf, or upload your own as an EPUB file.
@@ -53,9 +53,9 @@
         %p Give the kids who are listening a group name and pick their age range. The pictures and activities are made for that age.
       = render layout: "landing/step", locals: {number: 3, title: "Pick a chapter and click \"Make pack\"", shot: "make-pack", narrow_height: 1075, wide_height: 824, alt: "The chapter list. Chapter 1 is ready, and chapter 2 is being made and has reached the third of four steps, planning the scenes"} do
         %p A pack takes about 5 minutes. The chapter list shows which step Wayleaf is on, and you can leave the page and come back.
-      = render layout: "landing/step", locals: {number: 4, title: "Look it over, then print", shot: "preview", narrow_height: 947, wide_height: 929, alt: "The preview of a pack. Under each picture is a box called Leave this out, and it is ticked for picture 4"} do
-        %p You see every picture before you print. If you don't want one, tick "Leave this out".
-        %p Then download the pack as a PDF and print it at home.
+      = render layout: "landing/step", locals: {number: 4, title: "Look it over, then download it", shot: "preview", narrow_height: 947, wide_height: 929, alt: "The preview of a pack. Under each picture is a box called Leave this out, and it is ticked for picture 4"} do
+        %p You see every picture first. If you don't want one, tick "Leave this out".
+        %p Then download the pack as a PDF. Print it at home, or open it on a screen.
 
 %section.bg-canvas
   %div{class: "#{band} py-16 sm:py-24"}
@@ -123,8 +123,8 @@
           %dt.font-semibold One team, or each for themselves
           %dd.mt-1.text-muted Kids earn points for joining in. They can add them up to reach a target together, or keep their own score.
         %div
-          %dt.font-semibold No screen for the kids
-          %dd.mt-1.text-muted Only you use Wayleaf. The kids get paper, crayons and your voice.
+          %dt.font-semibold The kids don't use the app
+          %dd.mt-1.text-muted Only you use Wayleaf. Show the kids the pictures, on paper or on a screen, and they play along while you read.
         %div
           %dt.font-semibold You choose the parts
           %dd.mt-1.text-muted Tick the parts you want in a pack. The group remembers them for next time.
@@ -154,10 +154,28 @@
           have free ones, mostly older classics.
         %p Books bought from Kindle, Apple Books or Kobo are usually locked, so Wayleaf can't read them.
       = render layout: "landing/question", locals: {question: "Do the kids use the app?"} do
-        %p No. You use it to make and print the pack. After that it's you, the book and the paper.
+        %p No. You use it to make the pack. After that it's you, the book and the pack, on paper or on a screen.
       = render layout: "landing/question", locals: {question: "Who makes the pictures and activities?"} do
-        %p AI does. It reads the chapter, draws the pictures and writes the activities.
-        %p AI can get things wrong, so look before you print. You see every picture first and can leave any of them out. The activities are in the PDF, so read the guide before you sit down with the kids.
+        %p
+          AI does. Wayleaf sends the text of the chapter, and of the chapters before it, to Claude, made by Anthropic.
+          Claude analyzes the story, plans the scenes and writes the activities.
+        %p
+          Then Gemini, made by Google, draws the pictures. It gets descriptions based on that analysis, which can include words from the book,
+          and its own earlier drawings of the characters and places, to keep them looking the same.
+        %p Both also get the book's title and the kids' age range. Neither gets your name, your email or your group's name.
+        %p AI can get things wrong, so look before you print the pack or share it with the kids. You see every picture first and can leave any of them out. The activities are in the PDF, so read the guide before you sit down with the kids.
+      = render layout: "landing/question", locals: {question: "How are the activities chosen?"} do
+        %p Wayleaf has its own list of activities for each age range. Claude doesn't make up new kinds. It writes the ones on the list to fit your chapter.
+        %p
+          The talking activities follow CROWD, five ways to get kids talking about a book. They come from a way of reading aloud called
+          = succeed "." do
+            = link_to "dialogic reading", "https://www.readingrockets.org/topics/early-literacy-development/articles/dialogic-reading-effective-way-read-aloud-young-children", class: "font-medium text-accent underline"
+        %ul.space-y-2
+          - [ [ "Completion", "Kids finish the line. You read \"She just...\" and they say \"knew!\"" ], [ "Recall", "Kids remember what happened. They put four pictures from the chapter in order." ], [ "Open-ended", "Kids say what they think. \"What do you think is happening here?\"" ], [ "W questions", "Who, what and where. \"I found an umbrella! Whose is this?\"" ], [ "Distancing", "Kids link the story to their own lives. \"What would you do if a boy flew in your window?\"" ] ].each do |name, example|
+            %li
+              %strong.font-semibold.text-ink= name
+              = example
+        %p Wayleaf leans on the open-ended and "what would you do" kinds, so it doesn't feel like a quiz. Other activities get kids moving, making things and playing.
       = render layout: "landing/question", locals: {question: "What does Wayleaf keep about my kids?"} do
         %p It never asks for a child's name, birthday or photo. It keeps the age range you pick and the name you give the reading group, and that name can be anything.
         %p About you, it keeps the name and email of your Google account, your books and your settings.
