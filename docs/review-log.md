@@ -135,6 +135,10 @@ The PR 4 (#12) rows link commits that live on the `pr4-ai-analysis` branch until
 | First user (#19) | Medium: picking the same EPUB again could do nothing when the browser had kept the file | missing event | code-review | one-off: opening the picker clears the field | this PR |
 | First user (#19) | Medium: a file picked before the page's JavaScript was ready was never uploaded | missing event | code-review | one-off: an upload button appears when a file is already chosen | this PR |
 | First user (#19) | Low: an open page kept the outage message after running jobs finished the pack | missing update | code-review | `ai_outage_spec.rb` | this PR |
+| First user (#19) | High (rare): a page titled "The Project Gutenberg eBook of …" is crossed out even when it holds a chapter | wrong default | code-review | none yet, PR comment | open |
+| First user (#19) | High (rare): an unnumbered first or last chapter under 500 characters opens crossed out | wrong default | code-review | none yet, PR comment | open |
+| First user (#19) | Low: double-clicking the fallback "Upload the chosen file" button uploads the book twice | UX race | code-review | none yet, PR comment | open |
+| First user (#19) | Low: a pack that waited over 5 minutes before the outage keeps its spinner until a reload | missing update | code-review | none yet, PR comment | open |
 
 ## Rounds
 
@@ -155,5 +159,6 @@ One row per verify round. "Under existing items" counts findings the checklist a
 | 6 (#16) | 1 (builder self-check) | a1045cf | 5, all fixed here: a deadlock between leaving a picture out and removing its book (concurrency specs), a squeezed "Sign out" at 375 px (`text_widths.sh`), PDF rules, boxes and frames drawn in the wrong column or split from their words (live render), a doubled "Chapter" heading (live render), and a stale-node flake in `reading_groups.sh` (`bin/verify-all`). Open for review: with no parts ticked the preview still promises a reading guide | 2 (concurrency: removal races; narrow widths: header) | 1 (no item renders a generated PDF and looks at its pages) |
 | 6 (#16) | 2 (`/code-review high`) | 339fe74 | 7: no high, 3 mediums and 4 lows, all left to the owner as PR comments, so the loop stops here | 0 | 1 (picture numbers guessed from an activity's free text, 3 of the 7) |
 | First user (#19) | 1 (`/code-review high`) | 1543283 | 6: 2 high rows and 2 medium rows above (each high row covers two findings), all fixed here | 0 | 0 |
-| First user (#19) | 2 (`/code-review high`) | the commit after 1543283 | 5: 3 highs on the chapter guess (one cause), 1 medium and 1 low, all fixed here | 0 | 0 |
+| First user (#19) | 2 (`/code-review high`) | the commit before 991a03e | 5: 3 highs on the chapter guess (one cause), 1 medium and 1 low, all fixed here | 0 | 0 |
+| First user (#19) | 3 (third `/code-review high`) | 991a03e | 4: 2 highs and 2 lows, all left to the owner as PR comments, so the loop stops here | 0 | 0 |
 | 4 (#12) | Low: a subject the model files under `look_changes` with a key that isn't known (a new character or a typo) was dropped silently, so it never got a sheet | schema | code-review | schema: `Analysis::Schema.chapter(known_keys)` leaves `look_changes` out for chapter 1, and its key description says a subject not on the known list goes in `new_subjects`. A key that still matches no subject is dropped, never mapped to a known one: an earlier enum of known keys was removed because it forced a misfiled newcomer onto a known character. Proven by mutation (look up the subject without `&.`: 1 failure) | this commit |
