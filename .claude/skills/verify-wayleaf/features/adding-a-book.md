@@ -22,6 +22,7 @@ A grown-up adds a book by uploading an EPUB, checks its chapter list, and sees i
 - Export `WAYLEAF_FAKE_GOOGLE=true`, run `launch.sh`, then `launch_second.sh`.
 - Run `scripts/add_book.sh adding-a-book`. It drives both grown-ups in headless Chrome, finding elements by label, text and id, and prints `ADD-BOOK PASS`. It saves screenshots, the chapter lists as text and `results.txt` (including the upload-to-chapter-list time per book) to `tmp/verify-evidence/adding-a-book/`.
 - The script checks that exactly the non-chapters open ticked (and ticks then unticks one real Peter Pan chapter), checks nothing is deleted before approving, then reads the saved positions with `psql`. Expected chapter counts after approving: Peter Pan 17, Oz 24, Peter and Wendy 17, The Hobbit 19.
+- Run `scripts/upload.sh upload` for the upload form alone: a second click while the server has the first upload, offline, a 500, a stale token and an expired session. It prints `UPLOAD PASS`.
 - Check the data too: `psql "$DATABASE_URL" -c "select title, gutenberg_id, chapters_approved_at is not null as approved from books"`.
 
 ## Gotchas

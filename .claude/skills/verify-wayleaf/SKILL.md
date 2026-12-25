@@ -57,11 +57,15 @@ When you add or change a checklist item, prove it with the `eval-checklist` skil
 
 ## Before handoff (builder)
 
-The builder runs every matching checklist itself before handing a PR to the verifier (see `docs/review-loop.md`). For each item it writes or reuses a probe that exercises the item as written; "the scripts I already had pass" does not count. It writes one line per item to `tmp/verify-evidence/<pr>/checklist-<name>.md`:
+The builder runs every matching checklist itself before handing a PR to the verifier (see `docs/review-loop.md`). For each item it writes or reuses a probe that exercises the item as written; "the scripts I already had pass" does not count. It writes one line per item to `tmp/verify-evidence/pr<number>/checklist-<name>.md`, under the commit it ran on:
 
 ```
+Commit: <sha>
+
 - <item>: pass | fail | not applicable (<reason>) — <evidence path>
 ```
+
+Save the output of `bin/verify-all` as `verify-all.txt` in the same folder, with the same `Commit:` line. Then run `bin/ready-for-review <number>`. Keep the PR a draft, and don't call it ready, until it prints `READY FOR REVIEW`.
 
 The blind verifier is still the final gate. It spot-checks these lines and spends its own effort on what they leave out.
 

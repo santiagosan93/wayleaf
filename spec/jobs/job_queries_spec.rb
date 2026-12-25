@@ -98,6 +98,16 @@ RSpec.describe "Jobs run the same number of queries however many records they re
     pack.update!(scene_plan: plan)
   end
 
+  it "finds the packs a failed sheet stops, with more packs of the same book" do
+    look = Look.includes(:subject).first
+    find = -> { expect(ChapterPack.waiting_for_sheet(look, "4_5")).to be_empty }
+
+    expect_same_queries("ChapterPack.waiting_for_sheet", find) do
+      add_earlier_chapters
+      book.chapters.where.not(id: chapter.id).find_each { |other| ChapterPack.for(other, "4_5") }
+    end
+  end
+
   it "updates a chapter's row live, for more groups" do
     expect_same_queries("Packs::Broadcast.call", -> { Packs::Broadcast.call(ChapterPack.find(pack.id)) }) { add_groups }
   end

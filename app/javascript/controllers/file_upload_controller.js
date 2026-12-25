@@ -9,17 +9,24 @@ export default class extends Controller {
   }
 
   clear() {
-    if (!this.sending) this.inputTarget.value = ""
+    if (this.sending) return
+
+    this.inputTarget.value = ""
+    this.submitTarget.hidden = true
   }
 
   send() {
-    if (this.sending || this.inputTarget.files.length === 0) return
+    if (this.inputTarget.files.length > 0) this.element.requestSubmit()
+  }
+
+  start(event) {
+    if (this.sending) return event.preventDefault()
 
     this.sending = true
     this.label = this.labelTarget.textContent
     this.labelTarget.textContent = this.busyTextValue
+    this.submitTarget.disabled = true
     this.element.setAttribute("aria-busy", "true")
-    this.element.requestSubmit()
   }
 
   restore({ persisted }) {
@@ -27,7 +34,8 @@ export default class extends Controller {
 
     this.sending = false
     this.labelTarget.textContent = this.label
-    this.inputTarget.value = ""
+    this.submitTarget.disabled = false
     this.element.removeAttribute("aria-busy")
+    this.clear()
   }
 }

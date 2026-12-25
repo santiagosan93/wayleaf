@@ -137,7 +137,8 @@ The PR 4 (#12) rows link commits that live on the `pr4-ai-analysis` branch until
 | First user (#19) | Low: an open page kept the outage message after running jobs finished the pack | missing update | code-review | `ai_outage_spec.rb` | this PR |
 | First user (#19) | High (rare): a page titled "The Project Gutenberg eBook of …" is crossed out even when it holds a chapter | wrong default | code-review | none yet, PR comment | open |
 | First user (#19) | High (rare): an unnumbered first or last chapter under 500 characters opens crossed out | wrong default | code-review | none yet, PR comment | open |
-| First user (#19) | Low: double-clicking the fallback "Upload the chosen file" button uploads the book twice | UX race | code-review | none yet, PR comment | open |
+| First user (#19) | Low: double-clicking the fallback "Upload the chosen file" button uploads the book twice | UX race | code-review | lint rule (`form_rules_spec.rb`), `upload.sh` in `bin/verify-all`, and a sharper "Double submit" checklist item. Both checks failed before the fix. PR 2 had fixed the same bug as a one-off, and this PR brought it back | this PR |
+| First user (#19) | The builder never ran the checklists, and nothing noticed | process | user | `bin/ready-for-review`, `CLAUDE.md` | this PR |
 | First user (#19) | Low: a pack that waited over 5 minutes before the outage keeps its spinner until a reload | missing update | code-review | none yet, PR comment | open |
 
 ## Rounds

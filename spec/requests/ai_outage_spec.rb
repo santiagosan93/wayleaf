@@ -85,6 +85,18 @@ RSpec.describe "Making a pack while the AI account is out of service" do
     expect(row.text).to include(notice)
   end
 
+  it "offers Make pack, not a spinner, when the job can't be queued after an outage, and queues one on the next click" do
+    out_of_service_when { |name| name == "image" }
+    click_and_drain
+    allow(MakePackJob).to receive(:perform_later).and_raise(SolidQueue::Job::EnqueueError, "the queue is down")
+    expect { post reading_group_chapter_pack_path(mia, chapter) }.to raise_error(SolidQueue::Job::EnqueueError)
+    expect(row.text).to include("Make pack")
+
+    allow(MakePackJob).to receive(:perform_later).and_call_original
+    2.times { post reading_group_chapter_pack_path(mia, chapter) }
+    expect(enqueued_jobs.pluck("job_class")).to eq([ "MakePackJob" ])
+  end
+
   it "tells the open page once" do
     out_of_service_when { |name| name == "image" }
 

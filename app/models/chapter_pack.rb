@@ -14,7 +14,7 @@ class ChapterPack < ApplicationRecord
   end
 
   def self.waiting_for_sheet(look, age_range)
-    unplanned = where(scene_plan: nil, age_range: age_range, chapter: Chapter.where(book_id: look.subject.book_id))
+    unplanned = where(scene_plan: nil, age_range: age_range, out_of_service_at: nil, updated_at: WORKING_FOR.ago.., chapter: Chapter.where(book_id: look.subject.book_id))
     unplanned.includes(:chapter).select { |pack| Sheets::ForChapter.looks(pack.chapter).include?(look) }
   end
 

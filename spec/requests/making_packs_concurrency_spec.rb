@@ -45,6 +45,42 @@ RSpec.describe "Making a pack at the same moment", :concurrent, type: :request d
     end
   end
 
+  it "starts one job when two groups click at once on a pack an outage stopped" do
+    pack = ChapterPack.for(chapter, "4_5")
+    first, second = Array.new(2) { signed_in_session }
+
+    10.times do
+      pack.reload.update_columns(out_of_service_at: Time.current, updated_at: 1.hour.ago)
+      clear_enqueued_jobs
+
+      concurrently(click(first, mia), click(second, leo))
+
+      expect(make_jobs.size).to eq(1)
+      expect(Packs::Status.of(mia, chapter)).to eq(:making)
+    end
+  end
+
+  it "stops the pack once, however many of its jobs find the account out of service together" do
+    pack = ChapterPack.for(chapter, "4_5")
+
+    10.times do
+      pack.reload.start_working!
+
+      stopped = concurrently(*Array.new(3) { -> { ChapterPack.find(pack.id).stop_for_outage! } })
+
+      expect(stopped.count(true)).to eq(1)
+    end
+  end
+
+  it "ignores an outage for a pack whose book is removed at the same moment" do
+    pack = ChapterPack.for(chapter, "4_5")
+    pack.start_working!
+    found = ChapterPack.where(id: pack.id).to_a
+    book.destroy!
+
+    expect { Packs::Outage.call(found, Ai::OutOfService.new("402")) }.not_to raise_error
+  end
+
   it "keeps making the pack when a second group clicks just as the job finds the first group's sections finished" do
     mia.update!(sections: [ "before_reading" ])
     pack = make_pack(mia, chapter)
