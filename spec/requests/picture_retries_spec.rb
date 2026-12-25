@@ -96,6 +96,21 @@ RSpec.describe "Trying a refused picture again", type: :request do
     expect(refused.reload).to be_drawn
   end
 
+  it "says the image model is out of credit, uses no attempt and works once there is credit" do
+    @fake_ai.on_ask { raise Ai::OutOfCredit.new("Google returned 402", model: "image") }
+    try_again
+    perform_enqueued_jobs(only: RetryPictureJob)
+
+    expect(card.text.squish).to include("This picture couldn't be drawn. The image model has run out of credit. Please contact Santi to top it up. The rest of the pack still works.", "Try again")
+    expect(card.text).not_to include("The problem is on our side")
+    expect(refused.reload.attempts).to eq(InFlight::MOST_ATTEMPTS)
+
+    @fake_ai.on_ask { }
+    try_again
+    perform_enqueued_jobs(only: RetryPictureJob)
+    expect(refused.reload).to be_drawn
+  end
+
   it "offers the button again when the job never finished, and ignores the old job" do
     try_again
 

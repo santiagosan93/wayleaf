@@ -3,6 +3,7 @@ require "rails_helper"
 RSpec.describe "Making a pack while the AI account is out of service" do
   include ActiveJob::TestHelper
   include ActionCable::TestHelper
+  include Turbo::Broadcastable::TestHelper
 
   let(:alex) { create_grown_up(google_uid: "test-uid-alex@example.com") }
   let(:book) { create_peter_pan(uploader: alex) }
@@ -12,8 +13,8 @@ RSpec.describe "Making a pack while the AI account is out of service" do
 
   before { get "/auth/google_oauth2/callback" }
 
-  def out_of_service_when(&condition)
-    @fake_ai.on_ask { |name| raise Ai::OutOfService, "Google returned 402: credits are depleted" if condition.call(name) }
+  def out_of_service_when(error = Ai::OutOfService.new("Google returned 401: API key not valid"), &condition)
+    @fake_ai.on_ask { |name| raise error if condition.call(name) }
   end
 
   def click_and_drain
@@ -21,8 +22,8 @@ RSpec.describe "Making a pack while the AI account is out of service" do
     drain_jobs
   end
 
-  def row
-    get reading_group_path(mia)
+  def row(group = mia)
+    get reading_group_path(group)
     response.parsed_body.at_css("#chapter_#{chapter.id}")
   end
 
@@ -112,7 +113,7 @@ RSpec.describe "Making a pack while the AI account is out of service" do
     made = make_pack(mia, chapter)
     made.pictures.first.update!(status: :pending)
     made.keep_working!
-    made.stop_for_outage!
+    made.stop_for_outage!("out_of_service")
 
     expect { EnsurePictureJob.perform_now(made.id, made.pictures.first.position) }
       .to have_broadcasted_to(mia.to_gid_param).from_channel(Turbo::StreamsChannel).with { |data| expect(data).to include("Ready") }
@@ -138,5 +139,108 @@ RSpec.describe "Making a pack while the AI account is out of service" do
     click_and_drain
 
     expect([ older, elsewhere ].map { |pack| pack.reload.out_of_service_at }).to all(be_nil)
+  end
+
+  describe "saying why it stopped" do
+    let(:image_credit) { "We had to stop making this pack. The image model has run out of credit. Please contact Santi to top it up. Anything already made is kept." }
+    let(:writing_credit) { "We had to stop making this pack. The writing model has run out of credit. Please contact Santi to top it up. Anything already made is kept." }
+    let(:general) { "We had to stop making this pack. The problem is on our side, so please try again later. Anything already made is kept." }
+
+    def told(group = mia)
+      capture_turbo_stream_broadcasts(group).last.at_css("#chapter_#{chapter.id}").text.squish
+    end
+
+    {
+      "the image model is out of credit" => [ :image_credit, -> { Ai::OutOfCredit.new("402", model: "image") } ],
+      "the writing model is out of credit" => [ :writing_credit, -> { Ai::OutOfCredit.new("402", model: "writing") } ],
+      "the account has another problem" => [ :general, -> { Ai::OutOfService.new("401") } ]
+    }.each do |problem, (message, error)|
+      it "says so on the open page and after a reload when #{problem}" do
+        out_of_service_when(instance_exec(&error)) { true }
+
+        click_and_drain
+
+        expect(told).to include(send(message))
+        expect(row.text.squish).to include(send(message), "Make pack")
+      end
+    end
+
+    it "shows the general message for a pack stopped before reasons were kept" do
+      making_pack(chapter).update_columns(out_of_service_at: Time.current)
+
+      expect(row.text.squish).to include(general)
+    end
+
+    it "forgets the reason on the next click" do
+      out_of_service_when(Ai::OutOfCredit.new("402", model: "image")) { true }
+      click_and_drain
+
+      post reading_group_chapter_pack_path(mia, chapter)
+
+      expect(pack_for(chapter)).to have_attributes(out_of_service_at: nil, out_of_service_reason: nil)
+      expect(row.text).not_to include("run out of credit")
+    end
+
+    it "keeps the first reason when more work fails afterwards" do
+      pack = making_pack(chapter)
+
+      Packs::Outage.call([ ChapterPack.find(pack.id) ], Ai::OutOfCredit.new("402", model: "image"))
+      Packs::Outage.call([ ChapterPack.find(pack.id) ], Ai::OutOfCredit.new("402", model: "writing"))
+
+      expect(row.text.squish).to include(image_credit)
+      expect(row.text).not_to include("writing model")
+    end
+
+    it "tells both groups that share a pack" do
+      leo = alex.shelve!(book).reading_groups.create!(name: "Leo's", age_range: "4_5")
+      out_of_service_when(Ai::OutOfCredit.new("402", model: "image")) { true }
+
+      click_and_drain
+
+      expect([ told(mia), told(leo) ]).to all(include(image_credit))
+      expect(row(leo).text.squish).to include(image_credit)
+    end
+
+    context "with Google's own answers" do
+      let(:url) { %r{generativelanguage\.googleapis\.com} }
+
+      before do
+        allow(ENV).to receive(:fetch).and_call_original
+        allow(ENV).to receive(:fetch).with("GEMINI_API_KEY").and_return("test-key")
+        Ai::Client.adapters = { "anthropic" => @fake_ai, "google" => Ai::GoogleAdapter.new }
+      end
+
+      def draw_sheets_once
+        post reading_group_chapter_pack_path(mia, chapter)
+        perform_enqueued_jobs(only: MakePackJob)
+        perform_enqueued_jobs(only: EnsureSheetJob)
+      end
+
+      def sheet_jobs
+        enqueued_jobs.count { |job| job["job_class"] == "EnsureSheetJob" }
+      end
+
+      it "asks once per sheet and stops the spinner when the monthly spending cap is reached" do
+        stub_request(:post, url).to_return(status: 429, body: project_spending_cap)
+
+        draw_sheets_once
+
+        expect(a_request(:post, url)).to have_been_made.times(3)
+        expect(sheet_jobs).to eq(0)
+        expect(Sheet.all).to all(be_pending.and(have_attributes(attempts: 0)))
+        expect(row.text.squish).to include(image_credit)
+        expect(row.text).not_to include("Making your pack")
+      end
+
+      it "still asks again after a per-minute quota, with the spinner up" do
+        stub_request(:post, url).to_return(status: 429, body: busy_429s.fetch("a per-minute quota"))
+
+        draw_sheets_once
+
+        expect(sheet_jobs).to eq(3)
+        expect(row.text).to include("Making your pack…")
+        expect(row.text).not_to include("We had to stop")
+      end
+    end
   end
 end

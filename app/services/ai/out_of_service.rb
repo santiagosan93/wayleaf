@@ -1,3 +1,7 @@
 module Ai
-  class OutOfService < Unavailable; end
+  class OutOfService < Unavailable
+    def reason
+      "out_of_service"
+    end
+  end
 end

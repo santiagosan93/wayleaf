@@ -28,7 +28,7 @@ module Packs
 
         Turbo::StreamsChannel.broadcast_replace_to(
           group, target: ActionView::RecordIdentifier.dom_id(chapter), partial: "reading_groups/chapter",
-          locals: { reading_group: group, chapter: chapter, state: state, step: step }
+          locals: { reading_group: group, chapter: chapter, state: state, step: step, outage_reason: status.outage_reason }
         )
       end
     end

@@ -12,7 +12,6 @@ module Ai
 
     ACCOUNT_ERRORS = [
       ::Anthropic::Errors::AuthenticationError,
-      ::Anthropic::Errors::PaymentRequiredError,
       ::Anthropic::Errors::PermissionDeniedError
     ].freeze
     NO_CREDIT = /credit balance/i
@@ -54,15 +53,17 @@ module Ai
           messages: [ { role: "user", content: prompt } ]
         )
       rescue ::Anthropic::Errors::APIError => error
-        raise OutOfService, "Anthropic refused the account: #{error.message}" if account_problem?(error)
+        refused = "Anthropic refused the account: #{error.message}"
+        raise OutOfCredit.new(refused, model: "writing") if out_of_credit?(error)
+        raise OutOfService, refused if ACCOUNT_ERRORS.any? { |account| error.is_a?(account) }
         raise Unavailable, "Anthropic failed: #{error.class}" if TRANSIENT_ERRORS.any? { |transient| error.is_a?(transient) }
 
         raise
       end
 
-      def account_problem?(error)
+      def out_of_credit?(error)
         case error
-        when *ACCOUNT_ERRORS then true
+        when ::Anthropic::Errors::PaymentRequiredError then true
         when ::Anthropic::Errors::BadRequestError then error.message.match?(NO_CREDIT)
         when ::Anthropic::Errors::RateLimitError then error.error_code.to_s.include?(SPEND_LIMIT)
         end

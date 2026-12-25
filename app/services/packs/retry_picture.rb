@@ -16,7 +16,7 @@ module Packs
       store(drawing, drawing.reply)
     rescue Ai::OutOfService => error
       Rails.logger.error("Picture #{@picture.id} wasn't tried again, the AI account needs attention: #{error.message}")
-      give_up("out_of_service")
+      give_up(error.reason)
     rescue Ai::Error => error
       Rails.logger.warn("Trying picture #{@picture.id} again failed: #{error.message}")
       give_up
