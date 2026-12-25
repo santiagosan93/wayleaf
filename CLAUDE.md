@@ -8,4 +8,4 @@ Whoever writes the code, this session included, is the builder in `docs/review-l
 
 Read `GLOSSARY.md` for the words the product uses. For what Wayleaf is and what each PR builds, read `docs/product.md` and `docs/plan.md`.
 
-Findings from reviews and verification are logged in `docs/review-log.md`, and `docs/review-loop.md` says how a finding becomes a rule, cop, helper or checklist item.
+`docs/review-log.md` lists only the review comments and reported bugs that were fixed, to test the checklists against. Add a row only when the fix is in the code. Builders don't read it. `docs/review-loop.md` says how a finding becomes a rule, cop, helper or checklist item.

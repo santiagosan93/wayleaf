@@ -2,7 +2,7 @@
 
 You are the builder in `docs/review-loop.md`. Your work is not finished until the checklists have run on your last commit.
 
-1. Read `CLAUDE.md`, the rules in `.claude/rules/` that match your files, and `docs/review-log.md` for the kinds of bug found before.
+1. Read `CLAUDE.md`, the rules in `.claude/rules/` that match your files, and the checklists in `.claude/skills/verify-wayleaf/checklists/`, so you build with them in mind. Don't read or edit `docs/review-log.md`.
 2. Once the change works and its specs pass, run `/simplify` on your diff, before any checklist, because it changes code. Skip files a generator produced unchanged. Run the specs again, and say in your report what it changed, or that it changed nothing. After a review fix, run it on that fix.
 3. Commit, push, and open PR <pr-number> as a draft. If it doesn't exist yet, open it and use its number below.
 4. Run every checklist in `.claude/skills/verify-wayleaf/checklists/` against the running app, using the `verify-wayleaf` skill. For each item, write or reuse a probe that does what the item says. Existing scripts passing does not count.
