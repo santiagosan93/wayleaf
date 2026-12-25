@@ -7,14 +7,14 @@ The tables Wayleaf needs for its first version, and the rules they follow. Terms
 | Table | Columns | Added in |
 |---|---|---|
 | `grown_ups` | `google_uid` (unique), `email`, `name`, `paper_size` (`a4` or `letter`, default `a4`) | PR 1 |
-| `books` | `title`, `author`, `gutenberg_id` (unique when present, read from the EPUB's identifier), `uploader_id` (the grown-up who uploaded it), `chapters_approved_at`. Attachments: `cover`, `source_file` | PR 2 |
+| `books` | `title`, `author`, `gutenberg_id` (unique when present, read from the EPUB's identifier), `uploader_id` (the grown-up who uploaded it), `chapters_approved_at`, `creation_token` (unique per uploader, made from the upload form's token and the file, so the same form sent twice makes one book). Attachments: `cover`, `source_file` | PR 2 |
 | `grown_up_books` | `grown_up_id`, `book_id`, unique together | PR 2 |
 | `chapters` | `book_id`, `position` (unique per book), `title`, `text`, `analysis` (JSON), `analyzed_at`, `analysis_refused_at` | PR 2, PR 4 |
 | `reading_groups` | `grown_up_book_id`, `name`, `age_range`, `score_mode` (`everyone` or `team`), `sections` (list of section keys, all six by default) | PR 3 |
 | `subjects` | `book_id`, `kind` (`character`, `place` or `object`), `key` (a slug the analysis gives it, unique per book), `name`, `first_chapter_id` | PR 4 |
 | `looks` | `subject_id`, `from_chapter_id`, `design_card` (JSON: `book_description`, `signature_colours`, `signature_detail`, `build`), unique on subject and from chapter | PR 4 |
 | `sheets` | `look_id`, `age_range`, `status` (`pending`, `drawn` or `refused`), unique on look and age range. Attachment: `image` | PR 4 |
-| `chapter_packs` | `chapter_id`, `age_range`, `scene_plan` (JSON, null until planned: 3 to 5 scenes in story order with `position`, `moment`, `subject_keys`, `names` and `opening`, plus a `coloring` entry for 4 to 5 and 6 to 7), `requested_sections` (every section key any group has clicked Make pack for, in the fixed section order), unique on chapter and age range. `updated_at` is the pack job's heartbeat | PR 5 |
+| `chapter_packs` | `chapter_id`, `age_range`, `scene_plan` (JSON, null until planned: 3 to 5 scenes in story order with `position`, `moment`, `subject_keys`, `names` and `opening`, plus a `coloring` entry for 4 to 5 and 6 to 7), `requested_sections` (every section key any group has clicked Make pack for, in the fixed section order), unique on chapter and age range. `updated_at` is the pack job's heartbeat. `out_of_service_at` is set when the pack stopped because an AI account can't be used (no credits, bad key), and cleared by the next click on Make pack | PR 5 |
 | `pictures` | `chapter_pack_id`, `position` (unique per pack), `kind` (`scene` or `coloring`), `plan` (JSON copy of its scene plan entry), `status` (`pending`, `drawn` or `refused`). Attachment: `image`. A row exists once its drawing has started | PR 5 |
 | `pack_sections` | `chapter_pack_id`, `key` (one of the six section keys, unique per pack), `activities` (JSON list: activity key, `parts` each marked `grown_up` or `kids`, `picture_positions`, `cue_words`), `status` (`pending`, `written` or `refused`). A row exists once its writing has started | PR 5 |
 | `left_out_pictures` | `reading_group_id`, `picture_id`, unique on both. A row means the group leaves that picture out | PR 6 |

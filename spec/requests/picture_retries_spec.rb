@@ -81,6 +81,21 @@ RSpec.describe "Trying a refused picture again", type: :request do
     expect(pack.reload.state_for(sam.sections)).to eq(:ready)
   end
 
+  it "asks once and says the problem is ours when the AI account is out of service" do
+    @fake_ai.on_ask { raise Ai::OutOfService, "Google returned 402" }
+    try_again
+    perform_enqueued_jobs(only: RetryPictureJob)
+
+    expect(@fake_ai.image_prompts.size).to eq(1)
+    expect(enqueued_jobs.pluck("job_class")).not_to include("RetryPictureJob")
+    expect(card.text).to include("We can't draw pictures right now.", "The problem is on our side", "Try again")
+
+    @fake_ai.on_ask { }
+    try_again
+    perform_enqueued_jobs(only: RetryPictureJob)
+    expect(refused.reload).to be_drawn
+  end
+
   it "offers the button again when the job never finished, and ignores the old job" do
     try_again
 

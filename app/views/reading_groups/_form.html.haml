@@ -26,10 +26,15 @@
 
   %fieldset.mb-8
     %legend.mb-2.font-medium How do the kids play for points?
+    %p.mb-3.text-sm.text-muted
+      It isn't a reading contest: you read aloud and the kids listen. They earn points by joining in, such as
+      doing an action whenever they hear a special word. The reading guide in each pack tells you what to listen for and what it's worth.
     .grid.gap-3.sm:grid-cols-2
       - ReadingGroup::SCORE_MODE_LABELS.each do |mode, label|
-        %label{class: "flex cursor-pointer items-center gap-3 rounded-panel border border-line bg-surface p-4 has-[:checked]:border-accent has-[:checked]:bg-soft"}
-          = form.radio_button :score_mode, mode, class: "cursor-pointer"
-          %span.font-medium= label
+        %label{class: "flex cursor-pointer items-start gap-3 rounded-panel border border-line bg-surface p-4 has-[:checked]:border-accent has-[:checked]:bg-soft"}
+          = form.radio_button :score_mode, mode, class: "mt-1 cursor-pointer"
+          %span
+            %span.block.font-medium= label
+            %span.block.text-sm.text-muted= ReadingGroup::SCORE_MODE_HINTS.fetch(mode)
 
   = form.submit submit_label, class: "cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink", data: {submit_once_target: "button"}

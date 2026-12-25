@@ -1,0 +1,47 @@
+#!/usr/bin/env ruby
+require "pathname"
+
+ROOT = Pathname(__dir__).parent
+CODE = %w[ app config db lib public Gemfile.lock .claude/skills/verify-wayleaf/checklists ].freeze
+
+pr = ARGV.fetch(0) { abort "usage: bin/ready-for-review <pr-number>" }
+evidence = ROOT.join("tmp/verify-evidence/pr#{pr}")
+problems = []
+
+Dir.chdir(ROOT)
+problems << "uncommitted changes to the code" unless `git status --porcelain -- #{CODE.join(" ")}`.empty?
+
+read = lambda do |name|
+  file = evidence.join(name)
+  next problems.push("#{name} is missing: it was never run") && nil unless file.exist?
+
+  text = file.read
+  commit = text[/^Commit: (\h{7,40})$/, 1]
+  current = commit && system("git", "diff", "--quiet", commit, "HEAD", "--", *CODE, err: File::NULL)
+  problems << "#{name} was not run on the current code (Commit: #{commit || "none"})" unless current
+  text
+end
+
+ROOT.glob(".claude/skills/verify-wayleaf/checklists/*.md").sort.each do |checklist|
+  name = "checklist-#{checklist.basename}"
+  record = read.call(name) or next
+  lines = record.lines.grep(/\A- /)
+
+  checklist.read.split(/^## Pass/).first.scan(/^- \*\*(.+?)\.?\*\*/).flatten.each do |item|
+    answers = lines.select { |line| line.start_with?("- #{item}") }
+    problems << "#{name}: no line for \"#{item}\"" if answers.empty?
+    answers.grep_v(/: (pass|not applicable \(.+\))/).each { |line| problems << "#{name}: #{line.strip}" }
+  end
+end
+
+if (run = read.call("verify-all.txt"))
+  scripts = ROOT.join("bin/verify-all").read[/^for script in (.+?); do/, 1].split
+  scripts.each { |script| problems << "verify-all.txt: #{script} did not pass" unless run.match?(/^PASS #{Regexp.escape(script)}\b/) }
+end
+
+if problems.any?
+  puts problems.map { |problem| "- #{problem}" }, "NOT READY FOR REVIEW"
+  exit 1
+end
+
+puts "READY FOR REVIEW: PR #{pr} at #{`git rev-parse --short HEAD`.strip}"

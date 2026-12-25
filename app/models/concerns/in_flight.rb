@@ -19,6 +19,9 @@ module InFlight
 
       increment!(:attempts)
       ask.call
+    rescue Ai::OutOfService
+      update_columns(attempts: attempts - 1, updated_at: (IN_FLIGHT_FOR + 1.second).ago)
+      raise
     rescue Ai::Unavailable
       decrement!(:attempts)
       raise

@@ -65,7 +65,7 @@ RSpec.describe "Finding a book in the catalog" do
     expect(link.text).to eq("Search Project Gutenberg for “Dracula”")
     expect(link[:href]).to eq("https://www.gutenberg.org/ebooks/search/?query=Dracula")
     expect(link[:target]).to eq("_blank")
-    expect(response.body).to include("Upload book")
+    expect(response.body).to include("Choose an EPUB to upload")
   end
 
   it "builds Gutenberg's search link from the words typed, escaping special characters" do

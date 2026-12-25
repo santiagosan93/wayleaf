@@ -13,6 +13,12 @@ class ChapterPack < ApplicationRecord
     find_by!(chapter_id: chapter.id, age_range: age_range)
   end
 
+  def self.waiting_for_sheet(look, age_range)
+    unplanned = where(scene_plan: nil, age_range: age_range, out_of_service_at: nil, updated_at: WORKING_FOR.ago.., chapter: Chapter.where(book_id: look.subject.book_id))
+    showing = unplanned.includes(:chapter).select { |pack| Sheets::ForChapter.subject_keys(pack.chapter).include?(look.subject.key) }
+    showing.select { |pack| Sheets::ForChapter.looks(pack.chapter).include?(look) }
+  end
+
   def picture_for(planned)
     pictures.find_or_create_by!(position: planned["position"]) do |picture|
       picture.kind = planned["kind"]
@@ -80,6 +86,23 @@ class ChapterPack < ApplicationRecord
     update_columns(updated_at: Time.current)
   end
 
+  def start_working!
+    update_columns(updated_at: Time.current, out_of_service_at: nil)
+  end
+
+  def stop_for_outage!
+    with_lock do
+      next false if out_of_service? || !being_worked_on?
+
+      update_columns(out_of_service_at: Time.current)
+      true
+    end
+  end
+
+  def out_of_service?
+    out_of_service_at.present?
+  end
+
   def stop_working!
     update_columns(updated_at: (WORKING_FOR + 1.second).ago)
   end
@@ -96,7 +119,10 @@ class ChapterPack < ApplicationRecord
   def state_for(keys)
     return :ready if ready_for?(keys)
 
-    being_worked_on? && requested?(keys) ? :making : :missing
+    return :missing unless requested?(keys)
+    return :out_of_service if out_of_service?
+
+    being_worked_on? ? :making : :missing
   end
 
   private

@@ -55,8 +55,7 @@ end
 
 def upload_and_approve(page, path, title, real)
   page.visit("/books/new")
-  page.attach_file("EPUB file", path, make_visible: true)
-  page.click_button("Upload book")
+  page.attach_file("epub", path, make_visible: true)
   page.assert_text("Check the chapters of #{title}")
   rows = settle do
     page.evaluate_script("Array.from(document.querySelectorAll(\"li[id^='chapter_']\")).map((item) => [item.id, item.querySelector('p.font-medium').textContent.trim()])")

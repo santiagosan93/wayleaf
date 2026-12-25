@@ -14,6 +14,27 @@ RSpec.describe "Approving a chapter list" do
     book.chapters.find_by!(title: title).id
   end
 
+  def ticked_titles
+    response.parsed_body.css("input[name='remove_chapter_ids[]'][checked]").map { |box| book.chapters.find(box["value"]).title }
+  end
+
+  it "opens with the entries that don't look like chapters already ticked, and removes nothing yet" do
+    book.chapters.where(title: %w[ One Two ]).update_all(text: "Once upon a time. " * 100)
+
+    get book_chapters_path(book)
+
+    expect(ticked_titles).to eq([ "Contents", "Licence" ])
+    expect(book.chapters.count).to eq(4)
+  end
+
+  it "keeps the grown-up's own ticks, not the suggested ones, when the list is refused" do
+    book.chapters.where.not(title: "Contents").delete_all
+
+    post book_chapter_approval_path(book), params: { remove_chapter_ids: [ chapter_id("Contents") ] }
+
+    expect(ticked_titles).to eq([ "Contents" ])
+  end
+
   it "removes the ticked chapters, renumbers the rest and approves the book" do
     post book_chapter_approval_path(book), params: { remove_chapter_ids: [ chapter_id("Contents"), chapter_id("Licence") ] }
 

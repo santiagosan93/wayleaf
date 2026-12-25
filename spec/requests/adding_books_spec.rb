@@ -192,4 +192,34 @@ RSpec.describe "Adding a book from an EPUB" do
     expect(page.css("main script")).to be_empty
     expect(page.css("main b, main i")).to be_empty
   end
+
+  it "opens the same book again when one upload form is sent twice, before and after its chapters are approved" do
+    get new_book_path
+    token = page.at_css("form[enctype] input[name=creation_token]")&.[]("value")
+    path = build_epub
+    send_form = ->(file = path) { post books_path, params: { epub: uploaded_epub(file), creation_token: token } }
+
+    send_form.call
+    book = Book.sole
+    send_form.call
+    expect(response).to redirect_to(book_chapters_path(book))
+    approve book, removing: [ "The End" ]
+    send_form.call
+    expect(response).to redirect_to(root_path)
+    expect(Book.count).to eq(1)
+
+    send_form.call(build_epub(title: "Another Book"))
+    expect(Book.count).to eq(2)
+  end
+
+  it "adds a second book when the same file is picked on a page opened again" do
+    path = build_epub
+
+    2.times do
+      get new_book_path
+      post books_path, params: { epub: uploaded_epub(path), creation_token: page.at_css("form[enctype] input[name=creation_token]")&.[]("value") }
+    end
+
+    expect(Book.count).to eq(2)
+  end
 end

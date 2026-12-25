@@ -13,7 +13,7 @@ Timers are banned in the JavaScript the scripts run (`spec/lib/javascript_rules_
 
 ## Check each
 
-- **Double submit.** Click a submit button twice, or press Enter twice, as fast as possible. One record, one effect, and the button is disabled after the first click (`submit-once`).
+- **Double submit.** Click a submit button twice, or press Enter twice, as fast as possible. One record, one effect, and the button is disabled after the first click (`submit-once`). Include backup and `hidden` buttons, and every other way to send the same form. Then click a second time while the server is still working on the first request (`scripts/upload.rb` holds it with a table lock): clicks fired together can pass, because the browser drops the first request before sending it.
 - **Two tabs.** Open every form that edits a record in two tabs, two browser windows of one session, with JavaScript and without it (send the form's own fields with curl for the no-JavaScript path, such as the group page's "Save choices"). In each:
   - Save a change in A, then save a different field in B. A's change must survive. B either saves only its own change or gets a clear message, keeps what was typed and overwrites nothing.
   - Save a change in A, then change the same field in B. B gets a clear message. Then press save again in B on purpose: A's other changes must still survive.

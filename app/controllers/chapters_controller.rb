@@ -4,7 +4,7 @@ class ChaptersController < ApplicationController
 
   def index
     @chapters = @book.chapters
-    @removing = []
+    @removing = FrontOrBackMatter.among(@chapters, author: @book.author).map { |chapter| chapter.id.to_s }
   end
 
   private

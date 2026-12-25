@@ -18,23 +18,27 @@
     - else
       %p.text-muted No classics have been added yet. Upload one below and it will show up here for everyone.
   - elsif @results.any?
-    %h2.mt-8.mb-3.font-heading.text-lg.font-semibold Results for “#{@query}”
+    %h2.mt-8.mb-3.break-words.font-heading.text-lg.font-semibold Results for “#{@query}”
     %ul.grid.gap-3.sm:grid-cols-2
       = render partial: "books/result", collection: @results, as: :book, locals: {held_book_ids: @held_book_ids}
   - else
-    %p.mt-8.text-muted Nobody has added a book matching “#{@query}” yet.
+    %p.mt-8.break-words.text-muted Nobody has added a book matching “#{@query}” yet.
 
 %section.rounded-panel.border.border-line.bg-surface.p-6
   %h2.font-heading.text-lg.font-semibold Upload an EPUB
   %p.mt-1.text-sm.text-muted
     Books must be DRM-free. Free ones can be found at Standard Ebooks and Project Gutenberg.
     Books from Project Gutenberg are shared with every grown-up once their chapters are checked.
-  = form_with url: books_path, multipart: true, class: "mt-4 flex flex-wrap items-center gap-3", data: {turbo: false, controller: "submit-once", action: "submit->submit-once#disable pageshow@window->submit-once#restore", submit_once_busy_text_value: "Uploading…"} do |form|
-    = form.label :epub, "EPUB file", class: "sr-only"
-    = form.file_field :epub, accept: ".epub,application/epub+zip", class: "text-sm"
-    = form.submit "Upload book", class: "cursor-pointer rounded-panel bg-accent px-4 py-2 text-sm font-medium text-accent-ink", data: {submit_once_target: "button"}
+  = form_with url: books_path, multipart: true, class: "mt-4 flex flex-wrap items-center gap-3", data: {turbo: false, controller: "file-upload", action: "submit->file-upload#start pageshow@window->file-upload#restore", file_upload_busy_text_value: "Uploading…"} do |form|
+    = hidden_field_tag :creation_token, SecureRandom.uuid, id: nil
+    %label{class: "relative inline-block cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent in-aria-busy:pointer-events-none in-aria-busy:opacity-60"}
+      %span{data: {file_upload_target: "label"}, role: "status"} Choose an EPUB to upload
+      = form.file_field :epub, accept: ".epub,application/epub+zip", class: "sr-only", data: {file_upload_target: "input", action: "click->file-upload#clear change->file-upload#send"}
+    = form.submit "Upload the chosen file", hidden: true, class: "cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium", data: {file_upload_target: "submit"}
+    %noscript
+      = form.submit "Upload the chosen file", class: "cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium"
   - if @query.present? && @results.none?
-    %p.mt-4.text-sm
+    %p.mt-4.break-words.text-sm
       Looking for it on Project Gutenberg?
       = link_to "Search Project Gutenberg for “#{@query}”", "https://www.gutenberg.org/ebooks/search/?query=#{CGI.escape(@query)}", target: "_blank", rel: "noopener noreferrer", class: "font-medium text-accent underline"
       Download its EPUB there, then upload it here.

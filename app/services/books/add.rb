@@ -4,13 +4,14 @@ module Books
 
     class Invalid < Epub::Error; end
 
-    def self.call(grown_up:, file:)
-      new(grown_up, file).call
+    def self.call(grown_up:, file:, token: nil)
+      new(grown_up, file, token).call
     end
 
-    def initialize(grown_up, file)
+    def initialize(grown_up, file, token)
       @grown_up = grown_up
       @file = file
+      @token = token
     end
 
     def call
@@ -18,11 +19,21 @@ module Books
       raise Invalid, "That file is larger than 50 MB." if @file.size > MAX_UPLOAD_BYTES
 
       epub = Epub::Reader.read(@file.path)
-      book = catalog_copy(epub) || create_book(epub)
+      book = sent_before || catalog_copy(epub) || create_book(epub)
       @grown_up.shelve!(book)
     end
 
     private
+
+      def sent_before
+        Book.find_by(uploader: @grown_up, creation_token: creation_token) if creation_token
+      end
+
+      def creation_token
+        return if @token.blank?
+
+        @creation_token ||= Digest::SHA256.hexdigest([ @token, Digest::SHA256.file(@file.path).hexdigest ].to_json)
+      end
 
       def catalog_copy(epub)
         Book.catalog.find_by(gutenberg_id: epub.gutenberg_id) if epub.gutenberg_id
@@ -30,13 +41,13 @@ module Books
 
       def create_book(epub)
         Book.transaction do
-          book = Book.create!(title: epub.title, author: epub.author, gutenberg_id: epub.gutenberg_id, uploader: @grown_up)
+          book = Book.create!(title: epub.title, author: epub.author, gutenberg_id: epub.gutenberg_id, uploader: @grown_up, creation_token: creation_token)
           Chapter.insert_all(chapter_rows(book, epub)) if epub.entries.any?
           attach_files(book, epub)
           book
         end
       rescue ActiveRecord::RecordNotUnique
-        catalog_copy(epub) || raise
+        sent_before || catalog_copy(epub) || raise
       end
 
       def chapter_rows(book, epub)

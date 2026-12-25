@@ -4,8 +4,8 @@ A grown-up adds a book by uploading an EPUB, checks its chapter list, and sees i
 
 ## Sub-features
 
-- `upload-epub` `POST /books` parses the file in the request. A refused file redirects back to `/books/new` with the reason.
-- `chapter-check` `GET /books/:id/chapters` lists number, title and first line. Each row has a "Remove" checkbox, and ticked rows show struck through with no server call (a CSS `:has(:checked)` state that only a real browser shows: tick a row, screenshot, untick it, screenshot). "Approve chapter list" posts the ticked ids, and in one transaction deletes them, renumbers the rest from 1 and sets `chapters_approved_at`. Ticking every row is refused. If the book was already approved with a different chapter list (another holder won, or the page was stale), the redirect to the library shows an alert saying the ticks were not applied and the book kept the chapter list already approved; an identical double submit shows the normal notice.
+- `upload-epub` `POST /books` parses the file in the request. A refused file redirects back to `/books/new` with the reason. The form carries a `creation_token`: the same file sent twice from one rendered form opens the book it already made, and opening the page again allows a second copy.
+- `chapter-check` `GET /books/:id/chapters` lists number, title and first line. Each row has a "Remove" checkbox. Rows that don't look like chapters (`FrontOrBackMatter`: known front and back matter titles, and at the start or end of the book a page that holds only its own title or opens with its title and the book's author) and don't hold a chapter's worth of text open already ticked. A short page that fits neither stays unticked, because it may be a chapter. Ticked rows show struck through with no server call (a CSS `:has(:checked)` state that only a real browser shows: tick a row, screenshot, untick it, screenshot). "Approve chapter list" posts the ticked ids, and in one transaction deletes them, renumbers the rest from 1 and sets `chapters_approved_at`. Ticking every row is refused. If the book was already approved with a different chapter list (another holder won, or the page was stale), the redirect to the library shows an alert saying the ticks were not applied and the book kept the chapter list already approved; an identical double submit shows the normal notice.
 - `catalog-search` `GET /books/new?q=<words>` searches approved catalog books. Without `q` it shows the well-loved classics already in the catalog.
 - `gutenberg-link` when search finds nothing, a link to `https://www.gutenberg.org/ebooks/search/?query=<words>` shows next to the upload form.
 - `add-catalog-book` "Add to my library" posts `POST /grown_up_books`, with no chapter check.
@@ -13,7 +13,7 @@ A grown-up adds a book by uploading an EPUB, checks its chapter list, and sees i
 
 ## How to get to it (user POV)
 
-- Sign in, click "+ Add a book", search or choose an "EPUB file" and click "Upload book".
+- Sign in, click "+ Add a book", search, or click "Choose an EPUB to upload" and pick a file. Picking the file uploads it: there is no second button, except inside `%noscript`, or when a file was picked before the page's JavaScript was ready.
 - A second grown-up is needed for catalog checks. Fake Google always signs in as one person per server, so `launch_second.sh` starts a second server on `VERIFY_PORT + 1`, against the same database, with `WAYLEAF_FAKE_GOOGLE_NAME`, `WAYLEAF_FAKE_GOOGLE_EMAIL` and `WAYLEAF_FAKE_GOOGLE_UID` set (defaults: Sam Lee, `second@example.com`). Only development honours these variables.
 
 ## Driving it
@@ -21,7 +21,8 @@ A grown-up adds a book by uploading an EPUB, checks its chapter list, and sees i
 - Copy the test books into `tmp/books/` (git-ignored): `gutenberg-16-peter-pan.epub`, `gutenberg-55-oz.epub`, `peter-and-wendy.epub`, `the-hobbit.epub`.
 - Export `WAYLEAF_FAKE_GOOGLE=true`, run `launch.sh`, then `launch_second.sh`.
 - Run `scripts/add_book.sh adding-a-book`. It drives both grown-ups in headless Chrome, finding elements by label, text and id, and prints `ADD-BOOK PASS`. It saves screenshots, the chapter lists as text and `results.txt` (including the upload-to-chapter-list time per book) to `tmp/verify-evidence/adding-a-book/`.
-- The script ticks the non-chapters (and ticks then unticks one real Peter Pan chapter), checks nothing is deleted before approving, then reads the saved positions with `psql`. Expected chapter counts after approving: Peter Pan 17, Oz 24, Peter and Wendy 17, The Hobbit 19.
+- The script checks that exactly the non-chapters open ticked (and ticks then unticks one real Peter Pan chapter), checks nothing is deleted before approving, then reads the saved positions with `psql`. Expected chapter counts after approving: Peter Pan 17, Oz 24, Peter and Wendy 17, The Hobbit 19.
+- Run `scripts/upload.sh upload` for the upload form alone: a second click while the server has the first upload, offline, a 500, a stale token and an expired session. It prints `UPLOAD PASS`.
 - Check the data too: `psql "$DATABASE_URL" -c "select title, gutenberg_id, chapters_approved_at is not null as approved from books"`.
 
 ## Gotchas

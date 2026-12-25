@@ -1,5 +1,9 @@
 class ReadingGroup < ApplicationRecord
   SCORE_MODE_LABELS = { "everyone" => "Everyone for themselves", "team" => "One team" }.freeze
+  SCORE_MODE_HINTS = {
+    "everyone" => "Each kid keeps their own score. The most points at the end of the chapter wins.",
+    "team" => "Every point goes into one shared score. Reach the chapter's target together and everyone wins."
+  }.freeze
   CHOSEN_ON_CREATE = %w[ name age_range score_mode sections ].freeze
 
   belongs_to :grown_up_book

@@ -8,6 +8,10 @@ class MakePackJob < ApplicationJob
     Packs::Broadcast.call(pack) if pack
   end
 
+  discard_on Ai::OutOfService do |job, error|
+    Packs::Outage.call(ChapterPack.where(id: job.arguments.first), error)
+  end
+
   discard_on ActiveRecord::RecordNotFound
 
   def perform(pack_id, polls = 0)

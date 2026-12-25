@@ -88,6 +88,36 @@ begin
     end
   end
 
+  file = File.join(ENV.fetch("BOOKS_DIR"), "failing-approval.epub")
+  system("ruby", File.join(__dir__, "make_epub.rb"), file, "Failing approval", "Someone", "4", exception: true)
+
+  failing.each do |name, how|
+    2.times do |round|
+      page.visit("/books/new")
+      page.attach_file("epub", file, make_visible: true)
+      page.assert_text("Check the chapters of Failing approval")
+      book = page.current_path[/\d+/]
+      suggested, *, last = q("select id from chapters where book_id = #{book} order by position").split
+      q("update chapters set title = 'Contents' where id = #{suggested}")
+      page.visit("/books/#{book}/chapters")
+      page.uncheck("remove_chapter_#{suggested}")
+      page.check("remove_chapter_#{last}")
+      how[:break].call("/chapter_approval")
+      page.click_button("Approve chapter list")
+      said = how[:says].call
+      restored = page.has_button?("Approve chapter list", disabled: false, wait: 5)
+      kept = page.has_unchecked_field?("remove_chapter_#{suggested}", wait: 0) && page.has_checked_field?("remove_chapter_#{last}", wait: 0)
+      unchanged = q("select count(*) || ':' || (select chapters_approved_at is null from books where id = #{book}) from chapters where book_id = #{book}") == "4:true"
+      page.save_screenshot("#{OUT}/chapter-check-#{name.tr(' ', '-')}-#{round + 1}.png")
+      how[:mend].call
+      page.click_button("Approve chapter list") if restored
+      saved_again = page.has_text?("Failing approval is in your library.") && q("select string_agg(id::text, ' ' order by position) from chapters where book_id = #{book}").split.then { |ids| ids.size == 3 && ids.first == suggested }
+      ok = said && restored && kept && unchanged && saved_again
+      failures += 1 unless ok
+      log("chapter check, #{name} (run #{round + 1}): message=#{said} button back=#{restored} ticks kept=#{kept} db unchanged=#{unchanged} the person's own ticks saved when pressed again=#{saved_again} #{ok ? 'PASS' : 'FAIL'}")
+    end
+  end
+
   buttons = {
     "Remove group" => { open: -> { "/reading_groups/#{LibrarySetup.group(page, shelf, 'Failing saves')}" }, path: "/reading_groups/", confirm: true, kept: -> { !LibrarySetup.group_id(shelf, "Failing saves").empty? } },
     "Remove book" => { open: -> { "/grown_up_books/#{shelf}" }, path: "/grown_up_books/", confirm: true, kept: -> { !q("select 1 from grown_up_books where id = #{shelf}").empty? } },

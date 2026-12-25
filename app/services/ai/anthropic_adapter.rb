@@ -10,6 +10,14 @@ module Ai
       ::Anthropic::Errors::RequestTimeoutError
     ].freeze
 
+    ACCOUNT_ERRORS = [
+      ::Anthropic::Errors::AuthenticationError,
+      ::Anthropic::Errors::PaymentRequiredError,
+      ::Anthropic::Errors::PermissionDeniedError
+    ].freeze
+    NO_CREDIT = /credit balance/i
+    SPEND_LIMIT = "spend_limit_reached"
+
     def text(model:, prompt:, schema:)
       message = create_message(model, prompt, schema)
 
@@ -45,8 +53,19 @@ module Ai
           output_config: { effort: :high, format: { type: :json_schema, schema: schema } },
           messages: [ { role: "user", content: prompt } ]
         )
-      rescue *TRANSIENT_ERRORS => error
-        raise Unavailable, "Anthropic failed: #{error.class}"
+      rescue ::Anthropic::Errors::APIError => error
+        raise OutOfService, "Anthropic refused the account: #{error.message}" if account_problem?(error)
+        raise Unavailable, "Anthropic failed: #{error.class}" if TRANSIENT_ERRORS.any? { |transient| error.is_a?(transient) }
+
+        raise
+      end
+
+      def account_problem?(error)
+        case error
+        when *ACCOUNT_ERRORS then true
+        when ::Anthropic::Errors::BadRequestError then error.message.match?(NO_CREDIT)
+        when ::Anthropic::Errors::RateLimitError then error.error_code.to_s.include?(SPEND_LIMIT)
+        end
       end
 
       def parse(text)
