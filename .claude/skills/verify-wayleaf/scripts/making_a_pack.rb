@@ -74,7 +74,7 @@ page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 375
 page.visit("/reading_groups/#{mia}")
 row = "#chapter_#{chapter_id}"
 check(out, "chapter 1 offers Make pack", page.has_css?("#{row} button", text: "Make pack"))
-check(out, "the old 'not switched on' copy is gone", !page.has_text?("isn't switched on"))
+check(out, "the old 'not switched on' copy is gone", page.has_no_text?("isn't switched on", wait: 0))
 check(out, "the green box says how long a pack takes, in bold", page.has_css?("strong", exact_text: "A pack takes about 5 minutes to make. You can leave this page and come back."))
 shot(page, out, "1-before-375")
 watch_steps(page, row)
@@ -107,7 +107,7 @@ check(out, "the group page does not scroll sideways at 375 px", fits(page))
 before = counts
 page.visit("/reading_groups/#{leo}")
 check(out, "a second 4 to 5 group sees chapter 1 ready at once", page.has_css?(row, text: "Ready", wait: 0))
-check(out, "and it has no Make pack button", !page.has_css?("#{row} button"))
+check(out, "and it has no Make pack button", page.has_no_css?("#{row} button", wait: 0))
 check(out, "nothing new was made for it", counts == before)
 shot(page, out, "4-second-group-375")
 
