@@ -1,13 +1,17 @@
 class ApplicationController < ActionController::Base
   include Authentication
 
-  allow_browser versions: :modern
+  allow_browser versions: :modern, unless: :landing_page?
 
   stale_when_importmap_changes
 
   rescue_from ActionController::InvalidAuthenticityToken, with: :page_open_too_long
 
   private
+
+    def landing_page?
+      false
+    end
 
     def page_open_too_long
       message = "This page was open too long. Check your changes and save again."

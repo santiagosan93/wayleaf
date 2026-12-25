@@ -1,6 +1,9 @@
 require "rails_helper"
 
 RSpec.describe "The landing page" do
+  let(:old_iphone) { { "User-Agent" => "Mozilla/5.0 (iPhone; CPU iPhone OS 17_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.1 Mobile/15E148 Safari/604.1" } }
+  let(:imessage_preview) { { "User-Agent" => "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_11_1) AppleWebKit/601.2.4 (KHTML, like Gecko) Version/9.0.1 Safari/601.2.4 facebookexternalhit/1.1 Facebot Twitterbot/1.0" } }
+
   def sign_in
     get "/auth/google_oauth2/callback"
   end
@@ -52,5 +55,28 @@ RSpec.describe "The landing page" do
     get root_path
 
     expect(response.parsed_body.css("form[action='/auth/google_oauth2']")).to be_present
+  end
+
+  it "opens in a browser too old for the rest of Wayleaf" do
+    get root_path, headers: old_iphone
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.css("form[action='/auth/google_oauth2']")).to be_present
+  end
+
+  it "gives iMessage a picture for its link preview" do
+    get root_path, headers: imessage_preview
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.at_css("meta[property='og:image']")["content"]).to end_with(".jpg")
+  end
+
+  it "still turns an old browser away from the sign-in page and the library" do
+    get sign_in_path, headers: old_iphone
+    expect(response).to have_http_status(:not_acceptable)
+
+    sign_in
+    get root_path, headers: old_iphone
+    expect(response).to have_http_status(:not_acceptable)
   end
 end

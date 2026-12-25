@@ -7,6 +7,7 @@
 - `landing-page` the page, its two "Sign in with Google" buttons and the header's "Sign in" link.
 - `ask-for-an-invite` the invite address (`InvitesHelper::INVITE_EMAIL`), as text and as a `mailto:` link, in three places.
 - `shared-link` the description and Open Graph tags, with `landing/share.jpg` as the picture. Only this page has them.
+- `every-browser` this page answers every browser, link previews included. The library at `/`, `/sign_in` and every other page still answer an old browser with 406.
 
 ## Driving it
 
