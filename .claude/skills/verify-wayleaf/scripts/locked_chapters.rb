@@ -2,6 +2,7 @@ require "capybara"
 require "selenium-webdriver"
 require "fileutils"
 require_relative "library_setup"
+require_relative "slow_network"
 
 OUT = File.join(ENV.fetch("VERIFY_EVIDENCE"), ARGV.fetch(0, "locked-chapters"))
 FileUtils.mkdir_p(OUT)
@@ -125,6 +126,22 @@ begin
   cable(alex, "connect")
   check("on reconnecting, Alex's page catches up by itself", alex.has_css?(row.call(2), text: "Ready") && alex.has_css?("#{row.call(5)} button", text: "Make pack"))
   check("without a full reload", watched(alex))
+
+  SlowNetwork.install(alex)
+  SlowNetwork.set(alex, match: "/sections/", hold: [ 0 ])
+  alex.uncheck("section_play")
+  check("a section save is held", SlowNetwork.wait_for_log(alex, /#0 PATCH .* held/))
+  alex.execute_script("window.refreshed = false; document.addEventListener('turbo:load', () => window.refreshed = true)")
+  cable(alex, "disconnect")
+  alex.assert_no_selector("turbo-cable-stream-source[connected]", visible: :all)
+  cable(alex, "connect")
+  check("a reconnect during that save refreshes the page", alex.document.synchronize { alex.evaluate_script("window.refreshed") || raise(Capybara::ElementNotFound) })
+  check("and leaves the box as it was clicked", alex.has_unchecked_field?("section_play", wait: 0))
+  SlowNetwork.release(alex, 0)
+  check("which the database then matches", alex.document.synchronize { q("select 'play' = any(sections) from reading_groups where id = #{mia}") == "f" || raise(Capybara::ElementNotFound) })
+  check("and the box still matches", alex.has_unchecked_field?("section_play", wait: 0))
+  SlowNetwork.set(alex, match: nil)
+  alex.check("section_play")
   shots(alex, "4-after-reconnect")
 
   visits = "document.addEventListener('turbo:visit', () => { window.visits = (window.visits || 0) + 1 })"
