@@ -4,6 +4,7 @@ class BooksController < ApplicationController
   def new
     @query = params[:q].to_s.squish
     @owner = Current.grown_up.owner?
+    @public_ticked = flash[:public_ticked]
     @held_book_ids = Current.grown_up.book_ids
     if @query.present?
       @results = Book.catalog.approved.search(@query).with_attached_cover.order(:title).limit(SEARCH_LIMIT)
@@ -24,6 +25,11 @@ class BooksController < ApplicationController
   end
 
   private
+
+    def page_open_too_long
+      flash[:public_ticked] = public_param
+      super
+    end
 
     def public_param
       Current.grown_up.owner? && params[:public] == "1"

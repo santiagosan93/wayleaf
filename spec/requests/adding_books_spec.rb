@@ -323,6 +323,24 @@ RSpec.describe "Adding a book from an EPUB" do
       expect(Book.sole).to be_public
     end
 
+    it "keeps the box ticked when the form is refused because the page was open too long" do
+      sign_in_as_owner
+      ActionController::Base.allow_forgery_protection = true
+
+      post books_path, params: { epub: uploaded_epub(path), public: "1", authenticity_token: "stale" }, headers: { "Referer" => new_book_url }
+
+      expect(response).to redirect_to(new_book_url)
+      follow_redirect!
+      expect(response.body).to include("This page was open too long.")
+      expect(checkbox["checked"]).to be_present
+      expect(Book.count).to eq(0)
+
+      get new_book_path
+      expect(checkbox["checked"]).to be_nil
+    ensure
+      ActionController::Base.allow_forgery_protection = false
+    end
+
     it "leaves another grown-up's Gutenberg book as it is when the owner uploads the same one ticked" do
       approve_peter_pan
       sign_in_as_owner

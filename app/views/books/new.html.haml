@@ -33,7 +33,7 @@
     = hidden_field_tag :creation_token, SecureRandom.uuid, id: nil
     - if @owner
       %label.flex.basis-full.items-start.gap-3
-        = form.check_box :public, class: "mt-1 size-4 shrink-0 accent-accent"
+        = form.check_box :public, checked: @public_ticked, class: "mt-1 size-4 shrink-0 accent-accent"
         %span.min-w-0
           %span.block.font-medium Make this book public
           %span.block.text-sm.text-muted Every grown-up can find it once its chapters are checked. Tick this before choosing the file.
