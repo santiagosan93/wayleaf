@@ -1,0 +1,8 @@
+%li{class: class_names("grid items-center gap-x-14 gap-y-6", number.even? ? "lg:grid-cols-[minmax(0,7fr)_minmax(0,4fr)]" : "lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]")}
+  %div{class: class_names("lg:order-last": number.even?)}
+    %p{class: "font-heading text-5xl font-semibold leading-none text-accent/40", aria: {hidden: true}}= number
+    %h3.mt-3.font-heading.text-2xl.font-semibold.tracking-tight= title
+    .mt-3.max-w-lg.space-y-3.text-base.text-muted= yield
+  %picture
+    %source{media: "(max-width: 639px)", srcset: image_path("landing/#{shot}-narrow.webp"), width: 670, height: narrow_height}
+    = render "landing/image", file: "#{shot}-wide", size: "1160x#{wide_height}", alt: alt, css: "w-full rounded-panel ring-1 ring-line max-sm:mx-auto max-sm:max-w-sm"

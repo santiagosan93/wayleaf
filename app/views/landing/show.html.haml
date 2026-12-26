@@ -1,0 +1,206 @@
+- title = "Wayleaf: read the book aloud, let the kids play along"
+- description = "For each chapter of a book you read to your kids, Wayleaf makes a pack to print, with pictures of the scenes and small games to play before, during and after reading."
+- content_for :title, title
+- content_for :main_class, "text-base leading-relaxed"
+- content_for :head do
+  %meta{name: "description", content: description}
+  %meta{property: "og:type", content: "website"}
+  %meta{property: "og:site_name", content: "Wayleaf"}
+  %meta{property: "og:title", content: title}
+  %meta{property: "og:description", content: description}
+  %meta{property: "og:url", content: root_url}
+  %meta{property: "og:image", content: image_url("landing/share.jpg")}
+  %meta{property: "og:image:width", content: "1200"}
+  %meta{property: "og:image:height", content: "630"}
+  %meta{property: "og:image:alt", content: "Three printed pages from a Wayleaf pack, one of them a picture of Peter Pan at the nursery window"}
+  %meta{name: "twitter:card", content: "summary_large_image"}
+
+- band = "mx-auto max-w-page px-5 sm:px-12"
+- h2 = "font-heading text-3xl font-semibold leading-tight tracking-tight text-balance sm:text-4xl"
+- part = "font-heading text-2xl font-semibold tracking-tight"
+- paper = "bg-surface shadow-cover ring-1 ring-ink/10"
+
+%section.overflow-hidden.bg-soft
+  %div{class: "#{band} grid gap-x-12 gap-y-12 pt-12 lg:grid-cols-[minmax(0,11fr)_minmax(0,12fr)] lg:pt-16"}
+    %div{class: "lg:pb-20"}
+      %h1{class: "font-heading text-4xl font-semibold leading-[1.1] tracking-tight text-balance sm:text-5xl"} Read the book aloud. Let the kids play along.
+      %p{class: "mt-5 max-w-lg text-lg"}
+        Pick a chapter of a book you read to your kids. Wayleaf makes a pack to print for it, with pictures of the scenes
+        and small games to play before, during and after reading.
+      .mt-8.flex.flex-wrap.items-center.gap-x-6.gap-y-4
+        = render "sessions/google_button"
+        = link_to "See how it works", "#how-it-works", class: "text-sm font-medium text-accent underline"
+      %div{class: "mt-6 max-w-lg space-y-2 text-sm"}
+        %p The button is for people who already have an invite.
+        %p
+          %strong.font-semibold New here?
+          = render "landing/invite"
+
+    %div{class: "relative mx-auto h-[25rem] w-full max-w-[33rem] sm:h-[36rem] lg:h-auto lg:min-h-[36rem]"}
+      = image_tag "landing/page-guide.webp", alt: "Printed reading guide for the grown-up, with what to say and do before, during and after reading", size: "640x906", class: "absolute #{paper} left-0 top-0 w-[54%] -rotate-6"
+      = image_tag "landing/page-coloring.webp", alt: "Printed coloring page of Nana the dog and Michael", size: "640x906", class: "absolute #{paper} -right-4 top-[36%] w-[54%] rotate-[7deg]"
+      = image_tag "landing/page-picture.webp", alt: "Printed picture of Peter Pan standing at the open nursery window while the children sleep", size: "720x1019", class: "absolute #{paper} left-[19%] top-[9%] w-[62%] rotate-1", fetchpriority: "high"
+
+%section#how-it-works.scroll-mt-4.bg-surface
+  %div{class: "#{band} py-16 sm:py-24"}
+    %h2{class: h2} How it works
+    %p.mt-3.max-w-xl.text-muted You need a computer or a phone. Each pack is a PDF, so you can print it or open it on a screen.
+    %ol{class: "mt-12 space-y-16 sm:space-y-24"}
+      = render layout: "landing/step", locals: {number: 1, title: "Add a book", shot: "add-book", narrow_height: 1095, wide_height: 873, alt: "The Add a book page, with a search box, two classics to add and a button to upload an EPUB"} do
+        %p Search the books that are already in Wayleaf, or upload your own as an EPUB file.
+        %p When you upload one, Wayleaf finds its chapters and shows you the list to check.
+      = render layout: "landing/step", locals: {number: 2, title: "Make a reading group", shot: "reading-group", narrow_height: 842, wide_height: 572, alt: "The reading group form, named Bedtime with Mia, with the age range 4 to 5 chosen out of four"} do
+        %p Give the kids who are listening a group name and pick their age range. The pictures and activities are made for that age.
+      = render layout: "landing/step", locals: {number: 3, title: "Pick a chapter and click \"Make pack\"", shot: "make-pack", narrow_height: 1075, wide_height: 824, alt: "The chapter list. Chapter 1 is ready, and chapter 2 is being made and has reached the third of four steps, planning the scenes"} do
+        %p A pack takes about 5 minutes. The chapter list shows which step Wayleaf is on, and you can leave the page and come back.
+      = render layout: "landing/step", locals: {number: 4, title: "Look it over, then download it", shot: "preview", narrow_height: 947, wide_height: 929, alt: "The preview of a pack. Under each picture is a box called Leave this out, and it is ticked for picture 4"} do
+        %p You see every picture first. If you don't want one, tick "Leave this out".
+        %p Then download the pack as a PDF. Print it at home, or open it on a screen.
+
+%section.bg-canvas
+  %div{class: "#{band} py-16 sm:py-24"}
+    %h2{class: h2} What's in a pack
+    %p.mt-3.max-w-2xl.text-muted
+      A reading guide for you, 3 to 5 pictures from the chapter, and pages for the kids.
+      The activities come in six parts. The examples here are from a pack for chapter 1 of
+      %cite Peter and Wendy
+      for ages 4 to 5.
+
+    %div{class: "mt-12 grid items-center gap-x-16 gap-y-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]"}
+      .space-y-9
+        %div
+          %h3{class: part} Before reading
+          %p.mt-2.text-muted Kids guess what the chapter is about and meet someone new. Hold up the picture of Wendy with a flower and ask, "What do you think is happening here?"
+        %div
+          %h3{class: part} During reading
+          %p.mt-2.text-muted Kids listen for special words and join in. Every time you read "Nana", they pat their knees like big dog paws. When the nursery window blows open, you stop and ask what will happen next.
+        %div
+          %h3{class: part} After reading
+          %p.mt-2.text-muted Kids look back at the chapter and guess ahead. They put four of the pictures in a row to tell the story, and act each one out.
+      %div
+        = render "landing/image", file: "page-walk", size: "640x906", alt: "Printed picture of Wendy running to her mother with a flower", css: "#{paper} w-[56%] -rotate-3 sm:w-[50%]"
+        = render "landing/image", file: "guide-cues", size: "1000x1046", alt: "Part of the printed reading guide. Listen-for cues, 5 points. Nana: pat your knees like big dog paws. Peter: put a finger to your lips and whisper Ooh. Kiss: blow a big kiss.", css: "#{paper} -mt-[24%] ml-auto w-full rotate-1 sm:-mt-[34%] sm:w-[80%]"
+        = render "landing/image", file: "guide-pause", size: "800x450", alt: "Another part of the guide. Pause and predict. Read up to the window of the nursery blew open and stop. Whisper: Ooh! What do you think will happen next?", css: "#{paper} -mt-2 w-full -rotate-1 sm:-mt-3 sm:w-[78%]"
+
+    %div{class: "mt-20 grid items-center gap-x-16 gap-y-10 sm:mt-28 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]"}
+      %div{class: "relative aspect-[6/5] w-full max-lg:order-last"}
+        = render "landing/image", file: "page-drawing", size: "640x906", alt: "Printed page with two talking prompts and an empty frame to draw what happens next", css: "absolute #{paper} left-0 top-[8%] w-[54%] -rotate-2"
+        = render "landing/image", file: "page-puppet", size: "640x906", alt: "Printed page with a blank mask to cut out and a list of things to find at home", css: "absolute #{paper} right-0 top-0 w-[54%] rotate-3"
+      .space-y-9
+        %div
+          %h3{class: part} Thinking and talking
+          %p.mt-2.text-muted Questions with no wrong answer. Would you rather have a big dog like Nana to look after you, or a tiny light that darts about your room?
+        %div
+          %h3{class: part} Making
+          %p.mt-2.text-muted Kids draw what they think happens next, make a Nana puppet, and act out Peter landing in the nursery with one quiet hop.
+        %div
+          %h3{class: part} Play
+          %p.mt-2.text-muted A game to end on. Nana carries an umbrella in case of rain, so the kids look for something at home for a rainy day.
+
+%section{class: "bg-accent text-accent-ink"}
+  %div{class: "#{band} py-16 sm:py-24"}
+    %div{class: "grid items-end gap-x-14 gap-y-4 lg:grid-cols-2"}
+      %h2{class: h2} The same Wendy in every picture
+      %p
+        Wayleaf draws each character once before it draws any scenes, then uses that drawing as the guide for every picture.
+        So kids can spot Wendy by her blue bow in the garden, on the way to school and fast asleep.
+    %ul{class: "mt-10 grid grid-cols-3 gap-2 sm:gap-5"}
+      - [ [ "wendy-garden", "440x440", "Wendy in the garden, holding out a flower" ], [ "wendy-school", "440x440", "Wendy walking to school with her brothers" ], [ "wendy-asleep", "350x350", "Wendy asleep in the nursery" ] ].each do |file, size, alt|
+        %li= render "landing/image", file: file, size: size, alt: alt, css: "w-full rounded-panel"
+
+%section.bg-surface
+  %div{class: "#{band} py-16 sm:py-24"}
+    %h2{class: h2} Made for reading at home
+    %div{class: "mt-10 grid items-start gap-x-16 gap-y-12 lg:grid-cols-[minmax(0,1fr)_21rem]"}
+      %dl{class: "grid gap-x-10 gap-y-8 sm:grid-cols-2"}
+        %div
+          %dt.font-semibold The story stays as it was written
+          %dd.mt-1.text-muted Wayleaf never rewrites or shortens the book. You read from your own copy, and the pack goes with it.
+        %div
+          %dt.font-semibold Later chapters stay secret
+          %dd.mt-1.text-muted To make a pack, Wayleaf reads only as far as the chapter you picked, and keeps what comes later out of it.
+        %div
+          %dt.font-semibold One team, or each for themselves
+          %dd.mt-1.text-muted Kids earn points for joining in. They can add them up to reach a target together, or keep their own score.
+        %div
+          %dt.font-semibold The kids don't use the app
+          %dd.mt-1.text-muted Only you use Wayleaf. Show the kids the pictures, on paper or on a screen, and they play along while you read.
+        %div
+          %dt.font-semibold You choose the parts
+          %dd.mt-1.text-muted Tick the parts you want in a pack. The group remembers them for next time.
+        %div
+          %dt.font-semibold A4 or US Letter
+          %dd.mt-1.text-muted Choose your paper once in Settings, and every PDF fits it.
+      = render "landing/image", file: "parts", size: "670x797", alt: "The list called What goes in a pack, with all six parts ticked", css: "w-full max-w-sm justify-self-center rounded-panel shadow-cover ring-1 ring-line"
+
+    %h3{class: "mt-16 #{part}"} Four age ranges, each with its own pictures and activities
+    %dl{class: "mt-6 grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4"}
+      - looks = { "4_5" => "Big soft shapes and flat, bright colors. Lots of noises and actions, and a coloring page.", "6_7" => "A little more detail in the pictures. Counting words, charades and a coloring page.", "8_10" => "Ink and watercolor pictures. Comic strips, charades and \"Who said it?\"", "11_13" => "Painted, more lifelike pictures. Comic strips, other points of view and big questions." }
+      - AgeRange::ALL.each do |age_range|
+        .border-t-2.border-accent.pt-3
+          %dt.font-heading.text-xl.font-semibold= age_range.label
+          %dd.mt-1.text-sm.text-muted= looks.fetch(age_range.key)
+
+%section.bg-canvas
+  %div{class: "#{band} grid gap-x-14 gap-y-8 py-16 sm:py-24 lg:grid-cols-[minmax(0,4fr)_minmax(0,7fr)]"}
+    %h2{class: "#{h2} self-start"} Questions
+    .border-b.border-line
+      = render layout: "landing/question", locals: {question: "Which books work?"} do
+        %p
+          Chapter books in English, as EPUB files without copy protection (DRM).
+          = link_to "Project Gutenberg", "https://www.gutenberg.org", class: "font-medium text-accent underline"
+          and
+          = link_to "Standard Ebooks", "https://standardebooks.org", class: "font-medium text-accent underline"
+          have free ones, mostly older classics.
+        %p Books bought from Kindle, Apple Books or Kobo are usually locked, so Wayleaf can't read them.
+      = render layout: "landing/question", locals: {question: "Do the kids use the app?"} do
+        %p No. You use it to make the pack. After that it's you, the book and the pack, on paper or on a screen.
+      = render layout: "landing/question", locals: {question: "Who makes the pictures and activities?"} do
+        %p
+          AI does. Wayleaf sends the text of the chapter, and of the chapters before it, to Claude, made by Anthropic.
+          Claude analyzes the story, plans the scenes and writes the activities.
+        %p
+          Then Gemini, made by Google, draws the pictures. It gets descriptions based on that analysis, which can include words from the book,
+          and its own earlier drawings of the characters and places, to keep them looking the same.
+        %p Both also get the book's title and the kids' age range. Neither gets your name, your email or your group's name.
+        %p AI can get things wrong, so look before you print the pack or share it with the kids. You see every picture first and can leave any of them out. The activities are in the PDF, so read the guide before you sit down with the kids.
+      = render layout: "landing/question", locals: {question: "How are the activities chosen?"} do
+        %p Wayleaf has its own list of activities for each age range. Claude doesn't make up new kinds. It writes the ones on the list to fit your chapter.
+        %p
+          The talking activities follow CROWD, five ways to get kids talking about a book. They come from a way of reading aloud called
+          = succeed "." do
+            = link_to "dialogic reading", "https://www.readingrockets.org/topics/early-literacy-development/articles/dialogic-reading-effective-way-read-aloud-young-children", class: "font-medium text-accent underline"
+        %ul.space-y-2
+          - [ [ "Completion", "Kids finish the line. You read \"She just...\" and they say \"knew!\"" ], [ "Recall", "Kids remember what happened. They put four pictures from the chapter in order." ], [ "Open-ended", "Kids say what they think. \"What do you think is happening here?\"" ], [ "W questions", "Who, what and where. \"I found an umbrella! Whose is this?\"" ], [ "Distancing", "Kids link the story to their own lives. \"What would you do if a boy flew in your window?\"" ] ].each do |name, example|
+            %li
+              %strong.font-semibold.text-ink= name
+              = example
+        %p Wayleaf leans on the open-ended and "what would you do" kinds, so it doesn't feel like a quiz. Other activities get kids moving, making things and playing.
+      = render layout: "landing/question", locals: {question: "What does Wayleaf keep about my kids?"} do
+        %p It never asks for a child's name, birthday or photo. It keeps the age range you pick and the name you give the reading group, and that name can be anything.
+        %p About you, it keeps the name and email of your Google account, your books and your settings.
+      = render layout: "landing/question", locals: {question: "How do I get in?"} do
+        %p
+          = render "landing/invite"
+        %p Once you have an invite, use the "Sign in with Google" button.
+
+%section.bg-surface
+  %div{class: "#{band} grid items-center gap-x-16 gap-y-10 py-16 sm:py-20 lg:grid-cols-2"}
+    = render "landing/image", file: "walk-to-school", size: "1024x740", alt: "Nana the dog walks John, Wendy and Michael to school, carrying an umbrella in her mouth", css: "w-full rounded-panel"
+    %div
+      %h2{class: h2} Make your first pack
+      .mt-6.space-y-6
+        %div
+          %h3.font-semibold I need an invite
+          %p.mt-1.text-muted
+            = render "landing/invite"
+        %div
+          %h3.mb-3.font-semibold I already have an invite
+          = render "sessions/google_button"
+
+%footer.border-t.border-line
+  %p{class: "#{band} py-8 text-sm text-muted"}
+    The pictures and printed pages here are from a real Wayleaf pack for chapter 1 of
+    = succeed "," do
+      %cite Peter and Wendy
+    by J. M. Barrie. The pictures and activities were made with AI.

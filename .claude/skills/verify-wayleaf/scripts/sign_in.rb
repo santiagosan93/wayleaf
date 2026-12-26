@@ -12,7 +12,7 @@ Capybara.default_max_wait_time = 10
 page = Capybara::Session.new(:selenium_chrome_headless)
 begin
   page.current_window.resize_to(1280, 900)
-  page.visit("/")
+  page.visit("/settings")
   page.assert_current_path("/sign_in")
   page.assert_selector(:button, "Sign in with Google")
   page.save_screenshot(File.join(out, "sign-in.png"))

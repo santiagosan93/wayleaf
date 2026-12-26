@@ -1,6 +1,7 @@
 require "capybara"
 require "selenium-webdriver"
 require "fileutils"
+require_relative "library_setup"
 
 sub = ARGV.fetch(0, "add-book")
 out = File.join(ENV.fetch("VERIFY_EVIDENCE"), sub)
@@ -53,8 +54,7 @@ def texts(page, css)
 end
 
 def sign_in(page, name)
-  page.visit("/")
-  page.click_button("Sign in with Google")
+  LibrarySetup.sign_in(page)
   settle { page.assert_text(name) }
 end
 

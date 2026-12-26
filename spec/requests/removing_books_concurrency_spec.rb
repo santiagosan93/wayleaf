@@ -41,6 +41,30 @@ RSpec.describe "Removing a book while another tab uses it", :concurrent, type: :
     end
   end
 
+  def add_pictures_and_sections(pack)
+    lambda do
+      6.times { |number| pack.picture_for("position" => number + 1, "kind" => "scene") }
+      ActivitySection.keys.each { |key| pack.section_for(key) }
+    rescue ActiveRecord::RecordInvalid, ActiveRecord::InvalidForeignKey
+      :pack_gone
+    end
+  end
+
+  it "removes the book while a job adds pictures and sections to one of its packs" do
+    session = signed_in_session
+
+    20.times do
+      shelf = uploaded_shelf
+      pack = making_pack(shelf.book.chapters.first)
+
+      removed, = concurrently(remove(session, shelf), add_pictures_and_sections(pack))
+
+      expect([ removed.status, removed.location ]).to eq([ 303, "http://www.example.com/" ])
+      expect(Book.exists?(shelf.book_id)).to be(false)
+      expect(Picture.where(chapter_pack_id: pack.id)).to be_empty
+    end
+  end
+
   it "removes the book while one of its groups is being edited" do
     first, second = Array.new(2) { signed_in_session }
 

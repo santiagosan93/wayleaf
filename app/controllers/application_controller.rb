@@ -1,7 +1,7 @@
 class ApplicationController < ActionController::Base
   include Authentication
 
-  allow_browser versions: :modern
+  allow_browser versions: :modern, unless: -> { request.path == root_path && !signed_in? }
 
   stale_when_importmap_changes
 

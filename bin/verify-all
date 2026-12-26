@@ -25,7 +25,7 @@ trap finish EXIT
 "$scripts/launch.sh" || exit 1
 
 failed=0
-for script in sign_in.sh reading_groups.sh reading_group_layout.sh section_autosave.sh two_tabs.sh write_failures.sh making_a_pack.sh pack_preview.sh upload.sh text_widths.sh; do
+for script in landing.sh sign_in.sh reading_groups.sh reading_group_layout.sh section_autosave.sh two_tabs.sh write_failures.sh making_a_pack.sh pack_preview.sh upload.sh text_widths.sh; do
   args=()
   [ "$script" = text_widths.sh ] && args=(verify-all/text-widths all)
   if "$scripts/$script" ${args[@]+"${args[@]}"} >"$VERIFY_DIR/$script.out" 2>&1; then

@@ -423,7 +423,7 @@ RSpec.describe "Reading groups" do
     end
 
     it "says nothing about signing out to a visitor who opens a page" do
-      get root_path
+      get new_book_path
       follow_redirect!
 
       expect(response.body).not_to include("You were signed out")

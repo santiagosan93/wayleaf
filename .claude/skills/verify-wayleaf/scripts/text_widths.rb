@@ -98,6 +98,7 @@ begin
 
   check = lambda do |width, where|
     page.assert_selector("body")
+    page.execute_script("document.querySelectorAll('details').forEach((details) => { details.open = true })")
     found = page.evaluate_script(MEASURE)
     heading = ->(h) { "#{h['name']} #{h['width']}x#{h['height']} #{h['lines']} lines" }
     tall = found["headings"].select { |h| h["lines"] > MAX_HEADING_LINES || h["width"] < MIN_TEXT_WIDTH }

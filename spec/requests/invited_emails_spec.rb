@@ -16,6 +16,13 @@ RSpec.describe "Signing in when only some emails are allowed" do
     get "/auth/google_oauth2/callback"
   end
 
+  def message_for(address)
+    OmniAuth.config.mock_auth[:google_oauth2].info.email = address
+    sign_in
+    follow_redirect!
+    response.parsed_body.at_css("[role=status]").text.strip
+  end
+
   let(:email) { OmniAuth.config.mock_auth[:google_oauth2].info.email }
 
   it "lets in an email on the list, whatever its capitals" do
@@ -32,11 +39,30 @@ RSpec.describe "Signing in when only some emails are allowed" do
     sign_in
 
     expect(response).to redirect_to(sign_in_path)
-    expect(flash[:alert]).to eq("Wayleaf is invite-only for now, and that Google account isn't on the list.")
     expect(GrownUp.count).to eq(0)
 
-    get root_path
+    get new_book_path
     expect(response).to redirect_to(sign_in_path)
+  end
+
+  it "names the account that was turned away and says where to ask for an invite" do
+    allow("someone-else@example.com")
+
+    expect(message_for("sam@example.com")).to eq("sam@example.com isn't invited yet. Wayleaf is invite-only for now. To ask for an invite, email santiagosan.osp@gmail.com.")
+  end
+
+  it "shows markup in a turned-away address as text" do
+    allow("someone-else@example.com")
+
+    expect(message_for("<img src=x onerror=alert(1)>@example.com")).to start_with("<img src=x onerror=alert(1)>@example.com isn't invited yet.")
+    expect(response.parsed_body.css("[role=status] *")).to be_empty
+  end
+
+  it "turns away a Google account that comes without an email" do
+    allow("someone-else@example.com")
+
+    expect(message_for(nil)).to start_with("That Google account isn't invited yet.")
+    expect(GrownUp.count).to eq(0)
   end
 
   it "turns everyone away when the list is empty" do
@@ -50,7 +76,7 @@ RSpec.describe "Signing in when only some emails are allowed" do
     allow(email)
     sign_in
     allow("someone-else@example.com")
-    get root_path
+    get new_book_path
 
     expect(response).to redirect_to(sign_in_path)
   end
