@@ -43,6 +43,14 @@ RSpec.describe "Finding a book in the catalog" do
     expect(response.body).to include("Nobody has added a book matching")
   end
 
+  it "offers a public book that did not come from Project Gutenberg" do
+    create_book(uploader: uploader, title: "Shared Family Story", public: true)
+
+    search_for "shared family"
+
+    expect(titles).to eq([ "Shared Family Story" ])
+  end
+
   it "adds a found book to the library with one request and then shows it as added" do
     search_for "peter pan"
     expect(response.body).to include("Add to my library")

@@ -31,6 +31,12 @@
     Books from Project Gutenberg are shared with every grown-up once their chapters are checked.
   = form_with url: books_path, multipart: true, class: "mt-4 flex flex-wrap items-center gap-3", data: {turbo: false, controller: "file-upload", action: "submit->file-upload#start pageshow@window->file-upload#restore", file_upload_busy_text_value: "Uploading…"} do |form|
     = hidden_field_tag :creation_token, SecureRandom.uuid, id: nil
+    - if @owner
+      %label.flex.basis-full.items-start.gap-3
+        = form.check_box :public, checked: @public_ticked, class: "mt-1 size-4 shrink-0 accent-accent"
+        %span.min-w-0
+          %span.block.font-medium Make this book public
+          %span.block.text-sm.text-muted Every grown-up can find it once its chapters are checked. Tick this before choosing the file.
     %label{class: "relative inline-block cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent in-aria-busy:pointer-events-none in-aria-busy:opacity-60"}
       %span{data: {file_upload_target: "label"}, role: "status"} Choose an EPUB to upload
       = form.file_field :epub, accept: ".epub,application/epub+zip", class: "sr-only", data: {file_upload_target: "input", action: "click->file-upload#clear change->file-upload#send"}

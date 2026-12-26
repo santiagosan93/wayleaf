@@ -9,6 +9,24 @@ RSpec.describe Book do
       expect(create_book(uploader: uploader, title: "Private")).not_to be_in_catalog
     end
 
+    it "is in the catalog when it is public, and several public books can exist" do
+      one = create_book(uploader: uploader, title: "One", public: true)
+      two = create_book(uploader: uploader, title: "Two", public: true)
+      gutenberg = create_book(uploader: uploader, gutenberg_id: 16)
+      create_book(uploader: uploader, title: "Private")
+
+      expect([ one, two ]).to all(be_in_catalog)
+      expect(described_class.catalog).to contain_exactly(one, two, gutenberg)
+    end
+
+    it "keeps a public book nobody holds" do
+      book = create_book(uploader: uploader, public: true)
+
+      book.discard_if_unused!
+
+      expect(described_class.exists?(book.id)).to be(true)
+    end
+
     it "stores each Gutenberg book once" do
       create_book(uploader: uploader, gutenberg_id: 16)
 
