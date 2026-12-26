@@ -21,7 +21,7 @@ class BooksController < ApplicationController
       redirect_to book_chapters_path(book)
     end
   rescue Epub::Error => error
-    redirect_to new_book_path, alert: error.message
+    redirect_to new_book_path, alert: error.message, flash: { public_ticked: public_param }
   end
 
   private
