@@ -163,7 +163,7 @@ module Pdf
       end
 
       def clean(text)
-        text.scrub.gsub(/[\u{FB00}-\u{FB06}]/) { |ligature| ligature.unicode_normalize(:nfkc) }.gsub(/[[:space:]\u0000-\u001F]+/, " ").strip
+        text.scrub.delete("\u{FFFD}").gsub(/[\u{FB00}-\u{FB06}]/) { |ligature| ligature.unicode_normalize(:nfkc) }.gsub(/[[:space:]\u0000-\u001F]+/, " ").strip
       end
 
       def info_value(key)

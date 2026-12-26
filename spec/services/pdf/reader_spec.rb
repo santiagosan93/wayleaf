@@ -205,6 +205,16 @@ RSpec.describe Pdf::Reader do
     end
   end
 
+  it "leaves out characters the file can't spell" do
+    cmap = RawPdf.stream("1 begincodespacerange <00> <FF> endcodespacerange 2 beginbfchar <41> <FFFD> <42> <0042> endbfchar")
+    objects = RawPdf.page_drawing("BT /F1 12 Tf 40 500 Td (AABed) Tj ET", forms: [ cmap ])
+    objects[4] = "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>"
+
+    lines = Pdf::ChildProcess.read(RawPdf.write(objects)).pages.first.map(&:text)
+
+    expect(lines).to eq([ "Bed" ])
+  end
+
   describe "the title and author" do
     def named_file(info, name)
       read(build_pdf(info: info, name: name), filename: name)
