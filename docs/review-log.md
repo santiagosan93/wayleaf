@@ -154,3 +154,5 @@ One row per review round, added by the lead. Older rows count findings that were
 | Slow planning (#23) | 1 (first `/code-review high`) | 42bcb6d | 0 | 0 | 0 |
 | Landing page (#24) | 1 (first `/code-review high`) | 198ceec | 1 high, fixed here, and 1 low, left to the owner as a PR comment | 0 | 1 (a public page met by old browsers and link previews) |
 | Landing page (#24) | 2 (second `/code-review high`) | 2f5b6f0 | The same low again. No high, so the loop stops here | 0 | 0 |
+| Public books (#25) | 1 (first `/code-review high`) | 8c4faaf | 1 medium and 1 low, both left to the owner as PR comments. No high, so the loop stops here | 0 | 0 |
+| Gutenberg link (#27) | 1 (first `/code-review high`) | 9cdbf8c | 0 | 0 | 0 |
