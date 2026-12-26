@@ -341,6 +341,50 @@ RSpec.describe "Adding a book from an EPUB" do
       ActionController::Base.allow_forgery_protection = false
     end
 
+    { "locked" => [ { encryption: "locked" }, "locked with DRM" ],
+      "not an EPUB" => [ { extra_files: { "META-INF/container.xml" => "" } }, "valid EPUB" ] }.each do |refusal, (contents, message)|
+      it "keeps the box ticked for the next file when the first is #{refusal}" do
+        sign_in_as_owner
+
+        post books_path, params: { epub: uploaded_epub(build_epub(**contents)), public: "1" }
+        follow_redirect!
+        expect(response.body).to include(message)
+        expect(checkbox["checked"]).to be_present
+        expect(Book.count).to eq(0)
+
+        send_form public: checkbox["value"]
+        expect(Book.sole).to be_public
+      end
+    end
+
+    it "forgets the tick of a refused file on the next visit to the form" do
+      sign_in_as_owner
+      post books_path, params: { epub: uploaded_epub(build_epub(encryption: "locked")), public: "1" }
+      follow_redirect!
+
+      get new_book_path
+
+      expect(checkbox["checked"]).to be_nil
+    end
+
+    it "keeps the box unticked when an unticked file is refused" do
+      sign_in_as_owner
+
+      post books_path, params: { epub: uploaded_epub(build_epub(encryption: "locked")), public: "0" }
+      follow_redirect!
+
+      expect(response.body).to include("locked with DRM")
+      expect(checkbox["checked"]).to be_nil
+    end
+
+    it "offers no checkbox to anyone else after a refused file sent with a public param" do
+      post books_path, params: { epub: uploaded_epub(build_epub(encryption: "locked")), public: "1" }
+      follow_redirect!
+
+      expect(response.body).to include("locked with DRM")
+      expect(checkbox).to be_nil
+    end
+
     it "leaves another grown-up's Gutenberg book as it is when the owner uploads the same one ticked" do
       approve_peter_pan
       sign_in_as_owner
