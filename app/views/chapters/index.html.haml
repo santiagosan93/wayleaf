@@ -16,7 +16,7 @@
         %li.group.flex.items-center.gap-4.border-b.border-line.px-5.py-3.last:border-b-0{id: dom_id(chapter)}
           %span.w-8.shrink-0.text-right.text-sm.text-muted{class: "group-has-[:checked]:opacity-40"}= chapter.position
           .min-w-0.flex-1{class: "group-has-[:checked]:line-through group-has-[:checked]:opacity-40"}
-            %p.font-medium= chapter.title
+            %p.break-words.font-medium= chapter.title
             %p.truncate.text-sm.text-muted= chapter.first_line
           %label.flex.shrink-0.cursor-pointer.items-center.gap-2.text-sm.text-muted.hover:text-ink
             = check_box_tag "remove_chapter_ids[]", chapter.id, @removing.include?(chapter.id.to_s), id: "remove_#{dom_id(chapter)}", class: "cursor-pointer"
