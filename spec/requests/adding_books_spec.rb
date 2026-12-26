@@ -3,13 +3,8 @@ require "rails_helper"
 RSpec.describe "Adding a book from an EPUB" do
   let(:removable) { [ "Peter Pan", "[PETER AND WENDY]", "Contents", "THE FULL PROJECT GUTENBERG™ LICENSE" ] }
 
-  def sign_in_as(name, email)
-    mock_google_sign_in(name: name, email: email)
-    get "/auth/google_oauth2/callback"
-  end
-
   def upload(path)
-    post books_path, params: { epub: uploaded_epub(path) }
+    post books_path, params: { book_file: uploaded_epub(path) }
   end
 
   def page
@@ -172,7 +167,7 @@ RSpec.describe "Adding a book from an EPUB" do
     upload path
 
     expect(response).to redirect_to(new_book_path)
-    expect(flash[:alert]).to eq("This file isn't a valid EPUB.")
+    expect(flash[:alert]).to eq("That file isn't an EPUB or a PDF.")
     expect(Book.count).to eq(0)
   end
 
@@ -180,7 +175,7 @@ RSpec.describe "Adding a book from an EPUB" do
     post books_path
 
     expect(response).to redirect_to(new_book_path)
-    expect(flash[:alert]).to eq("Choose an EPUB file to upload.")
+    expect(flash[:alert]).to eq("Choose an EPUB or PDF file to upload.")
   end
 
   it "shows book text as plain text, never as markup" do
@@ -197,7 +192,7 @@ RSpec.describe "Adding a book from an EPUB" do
     get new_book_path
     token = page.at_css("form[enctype] input[name=creation_token]")&.[]("value")
     path = build_epub
-    send_form = ->(file = path) { post books_path, params: { epub: uploaded_epub(file), creation_token: token } }
+    send_form = ->(file = path) { post books_path, params: { book_file: uploaded_epub(file), creation_token: token } }
 
     send_form.call
     book = Book.sole
@@ -217,7 +212,7 @@ RSpec.describe "Adding a book from an EPUB" do
 
     2.times do
       get new_book_path
-      post books_path, params: { epub: uploaded_epub(path), creation_token: page.at_css("form[enctype] input[name=creation_token]")&.[]("value") }
+      post books_path, params: { book_file: uploaded_epub(path), creation_token: page.at_css("form[enctype] input[name=creation_token]")&.[]("value") }
     end
 
     expect(Book.count).to eq(2)
@@ -235,11 +230,11 @@ RSpec.describe "Adding a book from an EPUB" do
     end
 
     def send_form(**ticks)
-      post books_path, params: { epub: uploaded_epub(path), creation_token: "from-one-form", **ticks }
+      post books_path, params: { book_file: uploaded_epub(path), creation_token: "from-one-form", **ticks }
     end
 
     def send_refused_file(public:, contents: { encryption: "locked" })
-      post books_path, params: { epub: uploaded_epub(build_epub(**contents)), public: public }
+      post books_path, params: { book_file: uploaded_epub(build_epub(**contents)), public: public }
       follow_redirect!
     end
 
@@ -256,7 +251,7 @@ RSpec.describe "Adding a book from an EPUB" do
       expect(checkbox).to be_present
       expect(checkbox["checked"]).to be_nil
       expect(checkbox.ancestors("label").text).to include("Make this book public")
-      expect(response.body.index("Make this book public")).to be < response.body.index("Choose an EPUB to upload")
+      expect(response.body.index("Make this book public")).to be < response.body.index("Choose an EPUB or PDF to upload")
     end
 
     it "offers no checkbox to anyone else" do
@@ -332,7 +327,7 @@ RSpec.describe "Adding a book from an EPUB" do
       sign_in_as_owner
       ActionController::Base.allow_forgery_protection = true
 
-      post books_path, params: { epub: uploaded_epub(path), public: "1", authenticity_token: "stale" }, headers: { "Referer" => new_book_url }
+      post books_path, params: { book_file: uploaded_epub(path), public: "1", authenticity_token: "stale" }, headers: { "Referer" => new_book_url }
 
       expect(response).to redirect_to(new_book_url)
       follow_redirect!
@@ -390,7 +385,7 @@ RSpec.describe "Adding a book from an EPUB" do
       approve_peter_pan
       sign_in_as_owner
 
-      post books_path, params: { epub: uploaded_epub(peter_pan_fixture), public: "1" }
+      post books_path, params: { book_file: uploaded_epub(peter_pan_fixture), public: "1" }
 
       expect(Book.sole).not_to be_public
       expect(flash[:notice]).to eq("Peter Pan is in your library.")

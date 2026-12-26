@@ -1,0 +1,342 @@
+require "rails_helper"
+
+RSpec.describe Pdf::Reader do
+  def read(path, **options)
+    described_class.read(path, **options)
+  end
+
+  def titles(path)
+    read(path).entries.map(&:title)
+  end
+
+  def refusal(reason)
+    raise_error(Pdf::Unreadable, Pdf::Unreadable::REASONS.fetch(reason))
+  end
+
+  let(:chapter_titles) { PdfBuilder::DEFAULT_CHAPTERS.pluck(:title) }
+
+  let(:named) do
+    [ { title: "Down the Hole", body: "Alice sat by her sister on the bank." },
+      { title: "The Pool of Tears", body: "Curiouser and curiouser, said Alice." },
+      { title: "A Long Tale", body: "They were a queer looking party." } ]
+  end
+
+  it "returns the same shape as the EPUB reader, with no Gutenberg id and no cover" do
+    book = read(build_pdf(bookmarks: true))
+
+    expect(book).to have_attributes(title: "Tiny Tale", author: "A. Writer", gutenberg_id: nil, cover: nil)
+    expect(book.entries.map(&:title)).to eq(chapter_titles)
+    expect(book.entries.first.text).to start_with("Chapter 1. The Beginning\n\nIt was a quiet morning in the little house.\n\n")
+  end
+
+  describe "bookmarks" do
+    def outline(*nodes)
+      build_pdf(chapters: named, bookmarks: nodes)
+    end
+
+    def node(title, page, *children)
+      { title: title, page: page, children: children.presence }.compact
+    end
+
+    it "cuts a chapter that starts mid-page at its heading, not at the page break" do
+      book = read(build_pdf(chapters: named, bookmarks: true, new_pages: false, padding: 9))
+
+      expect(book.entries.map(&:title)).to eq(named.pluck(:title))
+      expect(book.entries[1].text).to start_with("The Pool of Tears\n\nCuriouser")
+      expect(book.entries[0].text).not_to include("Curiouser")
+    end
+
+    it "takes the chapters inside parts and keeps each part's own entry" do
+      path = outline(node("Part One", 1, node("Down the Hole", 1), node("The Pool of Tears", 2)), node("Part Two", 3, node("A Long Tale", 3)))
+
+      expect(titles(path)).to eq(named.pluck(:title))
+    end
+
+    it "takes the chapters under a single bookmark for the whole book" do
+      path = outline(node("Alice", 1, node("Down the Hole", 1), node("The Pool of Tears", 2), node("A Long Tale", 3)))
+
+      expect(titles(path)).to eq(named.pluck(:title))
+    end
+
+    it "names each chapter's part when the numbering starts again in the next one" do
+      chapters = [ "Chapter 1. Down", "Chapter 2. Pool", "Chapter 1. Tale" ].map { |title| { title: title, body: "Alice sat by her sister." } }
+      path = build_pdf(chapters: chapters, padding: 2, bookmarks: [
+        node("Book One", 1, node("Chapter 1. Down", 1), node("Chapter 2. Pool", 2)),
+        node("Book Two", 3, node("Chapter 1. Tale", 3))
+      ])
+
+      expect(titles(path)).to eq([ "Book One, Chapter 1. Down", "Book One, Chapter 2. Pool", "Book Two, Chapter 1. Tale" ])
+    end
+
+    it "keeps numbered chapters whole and leaves their sections out of the list" do
+      path = build_pdf(bookmarks: [ node("Chapter 1. The Beginning", 1, node("A quiet morning", 1)), node("Chapter 2. The Middle", 2), node("Chapter 3. The End", 3) ])
+
+      expect(titles(path)).to eq(chapter_titles)
+    end
+
+    it "falls through to the headings when there is one lone bookmark" do
+      expect(titles(build_pdf(bookmarks: [ node("Tiny Tale", 1) ]))).to eq(chapter_titles)
+    end
+
+    it "falls through to the headings when every bookmark points to the same page" do
+      path = build_pdf(bookmarks: [ node("Alpha", 1), node("Beta", 1), node("Gamma", 1) ])
+
+      expect(titles(path)).to eq(chapter_titles)
+    end
+
+    it "falls through when the only bookmarks are for the cover, the contents and the parts" do
+      path = build_pdf(bookmarks: [ node("Cover", 1), node("Contents", 2), node("Part One", 3) ])
+
+      expect(titles(path)).to eq(chapter_titles)
+    end
+
+    it "keeps the pages before the first chapter as their own entry" do
+      book = read(build_pdf(front: [ { title: "Preface", body: "A word before we start." } ], chapters: named, bookmarks: true))
+
+      expect(book.entries.map(&:title)).to eq([ "Opening pages", *named.pluck(:title) ])
+      expect(book.entries.first.text).to include("A word before we start.")
+    end
+
+    it "keeps an epilogue that has no bookmark inside the last chapter" do
+      chapters = [ *named, { title: "Epilogue", body: "Years later she still remembered." } ]
+      path = build_pdf(chapters: chapters, bookmarks: [ node("Down the Hole", 1), node("The Pool of Tears", 2) ])
+
+      expect(read(path).entries.last.text).to include("A Long Tale", "Years later she still remembered.")
+    end
+  end
+
+  describe "a printed table of contents" do
+    it "finds the chapters when the printed page numbers are offset from the PDF's" do
+      front = [ { title: "Preface", body: "A word before we start." }, { title: "About this copy", body: "It was typed by hand." } ]
+      book = read(build_pdf(chapters: named, front: front, contents: true, page_offset: 3))
+
+      expect(book.entries.map(&:title)).to eq([ "Opening pages", "Down the Hole", "The Pool of Tears", "A Long Tale" ])
+      expect(book.entries.first.text).to include("Contents", "It was typed by hand.")
+      expect(book.entries[1].text).to start_with("Down the Hole\n\nAlice sat by her sister")
+      expect(book.entries[3].text).to start_with("A Long Tale\n\nThey were a queer looking party.")
+    end
+
+    it "gives up on a contents page whose titles aren't in the book" do
+      path = RawPdf.write(RawPdf.page_drawing("BT /F1 12 Tf 40 500 Td (Contents) Tj 0 -20 Td (Nowhere ........ 2) Tj 0 -20 Td (Nothing ........ 3) Tj 0 -20 Td (#{prose(8)}) Tj ET"))
+
+      expect { read(path) }.to refusal("no_chapters")
+    end
+  end
+
+  describe "headings" do
+    it "finds numbered headings without bookmarks or a contents page" do
+      expect(titles(build_pdf)).to eq(chapter_titles)
+    end
+
+    it "joins a heading with the name on the line under it" do
+      chapters = [ "IV", "V", "VI" ].map { |number| { title: "CHAPTER #{number}\nThe Room #{number}", body: "Nobody had been in here." } }
+
+      expect(titles(build_pdf(chapters: chapters))).to eq([ "CHAPTER IV. The Room IV", "CHAPTER V. The Room V", "CHAPTER VI. The Room VI" ])
+    end
+
+    it "joins a heading that wraps onto a second line" do
+      chapters = [ 1, 2 ].map { |number| { title: "Chapter #{number}. In Which the Very Long Name of the Chapter Wraps", body: "Nobody had been in here." } }
+
+      expect(titles(build_pdf(chapters: chapters))).to eq(chapters.pluck(:title))
+    end
+
+    it "reads a raised ordinal as part of its own line" do
+      document = Prawn::Document.new(page_size: "A5", margin: 50)
+
+      [ "Chapter 1. The 50<sup>th</sup> Day", "Chapter 2. The End" ].each_with_index do |heading, index|
+        document.start_new_page unless index.zero?
+        document.text(heading, size: 17, align: :center, inline_format: true)
+        document.move_down(24)
+        document.text(prose(12), size: 15)
+      end
+
+      path = File.join(Dir.mktmpdir, "ordinal.pdf")
+      document.render_file(path)
+
+      expect(titles(path).first.delete(" ")).to eq("Chapter1.The50thDay")
+    end
+
+    it "passes over a list of chapters that has no page numbers, even where it runs onto a page without a title" do
+      list = [ { title: "Contents", paragraphs: chapter_titles }, { title: nil, paragraphs: chapter_titles } ]
+      book = read(build_pdf(front: list))
+
+      expect(book.entries.map(&:title)).to eq([ "Opening pages", *chapter_titles ])
+    end
+
+    it "keeps a prologue and an epilogue as their own entries" do
+      chapters = [ { title: "Prologue", body: "Before it all began." }, *PdfBuilder::DEFAULT_CHAPTERS, { title: "Epilogue", body: "Long after it was over." } ]
+
+      expect(titles(build_pdf(chapters: chapters))).to eq([ "Prologue", *chapter_titles, "Epilogue" ])
+    end
+
+    it "keeps part headings as their own entries and tells restarted chapter numbers apart by them" do
+      chapters = [ "BOOK ONE", "Chapter 1", "Chapter 2", "BOOK TWO", "Chapter 1" ].map { |title| { title: title, body: "Alice sat by her sister." } }
+
+      expect(titles(build_pdf(chapters: chapters)))
+        .to eq([ "BOOK ONE", "BOOK ONE, Chapter 1", "BOOK ONE, Chapter 2", "BOOK TWO", "BOOK TWO, Chapter 1" ])
+    end
+
+    it "doesn't take a sentence that starts with the word chapter for a heading" do
+      chapters = [ { title: "Chapter 1", paragraphs: [ "Chapter one of my life was over before it began.", prose(30) ] }, { title: "Chapter 2", paragraphs: [ prose(30) ] } ]
+
+      expect(titles(build_pdf(chapters: chapters))).to eq([ "Chapter 1", "Chapter 2" ])
+    end
+  end
+
+  describe "reading the text as prose" do
+    let(:book) do
+      chapters = [
+        { title: "Chapter 1", paragraphs: [ "They walked along the won-\nderful river past a well-known mill and the well-\nknown bridge.", "It was a never-to-be-\nforgotten day." ] },
+        { title: "Chapter 2", paragraphs: [ prose(60) ] }
+      ]
+
+      read(build_pdf(chapters: chapters, header: "The River Book", page_numbers: true))
+    end
+
+    it "joins words split at a line end and keeps the hyphen of compound words" do
+      expect(book.entries.first.text).to eq(
+        "Chapter 1\n\nThey walked along the wonderful river past a well-known mill and the well-known bridge.\n\nIt was a never-to-be-forgotten day."
+      )
+    end
+
+    it "drops running headers and page numbers and keeps the paragraph across the page break whole" do
+      expect(book.entries.last.text).to eq("Chapter 2\n\n#{prose(60)}")
+      expect(book.entries.map(&:text).join).not_to include("The River Book")
+    end
+  end
+
+  describe "the title and author" do
+    def named_file(info, name)
+      read(build_pdf(info: info, name: name), filename: name)
+    end
+
+    it "comes from the file name when the metadata is what a word processor left behind" do
+      book = named_file({ Title: "Microsoft Word - draft.doc", Author: "admin" }, "the-secret-garden.pdf")
+
+      expect(book).to have_attributes(title: "The Secret Garden", author: nil)
+    end
+
+    it "takes both from a file named Title by Author" do
+      book = named_file({}, "Peter Pan by J. M. Barrie (1).pdf")
+
+      expect(book).to have_attributes(title: "Peter Pan", author: "J. M. Barrie")
+    end
+
+    it "doesn't take an author from a title that only contains the word by" do
+      expect(named_file({}, "Stand by Me.pdf")).to have_attributes(title: "Stand by Me", author: nil)
+    end
+
+    it "never calls a book Untitled" do
+      expect(named_file({ Title: "Untitled" }, "untitled.pdf").title).to eq("PDF book")
+    end
+
+    it "clips long values as the EPUB reader does and drops control characters" do
+      book = named_file({ Title: "Long " * 100, Author: "Ann\u0000Writer" }, "book.pdf")
+
+      expect(book.title.length).to eq(200)
+      expect(book.author).to eq("Ann Writer")
+    end
+  end
+
+  describe "refusals" do
+    def elapsed
+      started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+      yield
+      Process.clock_gettime(Process::CLOCK_MONOTONIC) - started
+    end
+
+    it "refuses a password-protected PDF" do
+      expect { read(build_pdf(user_password: "secret")) }.to refusal("locked")
+    end
+
+    it "refuses a PDF locked with a DRM scheme it can't open" do
+      objects = [ *RawPdf.page_drawing(""), "<< /Filter /EBX_HANDLER /V 4 >>" ]
+
+      expect { read(RawPdf.write(objects, trailer: "/Encrypt 6 0 R /ID [<00> <00>]")) }.to refusal("locked")
+    end
+
+    it "reads a PDF that only restricts printing and copying" do
+      expect(titles(build_pdf(owner_password: "owner", bookmarks: true))).to eq(chapter_titles)
+    end
+
+    it "refuses a scan with no text at all" do
+      expect { read(scanned_pdf) }.to refusal("scanned")
+    end
+
+    it "refuses a scan where only a few pages have text" do
+      expect { read(scanned_pdf(pages: 10, text_pages: 2)) }.to refusal("scanned")
+    end
+
+    it "refuses a damaged PDF" do
+      expect { read(damaged_pdf) }.to refusal("damaged")
+    end
+
+    it "refuses a book with no bookmarks, contents page or headings" do
+      chapters = [ { title: nil, paragraphs: [ prose(80) ] } ]
+
+      expect { read(build_pdf(chapters: chapters)) }.to refusal("no_chapters")
+    end
+
+    it "refuses more chapters than a grown-up could check" do
+      stub_const("Books::MAX_ENTRIES", 2)
+
+      expect { read(build_pdf) }.to refusal("too_many_chapters")
+    end
+
+    it "refuses too many pages" do
+      limit_pdf(pages: 2)
+
+      expect { read(build_pdf) }.to refusal("too_many_pages")
+    end
+
+    it "refuses too much text" do
+      stub_const("Books::MAX_TEXT_CHARS", 100)
+
+      expect { read(build_pdf) }.to refusal("too_much_text")
+    end
+
+    it "refuses at once forms that draw each other twice over, which would otherwise never finish" do
+      shallow = nested_forms_pdf(levels: 12)
+      deep = nested_forms_pdf(levels: 40)
+
+      seconds = elapsed do
+        expect { read(shallow) }.to refusal("too_complex")
+        expect { read(deep) }.to refusal("too_complex")
+      end
+
+      expect(seconds).to be < 3
+    end
+
+    it "refuses a small file whose page unpacks to far more than a page holds" do
+      path = RawPdf.write(RawPdf.page_drawing("1 " * 4_000_000))
+
+      expect(File.size(path)).to be < 50_000
+      expect { read(path) }.to refusal("too_complex")
+    end
+
+    it "refuses a page with far more text than a page holds" do
+      path = RawPdf.write(RawPdf.page_drawing("BT /F1 1 Tf 10 10 Td (#{'x' * 200_000}) Tj ET"))
+
+      expect { read(path) }.to refusal("too_complex")
+    end
+
+    it "stops a parse that runs past the deadline" do
+      stub_const("Pdf::ChildProcess::SCRIPT", "sleep 60")
+      stub_const("Pdf::ChildProcess::DEADLINE_SECONDS", 0.3)
+
+      path = build_pdf
+
+      seconds = elapsed do
+        expect { read(path) }.to refusal("too_complex")
+      end
+
+      expect(seconds).to be < 3
+    end
+
+    it "calls the file damaged when the parser dies without an answer" do
+      stub_const("Pdf::ChildProcess::SCRIPT", "exit!(1)")
+
+      expect { read(build_pdf) }.to refusal("damaged")
+    end
+  end
+end

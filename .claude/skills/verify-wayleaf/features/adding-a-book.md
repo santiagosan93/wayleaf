@@ -14,7 +14,7 @@ A grown-up adds a book by uploading an EPUB, checks its chapter list, and sees i
 
 ## How to get to it (user POV)
 
-- Sign in, click "+ Add a book", search, or click "Choose an EPUB to upload" and pick a file. Picking the file uploads it: there is no second button, except inside `%noscript`, or when a file was picked before the page's JavaScript was ready.
+- Sign in, click "+ Add a book", search, or click "Choose an EPUB or PDF to upload" and pick a file. Picking the file uploads it: there is no second button, except inside `%noscript`, or when a file was picked before the page's JavaScript was ready.
 - A second grown-up is needed for catalog checks. Fake Google always signs in as one person per server, so `launch_second.sh` starts a second server on `VERIFY_PORT + 1`, against the same database, with `WAYLEAF_FAKE_GOOGLE_NAME`, `WAYLEAF_FAKE_GOOGLE_EMAIL` and `WAYLEAF_FAKE_GOOGLE_UID` set (defaults: Sam Lee, `second@example.com`). Only development honours these variables.
 
 ## Driving it

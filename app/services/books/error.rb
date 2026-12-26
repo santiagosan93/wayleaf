@@ -1,3 +1,3 @@
-module Epub
+module Books
   class Error < StandardError; end
 end

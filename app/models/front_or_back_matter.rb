@@ -11,11 +11,20 @@ class FrontOrBackMatter
     dedication | epigraph | acknowledge?ments? | introduction | preface | foreword | afterword |
     (author|publisher|editor|translator|transcriber)s?[ ]notes? | (a[ ])?note[ ]on[ ]the[ ]text |
     about[ ]the[ ](author|illustrator|publisher|book)s? | (also|(other[ ])?(books|works))[ ]by[ ].* | praise[ ]for[ ].* |
-    bibliography | glossary | index | (foot|end)?notes | .*project[ ]gutenberg.*
+    bibliography | glossary | index | (foot|end)?notes | .*project[ ]gutenberg.* | #{Regexp.escape(Books::OPENING_TITLE)}
   )\z/xi
 
   def self.among(chapters, author:)
     new(chapters, author).found
+  end
+
+  def self.aside?(title)
+    words = plain(title)
+    LICENCE.match?(words) || TITLES.match?(words)
+  end
+
+  def self.plain(title)
+    title.delete("'’").gsub(/[^[:alnum:]]+/, " ").strip
   end
 
   def initialize(chapters, author)
@@ -37,7 +46,7 @@ class FrontOrBackMatter
     end
 
     def titled?(chapter)
-      title = plain(chapter.title)
+      title = self.class.plain(chapter.title)
       return true if LICENCE.match?(title)
       return only_a_title?(chapter) if DIVIDER.match?(title)
 
@@ -45,7 +54,7 @@ class FrontOrBackMatter
     end
 
     def title_page?(chapter)
-      return false if STORY.match?(plain(chapter.title))
+      return false if STORY.match?(self.class.plain(chapter.title))
 
       only_a_title?(chapter) || names_the_author?(chapter)
     end
@@ -66,10 +75,6 @@ class FrontOrBackMatter
 
       emptied = @chapters.drop(index + 1).take_while { |chapter| length(chapter).zero? }
       !emptied.all? { |chapter| titled?(chapter) }
-    end
-
-    def plain(title)
-      title.delete("'’").gsub(/[^[:alnum:]]+/, " ").strip
     end
 
     def length(chapter)

@@ -46,8 +46,8 @@
     %h2{class: h2} How it works
     %p.mt-3.max-w-xl.text-muted You need a computer or a phone. Each pack is a PDF, so you can print it or open it on a screen.
     %ol{class: "mt-12 space-y-16 sm:space-y-24"}
-      = render layout: "landing/step", locals: {number: 1, title: "Add a book", shot: "add-book", narrow_height: 1095, wide_height: 873, alt: "The Add a book page, with a search box, two classics to add and a button to upload an EPUB"} do
-        %p Search the books that are already in Wayleaf, or upload your own as an EPUB file.
+      = render layout: "landing/step", locals: {number: 1, title: "Add a book", shot: "add-book", narrow_height: 1095, wide_height: 873, alt: "The Add a book page, with a search box, two classics to add and a button to upload an EPUB or PDF"} do
+        %p Search the books that are already in Wayleaf, or upload your own as an EPUB or PDF file.
         %p When you upload one, Wayleaf finds its chapters and shows you the list to check.
       = render layout: "landing/step", locals: {number: 2, title: "Make a reading group", shot: "reading-group", narrow_height: 842, wide_height: 572, alt: "The reading group form, named Bedtime with Mia, with the age range 4 to 5 chosen out of four"} do
         %p Give the kids who are listening a group name and pick their age range. The pictures and activities are made for that age.
@@ -147,7 +147,7 @@
     .border-b.border-line
       = render layout: "landing/question", locals: {question: "Which books work?"} do
         %p
-          Chapter books in English, as EPUB files without copy protection (DRM).
+          Chapter books in English, as EPUB or PDF files without copy protection (DRM). EPUB works best.
           = link_to "Project Gutenberg", "https://www.gutenberg.org", class: "font-medium text-accent underline"
           and
           = link_to "Standard Ebooks", "https://standardebooks.org", class: "font-medium text-accent underline"
