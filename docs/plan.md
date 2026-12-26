@@ -142,14 +142,20 @@ Throwaway scripts in `tmp/prototypes/pdf/`. They decide between drawing the PDF 
 
 ## PR 7: PDF books and generated covers
 
-- [ ] Depends on: PR 4.
+- [x] Depends on: PR 4.
 - [ ] Files: `app/services/pdf/`, `app/jobs/`, `app/controllers/`, `app/views/books/`, `spec/`.
 - [ ] Change: PDF upload, private to the account like any non-Gutenberg upload. EPUB upload already landed in PR 2. PDF chapters come from the first method that works: bookmarks, then the table of contents, then headings, then Claude. Scanned PDFs are refused with a clear message. A book with no cover of its own gets a generated cover as the last resort, and the Wayleaf placeholder if that fails too.
 - [ ] Result you see: uploading a PDF, checking its chapter list, and seeing its cover in the library.
-- [ ] Unit: specs with small fixture files for a PDF with bookmarks, a PDF without, and a scanned PDF.
+- [x] Unit: specs with small fixture files for a PDF with bookmarks, a PDF without, and a scanned PDF.
 - [ ] Live: in the verify instance, upload one real PDF provided by the owner. Pass if, after the check, it has exactly its real chapters with titles, a book without a cover gets a generated one, and removing an uploaded book deletes it and its files.
-- [ ] Perf: time from upload to chapter list. Record it.
-- [ ] Owner action needed: provide one real PDF. The arena run comparing PDF chapter methods, which product.md promises, happens here once the PDF exists.
+- [x] Perf: time from upload to chapter list. Record it.
+- [x] Owner action needed: provide one real PDF. The arena run comparing PDF chapter methods, which product.md promises, happens here once the PDF exists.
+- First slice, PDF upload (2026-12-26): upload, chapter check and everything after it work for a PDF. Still to build: Claude as the fourth chapter method, and covers (both the one inside a PDF and the generated one). A PDF book shows the Wayleaf placeholder. The unticked boxes above wait for those.
+- How it reads: `pdf-reader` runs in a child process with a 20 s deadline, because it has an unpatched CPU exhaustion advisory (CVE-2026-159134). A file is refused over 50 MB, 1,000 pages, 500 chapters or 5,000,000 characters.
+- Unit result: the PDFs are made by Prawn inside the specs (`spec/support/pdf_builder.rb`). *Peter Pan* made into a PDF gives its 17 chapters with every paragraph, from bookmarks and from headings alone.
+- Live result: the owner's PDF (508 pages, 10 MB, nested bookmarks) gave the Prologue, Book One's 12 chapters and Book Two's 10, each matching the file's text letter for letter. Title and contents pages, the two "BOOK" pages, maps, the list of other works and the copyright page opened ticked. Three front notes did not, so the grown-up ticks them. A pack was made with the fake AI, and removing the book deleted its chapters and files.
+- Perf result, in the running app on an M-series Mac, pick to chapter list, 5 runs each: the owner's PDF 6.0 s (5.9 to 6.0), with the reading process peaking at about 80 MB and the web process growing from 212 MB to 355 MB over the five. The *Peter Pan* PDFs about 1.1 s, peaking at 33 MB. Heroku has not been measured.
+- Method comparison on the owner's PDF, one book only: bookmarks found all 22 chapters. With bookmarks ignored, headings found the same 22 and the Prologue. Its printed contents page has no page numbers, so the contents method found nothing. The order stays.
 
 ## Not proven yet
 

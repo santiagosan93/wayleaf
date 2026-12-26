@@ -31,7 +31,7 @@ Rewards celebrate taking part, stay low-stakes to avoid the **overjustification 
   3. Headings in the text, such as "Chapter 1" or "CHAPTER IV".
   4. Claude reading the text and marking where each chapter starts.
 
-  The grown-up then sees the proposed chapters (title and opening line of each) and can fix them before any images are made. Scanned PDFs with no text layer are out of scope for the first version. Not tested yet: once we have a real PDF, an arena run compares the four methods on it and we keep the order that works best.
+  The grown-up then sees the proposed chapters (title and opening line of each) and can fix them before any images are made. Scanned PDFs with no text layer are out of scope for the first version. Methods 1 to 3 are built and were compared on one real PDF on 2026-12-26 (see [plan.md](plan.md), PR 7). Method 4 is not built, so a PDF where the first three find nothing is refused with a suggestion to use the EPUB.
 - **Age:** four fixed age ranges, one per reading group, no mixing. Each age range has its own art style and its own set of character designs.
   - **4 to 5:** pre-readers. Picture-book age, before school-age reading.
   - **6 to 7:** beginning readers. Early-reader books, first years of school.
