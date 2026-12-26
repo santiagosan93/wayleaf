@@ -68,7 +68,9 @@ shelf = LibrarySetup.peter_pan_shelf(page)
 mia = LibrarySetup.group(page, shelf, "Bedtime with Mia")
 leo = LibrarySetup.group(page, shelf, "Saturdays with Leo")
 q("update reading_groups set age_range = '4_5', sections = '{before_reading,during_reading,after_reading,thinking_and_talking,making,play}' where id in (#{mia}, #{leo})")
-chapter_id = q("select c.id from chapters c join books b on b.id = c.book_id join grown_up_books gb on gb.book_id = b.id where gb.id = #{shelf} and c.position = 1")
+chapter_at = ->(position) { q("select c.id from chapters c join books b on b.id = c.book_id join grown_up_books gb on gb.book_id = b.id where gb.id = #{shelf} and c.position = #{position}") }
+chapter_id = chapter_at.call(1)
+third = "#chapter_#{chapter_at.call(3)}"
 
 page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: 375, height: 900, deviceScaleFactor: 1, mobile: false)
 page.visit("/reading_groups/#{mia}")
@@ -76,6 +78,8 @@ row = "#chapter_#{chapter_id}"
 check(out, "chapter 1 offers Make pack", page.has_css?("#{row} button", text: "Make pack"))
 check(out, "the old 'not switched on' copy is gone", page.has_no_text?("isn't switched on", wait: 0))
 check(out, "the green box says how long a pack takes, in bold", page.has_css?("strong", exact_text: "A pack takes about 5 minutes to make. You can leave this page and come back."))
+check(out, "chapter 3 is locked and says why", page.has_css?(third, text: "Locked") && page.has_css?(third, text: "Opens as earlier packs are made") && page.has_no_css?("#{third} button", wait: 0))
+check(out, "the green box says two chapters are open at a time", page.has_text?("Two chapters are open at a time, and the next one opens once a pack is made."))
 shot(page, out, "1-before-375")
 watch_steps(page, row)
 
@@ -95,6 +99,8 @@ check(out, "no spinner is left", page.has_no_css?("#{row} [role=status]"))
 check(out, "no steps are left", page.has_no_css?("#{row} ol"))
 seen = page.evaluate_script("window.stepsSeen")
 check(out, "all four steps went by in order with no reload (saw #{seen.inspect})", seen == STEPS)
+check(out, "chapter 3 offers Make pack by itself, with no reload", page.has_css?("#{third} button", text: "Make pack") && page.has_no_css?(third, text: "Locked", wait: 0))
+check(out, "and the page is still the one that watched chapter 1", page.evaluate_script("window.stepsSeen.length") == STEPS.size)
 shot(page, out, "3-ready-375")
 
 pictures = q("select count(*) filter (where status = 'drawn'), count(*) filter (where status = 'refused'), count(*) from pictures")
