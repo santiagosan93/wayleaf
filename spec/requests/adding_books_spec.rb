@@ -238,6 +238,11 @@ RSpec.describe "Adding a book from an EPUB" do
       post books_path, params: { epub: uploaded_epub(path), creation_token: "from-one-form", **ticks }
     end
 
+    def send_refused_file(public:, contents: { encryption: "locked" })
+      post books_path, params: { epub: uploaded_epub(build_epub(**contents)), public: public }
+      follow_redirect!
+    end
+
     def search_as_sam
       sign_in_as("Sam Lee", "sam@example.com")
       get new_book_path(q: "family story")
@@ -346,8 +351,7 @@ RSpec.describe "Adding a book from an EPUB" do
       it "keeps the box ticked for the next file when the first is #{refusal}" do
         sign_in_as_owner
 
-        post books_path, params: { epub: uploaded_epub(build_epub(**contents)), public: "1" }
-        follow_redirect!
+        send_refused_file public: "1", contents: contents
         expect(response.body).to include(message)
         expect(checkbox["checked"]).to be_present
         expect(Book.count).to eq(0)
@@ -359,8 +363,7 @@ RSpec.describe "Adding a book from an EPUB" do
 
     it "forgets the tick of a refused file on the next visit to the form" do
       sign_in_as_owner
-      post books_path, params: { epub: uploaded_epub(build_epub(encryption: "locked")), public: "1" }
-      follow_redirect!
+      send_refused_file public: "1"
 
       get new_book_path
 
@@ -370,16 +373,14 @@ RSpec.describe "Adding a book from an EPUB" do
     it "keeps the box unticked when an unticked file is refused" do
       sign_in_as_owner
 
-      post books_path, params: { epub: uploaded_epub(build_epub(encryption: "locked")), public: "0" }
-      follow_redirect!
+      send_refused_file public: "0"
 
       expect(response.body).to include("locked with DRM")
       expect(checkbox["checked"]).to be_nil
     end
 
     it "offers no checkbox to anyone else after a refused file sent with a public param" do
-      post books_path, params: { epub: uploaded_epub(build_epub(encryption: "locked")), public: "1" }
-      follow_redirect!
+      send_refused_file public: "1"
 
       expect(response.body).to include("locked with DRM")
       expect(checkbox).to be_nil
