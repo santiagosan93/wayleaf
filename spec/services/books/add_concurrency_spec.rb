@@ -26,6 +26,32 @@ RSpec.describe Books::Add, "adding the same Gutenberg book at once", :concurrent
     expect(Book.count).to eq(1)
   end
 
+  describe "the same upload sent twice, ticked public only once" do
+    let(:path) { build_epub }
+
+    def send_form(public:)
+      -> { described_class.call(grown_up: first_grown_up, file: uploaded_epub(path), token: "from-one-form", public: public) }
+    end
+
+    it "leaves one public book when both arrive at once" do
+      concurrently(send_form(public: true), send_form(public: false))
+
+      expect(Book.sole).to be_public
+    end
+
+    it "leaves one public book when the ticked one loses the race to create it" do
+      pausing_after_read("books", 1, request: send_form(public: true), meanwhile: send_form(public: false))
+
+      expect(Book.sole).to be_public
+    end
+
+    it "leaves one public book when the unticked one loses the race to create it" do
+      pausing_after_read("books", 1, request: send_form(public: false), meanwhile: send_form(public: true))
+
+      expect(Book.sole).to be_public
+    end
+  end
+
   it "keeps one book and one shelf entry when one grown-up adds it twice" do
     expect { concurrently(add(first_grown_up), add(first_grown_up)) }.not_to raise_error
 

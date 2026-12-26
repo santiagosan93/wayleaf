@@ -222,4 +222,115 @@ RSpec.describe "Adding a book from an EPUB" do
 
     expect(Book.count).to eq(2)
   end
+
+  describe "making a book public" do
+    let(:path) { build_epub(title: "Family Story") }
+
+    def sign_in_as_owner
+      sign_in_as("Santi", GrownUp::OWNER_EMAIL)
+    end
+
+    def checkbox
+      page.at_css("form[enctype] input[type=checkbox][name=public]")
+    end
+
+    def send_form(**ticks)
+      post books_path, params: { epub: uploaded_epub(path), creation_token: "from-one-form", **ticks }
+    end
+
+    def search_as_sam
+      sign_in_as("Sam Lee", "sam@example.com")
+      get new_book_path(q: "family story")
+    end
+
+    it "offers the owner an unticked checkbox, above the upload button" do
+      sign_in_as_owner
+
+      get new_book_path
+
+      expect(checkbox).to be_present
+      expect(checkbox["checked"]).to be_nil
+      expect(checkbox.ancestors("label").text).to include("Make this book public")
+      expect(response.body.index("Make this book public")).to be < response.body.index("Choose an EPUB to upload")
+    end
+
+    it "offers no checkbox to anyone else" do
+      get new_book_path
+
+      expect(checkbox).to be_nil
+      expect(response.body).not_to include("Make this book public")
+    end
+
+    it "lets a second grown-up find and add the owner's public book, only once its chapters are approved" do
+      sign_in_as_owner
+      send_form public: "1"
+      book = Book.sole
+
+      search_as_sam
+      expect(response.body).to include("Nobody has added a book matching")
+      post grown_up_books_path(book_id: book.id)
+      expect(flash[:alert]).to eq("That book isn't in Wayleaf's catalog.")
+
+      sign_in_as_owner
+      approve book, removing: [ "The End" ]
+      search_as_sam
+      expect(response.body).to include("Family Story", "Add to my library")
+      post grown_up_books_path(book_id: book.id)
+
+      expect(flash[:notice]).to eq("Family Story is in your library.")
+    end
+
+    it "keeps the owner's unticked upload private" do
+      sign_in_as_owner
+      send_form public: "0"
+      book = Book.sole
+      approve book, removing: [ "The End" ]
+
+      search_as_sam
+      expect(response.body).to include("Nobody has added a book matching")
+      post grown_up_books_path(book_id: book.id)
+
+      expect(flash[:alert]).to eq("That book isn't in Wayleaf's catalog.")
+      expect(book.reload).not_to be_in_catalog
+    end
+
+    it "ignores a public param sent by anyone else, on a first send and on a resend" do
+      2.times do
+        send_form public: "1"
+
+        expect(response).to redirect_to(book_chapters_path(Book.sole))
+        expect(Book.sole).not_to be_public
+      end
+    end
+
+    it "makes the book public, with no second copy, when the owner sends the same upload again ticked" do
+      sign_in_as_owner
+      send_form public: "0"
+      approve Book.sole, removing: [ "The End" ]
+
+      send_form public: "1"
+
+      expect(response).to redirect_to(root_path)
+      expect(Book.sole).to be_public
+    end
+
+    it "never makes a public book private when the upload is sent again unticked" do
+      sign_in_as_owner
+      send_form public: "1"
+
+      send_form public: "0"
+
+      expect(Book.sole).to be_public
+    end
+
+    it "leaves another grown-up's Gutenberg book as it is when the owner uploads the same one ticked" do
+      approve_peter_pan
+      sign_in_as_owner
+
+      post books_path, params: { epub: uploaded_epub(peter_pan_fixture), public: "1" }
+
+      expect(Book.sole).not_to be_public
+      expect(flash[:notice]).to eq("Peter Pan is in your library.")
+    end
+  end
 end

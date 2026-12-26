@@ -3,6 +3,7 @@ class BooksController < ApplicationController
 
   def new
     @query = params[:q].to_s.squish
+    @owner = Current.grown_up.owner?
     @held_book_ids = Current.grown_up.book_ids
     if @query.present?
       @results = Book.catalog.approved.search(@query).with_attached_cover.order(:title).limit(SEARCH_LIMIT)
@@ -12,7 +13,7 @@ class BooksController < ApplicationController
   end
 
   def create
-    book = Books::Add.call(grown_up: Current.grown_up, file: params[:epub], token: params[:creation_token]).book
+    book = Books::Add.call(grown_up: Current.grown_up, file: params[:epub], token: params[:creation_token], public: public_param).book
     if book.chapters_approved?
       redirect_to root_path, notice: "#{book.title} is in your library."
     else
@@ -21,4 +22,10 @@ class BooksController < ApplicationController
   rescue Epub::Error => error
     redirect_to new_book_path, alert: error.message
   end
+
+  private
+
+    def public_param
+      Current.grown_up.owner? && params[:public] == "1"
+    end
 end

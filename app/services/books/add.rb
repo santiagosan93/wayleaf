@@ -4,14 +4,15 @@ module Books
 
     class Invalid < Epub::Error; end
 
-    def self.call(grown_up:, file:, token: nil)
-      new(grown_up, file, token).call
+    def self.call(grown_up:, file:, token: nil, public: false)
+      new(grown_up, file, token, public).call
     end
 
-    def initialize(grown_up, file, token)
+    def initialize(grown_up, file, token, public)
       @grown_up = grown_up
       @file = file
       @token = token
+      @public = public
     end
 
     def call
@@ -20,6 +21,7 @@ module Books
 
       epub = Epub::Reader.read(@file.path)
       book = sent_before || catalog_copy(epub) || create_book(epub)
+      book.publish! if @public
       @grown_up.shelve!(book)
     end
 
@@ -41,7 +43,7 @@ module Books
 
       def create_book(epub)
         Book.transaction do
-          book = Book.create!(title: epub.title, author: epub.author, gutenberg_id: epub.gutenberg_id, uploader: @grown_up, creation_token: creation_token)
+          book = Book.create!(title: epub.title, author: epub.author, gutenberg_id: epub.gutenberg_id, uploader: @grown_up, creation_token: creation_token, public: @public)
           Chapter.insert_all(chapter_rows(book, epub)) if epub.entries.any?
           attach_files(book, epub)
           book
