@@ -76,7 +76,7 @@ begin
   alex.fill_in("Search by title or author", with: "Peter Pan")
   alex.click_button("Search")
   alex.assert_text("Nobody has added a book matching")
-  link = alex.find_link("Search Project Gutenberg for “Peter Pan”")
+  link = alex.all(:link, "Search Project Gutenberg for “Peter Pan”", count: 2).first
   log(out, "gutenberg link on empty search: #{link[:href]} target=#{link[:target]}")
   shot(alex, out, "search-empty-gutenberg-link")
 

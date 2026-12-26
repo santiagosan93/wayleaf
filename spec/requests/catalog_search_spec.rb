@@ -12,6 +12,18 @@ RSpec.describe "Finding a book in the catalog" do
     Nokogiri::HTML(response.body).css("ul li p.font-medium").map(&:text)
   end
 
+  def gutenberg_link_in(container)
+    Nokogiri::HTML(response.body).at_xpath("//#{container}//a[starts-with(@href, 'https://www.gutenberg.org')]")
+  end
+
+  def message_link
+    gutenberg_link_in("p[contains(., 'Nobody has added a book matching')]")
+  end
+
+  def upload_box_link
+    gutenberg_link_in("section[h2 = 'Upload an EPUB']")
+  end
+
   before do
     create_book(uploader: uploader, title: "Peter Pan", author: "J. M. Barrie", gutenberg_id: 16)
     create_book(uploader: uploader, title: "Alice's Adventures in Wonderland", author: "Lewis Carroll", gutenberg_id: 11)
@@ -58,27 +70,41 @@ RSpec.describe "Finding a book in the catalog" do
     expect(response.body).not_to include("Add to my library")
   end
 
-  it "links to Project Gutenberg's own search when nothing is found, opening in a new tab" do
+  it "links to Project Gutenberg's own search in the nothing-found message and in the upload box" do
     search_for "Dracula"
 
-    link = Nokogiri::HTML(response.body).at_css("a[href^='https://www.gutenberg.org']")
-    expect(link.text).to eq("Search Project Gutenberg for “Dracula”")
-    expect(link[:href]).to eq("https://www.gutenberg.org/ebooks/search/?query=Dracula")
-    expect(link[:target]).to eq("_blank")
+    [ message_link, upload_box_link ].each do |link|
+      expect(link.text).to eq("Search Project Gutenberg for “Dracula”")
+      expect(link[:href]).to eq("https://www.gutenberg.org/ebooks/search/?query=Dracula")
+      expect(link[:target]).to eq("_blank")
+      expect(link[:rel]).to eq("noopener noreferrer")
+    end
+
     expect(response.body).to include("Choose an EPUB to upload")
   end
 
   it "builds Gutenberg's search link from the words typed, escaping special characters" do
     search_for "tom & jerry"
 
-    link = Nokogiri::HTML(response.body).at_css("a[href^='https://www.gutenberg.org']")
-    expect(link[:href]).to eq("https://www.gutenberg.org/ebooks/search/?query=tom+%26+jerry")
+    [ message_link, upload_box_link ].each do |link|
+      expect(link.text).to eq("Search Project Gutenberg for “tom & jerry”")
+      expect(link[:href]).to eq("https://www.gutenberg.org/ebooks/search/?query=tom+%26+jerry")
+    end
   end
 
   it "does not show the Gutenberg link when search finds something" do
     search_for "peter pan"
 
     expect(response.body).not_to include("gutenberg.org")
+  end
+
+  it "does not show the Gutenberg link before anything is searched" do
+    [ new_book_path, new_book_path(q: "  ") ].each do |path|
+      get path
+
+      expect(response.body).to include("Well-loved classics")
+      expect(response.body).not_to include("gutenberg.org")
+    end
   end
 
   it "refuses to add a book that is not in the catalog" do
