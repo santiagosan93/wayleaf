@@ -17,7 +17,7 @@ The `submit-once` Stimulus controller (`app/javascript/controllers/submit_once_c
 - Launch as in [Adding a book](./adding-a-book.md), then write a script next to `scripts/browse.rb` that reuses its Capybara session (see `scripts/add_book.rb` for the sign-in, upload and approve steps).
 - Count submissions: before clicking, run `page.execute_script("window.posts = 0; document.addEventListener('submit', (e) => { window.posts += 1 })")`. Double-click the button with `find_button("Approve chapter list").double_click`. Pass if `window.posts` is 1 and the button is disabled with the busy label.
 - Check the server side: `grep "chapter_approval" log/development.log` shows one `POST` per double click.
-- Back: after the upload lands on the chapter list, call `page.go_back`. Pass if the upload button reads "Choose an EPUB to upload" again and picking a file uploads it.
+- Back: after the upload lands on the chapter list, call `page.go_back`. Pass if the upload button reads "Choose an EPUB or PDF to upload" again and picking a file uploads it.
 
 ## Gotchas
 

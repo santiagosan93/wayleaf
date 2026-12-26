@@ -59,7 +59,7 @@ module Epub
       content_type = Marcel::MimeType.for(StringIO.new(bytes))
       return nil unless COVER_TYPES.include?(content_type) && decodable?(bytes)
 
-      Cover.new(bytes: bytes, content_type: content_type)
+      Books::Cover.new(bytes: bytes, content_type: content_type)
     end
 
     private

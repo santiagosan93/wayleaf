@@ -5,16 +5,13 @@ module Epub
       http://ns.adobe.com/pdf/enc#RC
     ].freeze
 
-    MAX_ENTRIES = 500
     MAX_SPINE_FILE_BYTES = 5.megabytes
-    MAX_TEXT_CHARS = 5_000_000
-    MAX_TITLE_LENGTH = 200
     END_MARKER = /(?:\*\*\* ?)?END OF (?:THE|THIS) PROJECT GUTENBERG EBOOK/i
     REFUSAL = "Wayleaf couldn't read this EPUB."
 
     def self.read(path)
       new(path).read
-    rescue Error
+    rescue Books::Error
       raise
     rescue StandardError, SystemStackError => error
       Rails.logger.error("[Epub::Reader] #{error.class}: #{error.message}")
@@ -33,11 +30,11 @@ module Epub
         package = Package.new(archive)
         targets = TableOfContents.new(archive, package).targets
         raise Unreadable, "Wayleaf couldn't find a chapter list in this EPUB." if targets.empty?
-        raise Unreadable, "This EPUB's chapter list is too long to check." if targets.size > MAX_ENTRIES
+        raise Unreadable, "This EPUB's chapter list is too long to check." if targets.size > Books::MAX_ENTRIES
 
-        Book.new(
-          title: clip(package.title),
-          author: clip(package.author),
+        Books::Contents.new(
+          title: Books.clip(package.title),
+          author: Books.clip(package.author),
           gutenberg_id: package.gutenberg_id,
           cover: package.cover,
           entries: entries_for(archive, package, targets)
@@ -46,10 +43,6 @@ module Epub
     end
 
     private
-
-      def clip(text)
-        text&.squish&.truncate(MAX_TITLE_LENGTH)
-      end
 
       def reject_drm(archive)
         return unless archive.exist?("META-INF/encryption.xml")
@@ -73,7 +66,7 @@ module Epub
 
         offsets = documents.each_with_object({}) do |(path, html), found|
           found[path] = extractor.add(html)
-          raise Unreadable, "This book has too much text for Wayleaf to read." if extractor.text.length > MAX_TEXT_CHARS
+          raise Unreadable, Books::TOO_MUCH_TEXT if extractor.text.length > Books::MAX_TEXT_CHARS
         end
 
         located = targets.filter_map do |target|
@@ -94,7 +87,7 @@ module Epub
           finish = boundaries.find { |boundary| boundary > start }
           finish = [ finish, story_end ].min if start < story_end
           body = claimed.add?(start) ? TextExtractor.clean(text[start...finish]) : ""
-          Entry.new(title: clip(target.title), text: body)
+          Books::Entry.new(title: Books.clip(target.title), text: body)
         end
       end
   end

@@ -2,5 +2,5 @@
 # CVEs that are not relevant to the application can be enumerated on the ignore list below.
 
 ignore:
-  # exception: pdf-reader has no patched version yet, and only the tests load it, to read PDFs that Wayleaf made itself
+  # exception: pdf-reader has no patched release yet. Uploads are parsed only by Pdf::Extraction, in a child process that is killed at a deadline and that caps the nested form draws this advisory is about
   - CVE-2026-159134

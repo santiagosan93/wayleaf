@@ -2,7 +2,7 @@
 
 .mb-8
   %h1.font-heading.text-3xl.font-semibold.tracking-tight Add a book
-  %p.mt-1.text-muted Find a book other grown-ups have already added, or upload an EPUB of your own.
+  %p.mt-1.text-muted Find a book other grown-ups have already added, or upload an EPUB or PDF of your own.
 
 %section.mb-10
   = form_with url: new_book_path, method: :get, class: "flex gap-3" do |form|
@@ -25,9 +25,10 @@
     %p.mt-8.break-words.text-muted Nobody has added a book matching “#{@query}” yet.
 
 %section.rounded-panel.border.border-line.bg-surface.p-6
-  %h2.font-heading.text-lg.font-semibold Upload an EPUB
+  %h2.font-heading.text-lg.font-semibold Upload an EPUB or PDF
   %p.mt-1.text-sm.text-muted
     Books must be DRM-free. Free ones can be found at Standard Ebooks and Project Gutenberg.
+    An EPUB works best. A PDF needs real text, not pictures of pages.
     Books from Project Gutenberg are shared with every grown-up once their chapters are checked.
   = form_with url: books_path, multipart: true, class: "mt-4 flex flex-wrap items-center gap-3", data: {turbo: false, controller: "file-upload", action: "submit->file-upload#start pageshow@window->file-upload#restore", file_upload_busy_text_value: "Uploading…"} do |form|
     = hidden_field_tag :creation_token, SecureRandom.uuid, id: nil
@@ -38,8 +39,8 @@
           %span.block.font-medium Make this book public
           %span.block.text-sm.text-muted Every grown-up can find it once its chapters are checked. Tick this before choosing the file.
     %label{class: "relative inline-block cursor-pointer rounded-panel bg-accent px-5 py-2.5 font-medium text-accent-ink focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-accent in-aria-busy:pointer-events-none in-aria-busy:opacity-60"}
-      %span{data: {file_upload_target: "label"}, role: "status"} Choose an EPUB to upload
-      = form.file_field :epub, accept: ".epub,application/epub+zip", class: "sr-only", data: {file_upload_target: "input", action: "click->file-upload#clear change->file-upload#send"}
+      %span{data: {file_upload_target: "label"}, role: "status"} Choose an EPUB or PDF to upload
+      = form.file_field :book_file, accept: ".epub,application/epub+zip,.pdf,application/pdf", class: "sr-only", data: {file_upload_target: "input", action: "click->file-upload#clear change->file-upload#send"}
     = form.submit "Upload the chosen file", hidden: true, class: "cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium", data: {file_upload_target: "submit"}
     %noscript
       = form.submit "Upload the chosen file", class: "cursor-pointer rounded-panel border border-line bg-surface px-4 py-2 text-sm font-medium"

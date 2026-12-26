@@ -1,3 +1,3 @@
 module Epub
-  class Unreadable < Error; end
+  class Unreadable < Books::Error; end
 end
