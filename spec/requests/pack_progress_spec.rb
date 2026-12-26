@@ -66,7 +66,7 @@ RSpec.describe "Seeing how far a pack has got" do
   end
 
   def rows_sent(group = mia, chapter_record = chapter)
-    capture_turbo_stream_broadcasts(group).map { |stream| stream.at_css("#chapter_#{chapter_record.id}") }
+    capture_turbo_stream_broadcasts(group).filter_map { |stream| stream.at_css("#chapter_#{chapter_record.id}") }
   end
 
   def shown_in(sent)

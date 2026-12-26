@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_25_300000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -65,6 +65,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_25_300000) do
     t.string "requested_sections", default: [], null: false, array: true
     t.datetime "out_of_service_at"
     t.string "out_of_service_reason"
+    t.datetime "made_at"
     t.index ["chapter_id", "age_range"], name: "index_chapter_packs_on_chapter_id_and_age_range", unique: true
     t.index ["chapter_id"], name: "index_chapter_packs_on_chapter_id"
   end

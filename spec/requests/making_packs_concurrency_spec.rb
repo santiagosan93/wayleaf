@@ -13,10 +13,6 @@ RSpec.describe "Making a pack at the same moment", :concurrent, type: :request d
     -> { session.post "/reading_groups/#{group.id}/chapters/#{chapter.id}/pack" }
   end
 
-  def make_jobs
-    enqueued_jobs.select { |job| job["job_class"] == "MakePackJob" }
-  end
-
   it "makes one pack and starts one job when two tabs click the same chapter" do
     first, second = Array.new(2) { signed_in_session }
 

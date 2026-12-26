@@ -22,7 +22,7 @@ class MakePackJob < ApplicationJob
 
     case Packs::Make.call(pack, progress)
     when :done
-      pack.stop_working_if_finished! ? Packs::Broadcast.call(pack) : poll_again(pack, polls, progress.shown)
+      pack.stop_working_if_finished! ? finish(pack) : poll_again(pack, polls, progress.shown)
     when :waiting
       poll_again(pack, polls, progress.shown)
     when :refused
@@ -31,6 +31,11 @@ class MakePackJob < ApplicationJob
   end
 
   private
+
+    def finish(pack)
+      Packs::ChapterLocks.record_made(pack)
+      Packs::Broadcast.call(pack)
+    end
 
     def poll_again(pack, polls, shown_step)
       return self.class.set(wait: POLL_EVERY).perform_later(pack.id, polls + 1, shown_step) if polls < MOST_POLLS

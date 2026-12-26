@@ -8,6 +8,7 @@ class ChapterPack < ApplicationRecord
   validates :age_range, inclusion: { in: AgeRange.keys }, uniqueness: { scope: :chapter_id }
 
   scope :planned, -> { where.not(scene_plan: nil) }
+  scope :made, -> { where.not(made_at: nil) }
 
   def self.for(chapter, age_range)
     now = Time.current
@@ -78,6 +79,19 @@ class ChapterPack < ApplicationRecord
 
   def request_sections!(keys)
     update_columns(requested_sections: ActivitySection.keys & (requested_sections | keys))
+  end
+
+  def made?
+    made_at.present?
+  end
+
+  def record_made!
+    with_lock do
+      next false if made? || !finished?
+
+      update_columns(made_at: Time.current)
+      true
+    end
   end
 
   def being_worked_on?

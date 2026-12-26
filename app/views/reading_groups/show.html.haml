@@ -20,6 +20,8 @@
   %section.min-w-0
     %p.mb-4.rounded-panel.bg-soft.px-5.py-3.text-sm.text-accent
       Start with chapter 1. Choose what goes in each pack under "What goes in a pack", then make the first pack.
+      - if @states.value?(:locked)
+        Two chapters are open at a time, and the next one opens once a pack is made.
       %strong.mt-1.block.font-semibold A pack takes about 5 minutes to make. You can leave this page and come back.
     %ol.overflow-hidden.rounded-panel.border.border-line.bg-surface
       - @chapters.each do |chapter|

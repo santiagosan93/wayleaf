@@ -18,6 +18,8 @@ class PacksController < ApplicationController
     case Packs::Request.call(@reading_group, @chapter)
     when :unavailable
       redirect_to @reading_group, alert: "#{@chapter.title} can't be made.", status: :see_other
+    when :locked
+      redirect_to @reading_group, alert: "#{@chapter.title} is locked. It opens as earlier packs are made.", status: :see_other
     when :removed
       group_gone
     else
