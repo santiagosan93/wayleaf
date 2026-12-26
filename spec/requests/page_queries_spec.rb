@@ -75,7 +75,10 @@ RSpec.describe "Pages run the same number of queries however much they show", ty
     expect_no_extra_queries("/reading_groups/#{mia.id}") do
       add_chapters
       stored_pack(book.chapters.find_by!(position: 5))
+      mark_made(book.chapters.find_by!(position: 6))
     end
+
+    expect(response.parsed_body.css("li").text.scan("Locked").size).to eq(4)
   end
 
   def make_at_step(position, step)
@@ -98,7 +101,9 @@ RSpec.describe "Pages run the same number of queries however much they show", ty
   end
 
   def stop_at(position)
-    making_pack(book.chapters.find_by!(position: position)).stop_for_outage!("image_out_of_credit")
+    record = book.chapters.find_by!(position: position)
+    making_pack(record).stop_for_outage!("image_out_of_credit")
+    mark_made(record)
   end
 
   it "shows a group's chapters with several packs stopped" do
