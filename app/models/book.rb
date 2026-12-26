@@ -13,7 +13,7 @@ class Book < ApplicationRecord
   validates :author, length: { maximum: 200 }
   validates :gutenberg_id, uniqueness: true, allow_nil: true
 
-  scope :catalog, -> { where.not(gutenberg_id: nil) }
+  scope :catalog, -> { where.not(gutenberg_id: nil).or(where(public: true)) }
   scope :approved, -> { where.not(chapters_approved_at: nil) }
 
   def self.search(words)
@@ -26,7 +26,11 @@ class Book < ApplicationRecord
   end
 
   def in_catalog?
-    gutenberg_id.present?
+    gutenberg_id.present? || public?
+  end
+
+  def publish!
+    update!(public: true) unless in_catalog?
   end
 
   def chapters_approved?
