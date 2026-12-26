@@ -1,5 +1,5 @@
 - book = @reading_group.book
-= turbo_stream_from @reading_group
+= turbo_stream_from @reading_group, data: {controller: "stream-catch-up"}
 - content_for :title, "#{@reading_group.name} · Wayleaf"
 - content_for :head do
   %meta{name: "turbo-refresh-method", content: "morph"}
