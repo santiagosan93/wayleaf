@@ -245,6 +245,105 @@ RSpec.describe Pdf::Reader do
     end
   end
 
+  describe "running headers that name the chapter" do
+    let(:paddings) { [ 1, 5, 14, 5, 1 ] }
+
+    def headed(header, sizes: paddings, numbers: %w[ One Two Three Four Five ], heading: ->(number) { "Chapter #{number}" }, opening_page: false, **options)
+      document = Prawn::Document.new(page_size: "A5", margin: 50)
+
+      sizes.each_with_index do |padding, index|
+        document.start_new_page unless index.zero?
+        first = document.page_number
+        document.text(heading.call(numbers[index]), size: 18)
+        document.text(story(index, padding), size: 11)
+        draw_header(document, (opening_page ? first : first + 1)..document.page_number, **options) { |page| header.call(numbers[index], page) }
+      end
+
+      path = File.join(Dir.mktmpdir, "headed.pdf")
+      document.render_file(path)
+      path
+    end
+
+    def draw_header(document, pages, bottom: false, every: 1, size: 9)
+      height = bottom ? -20 : document.bounds.top + 20
+
+      pages.step(every) do |page|
+        document.go_to_page(page)
+        document.draw_text(yield(page), at: [ 0, height ], size: size)
+      end
+    end
+
+    def story(index, padding)
+      "It began on day #{index + 1}. #{prose(padding * 5, from: index)}"
+    end
+
+    def expect_only_the_chapters(path)
+      entries = read(path).entries
+
+      expect(entries.map(&:title)).to eq([ "Chapter One", "Chapter Two", "Chapter Three", "Chapter Four", "Chapter Five" ])
+      expect(entries.map(&:text)).to eq(entries.each_with_index.map { |entry, index| "#{entry.title}\n\n#{story(index, paddings[index])}" })
+    end
+
+    {
+      "the chapter and the page number" => ->(number, page) { "CHAPTER #{number.upcase} #{page}" },
+      "a bar between the two" => ->(number, page) { "Chapter #{number} | #{page}" },
+      "the page number first" => ->(number, page) { "#{page} Chapter #{number}" },
+      "the chapter alone" => ->(number, _page) { "Chapter #{number}" }
+    }.each do |name, header|
+      it "drops one with #{name}, however short the chapter, at the top or the bottom, from the opening page or the next one" do
+        expect_only_the_chapters(headed(header))
+        expect_only_the_chapters(headed(header, opening_page: true))
+        expect_only_the_chapters(headed(header, opening_page: true, bottom: true))
+        expect_only_the_chapters(headed(header, every: 2))
+      end
+    end
+
+    it "drops one that adds the chapter's name from the line under its heading" do
+      path = headed(->(number, page) { "CHAPTER #{number}: THE DAY #{number} #{page}".upcase }, heading: ->(number) { "Chapter #{number}\nThe Day #{number}" })
+
+      expect(titles(path)).to eq(%w[ One Two Three Four Five ].map { |number| "Chapter #{number}. The Day #{number}" })
+      expect(read(path).entries.map(&:text).join).not_to include("CHAPTER")
+    end
+
+    it "drops the ones for a part and its chapters" do
+      headers = ->(number, page) { page.even? ? "BOOK ONE" : "CHAPTER #{number.upcase}" }
+      path = headed(headers, heading: ->(number) { number == "One" ? "Book One\nChapter One" : "Chapter #{number}" })
+
+      expect(titles(path)).to eq([ "Book One", "Chapter One", "Chapter Two", "Chapter Three", "Chapter Four", "Chapter Five" ])
+    end
+
+    it "keeps the first heading when the headers look and sit just like it" do
+      path = headed(->(number, _page) { "Chapter #{number}" }, heading: ->(_number) { "" }, sizes: [ 14, 14, 14, 14, 14 ], opening_page: true)
+
+      expect(titles(path)).to eq(%w[ One Two Three Four Five ].map { |number| "Chapter #{number}" })
+    end
+
+    it "doesn't start a chapter at a header when its opening page has no heading to read" do
+      path = headed(->(number, page) { "Chapter #{number} | #{page}" }, heading: ->(_number) { "" }, sizes: [ 14, 14, 14, 14, 14 ])
+
+      expect { read(path) }.to refusal("no_chapters")
+    end
+
+    it "keeps every real heading when the chapters are one or two pages long" do
+      headings = [
+        ->(number) { "Chapter #{number}" }, ->(number) { "Chapter #{%w[ One Two Three Four Five ].index(number) + 1}: Day #{%w[ One Two Three Four Five ].index(number) + 1}" }
+      ]
+
+      headings.product([ [ 1, 1, 1, 1, 1 ], [ 5, 5, 5, 5, 5 ] ]).each do |heading, sizes|
+        path = headed(->(_number, page) { page.to_s }, heading: heading, sizes: sizes, opening_page: true)
+
+        expect(titles(path)).to eq(%w[ One Two Three Four Five ].map(&heading))
+      end
+    end
+
+    it "keeps the headings of short parts that each start again at chapter 1" do
+      numbered = [ "Chapter 1", "Chapter 2", "Chapter 1", "Chapter 2", "Chapter 1", "Chapter 1" ]
+      chapters = numbered.map { |title| { title: title, body: "Alice sat by her sister." } }
+
+      expect(titles(build_pdf(chapters: chapters, padding: 1))).to eq(numbered)
+    end
+  end
+
   describe "reading the text as prose" do
     let(:book) do
       chapters = [
