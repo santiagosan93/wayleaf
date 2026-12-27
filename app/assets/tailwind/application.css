@@ -20,3 +20,13 @@
 
   --container-page: 1080px;
 }
+
+@layer base {
+  @media (pointer: coarse) {
+    input:not([type="checkbox"], [type="radio"], [type="file"], [type="submit"], [type="button"], [type="reset"]),
+    select,
+    textarea {
+      font-size: 16px;
+    }
+  }
+}
