@@ -20,6 +20,8 @@ module Pdf
     WORD_GAP = 0.15
     WIDEST_LETTER_SPACING = 0.5
     LETTER = /\A[[:alpha:]]/
+    CAPITAL = /\A[^[:alnum:]]*[[:upper:]][[:space:]]*\z/
+    CAPITAL_HEIGHT = 0.7
     Piece = Struct.new(:text, :x, :y, :endx, :size, :word_gap)
 
     class Refused < StandardError; end
@@ -113,7 +115,7 @@ module Pdf
         receiver = Receiver.new(@limits)
         page.walk(receiver)
         glyphs = receiver.runs(merge: false, skip_overlapping: false)
-        lines = rows(pieces(glyphs)).map { |row| line(row) }.reject { |text, *| text.empty? }
+        lines = rows(seat_dropped_capitals(pieces(glyphs))).map { |row| line(row) }.reject { |text, *| text.empty? }
 
         @line_count += lines.size
         @text_chars += lines.sum { |text, *| text.length }
@@ -172,6 +174,27 @@ module Pdf
       def piece(glyphs, word_gap)
         first = glyphs.first
         Piece.new(glyphs.map(&:text).join, first.x, first.y, glyphs.last.endx, first.font_size, word_gap)
+      end
+
+      def seat_dropped_capitals(pieces)
+        capitals = pieces.select { |piece| CAPITAL.match?(piece.text) }
+
+        capitals.reduce(pieces) do |seated, capital|
+          beside = seated.select { |piece| beside?(capital, piece) }
+          opening, *wrapped = beside.sort_by { |piece| [ -piece.y, piece.x ] }.uniq(&:y)
+          next seated unless opening && opening.y - capital.y >= opening.size
+
+          new_word = opening.x - (wrapped.map(&:x).min || capital.endx) > opening.word_gap
+          opening.text = [ capital.text, opening.text ].join(new_word ? " " : "")
+          [ opening, *wrapped ].each { |piece| piece.x = capital.x }
+          seated.reject { |piece| piece.equal?(capital) }
+        end
+      end
+
+      def beside?(capital, piece)
+        rise = piece.y - capital.y
+        highest = (capital.size - piece.size) * CAPITAL_HEIGHT + piece.size * 0.5
+        rise.between?(piece.size * -0.5, highest) && piece.x > capital.x && piece.x - capital.endx <= piece.size
       end
 
       def rows(pieces)

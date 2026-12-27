@@ -74,6 +74,7 @@ RSpec.describe Pdf::Extraction do
 
     it "keeps its opening quote" do
       expect(lines(dropped('"W', "ho are you?"))).to eq(expected('"Who are you?'))
+      expect(lines("#{dropped("W", "ho are you?")} /F1 11 Tf 1 0 0 1 36 500 Tm (\") Tj")).to eq(expected('"Who are you?'))
     end
 
     it "leaves the paragraph it opens in one piece" do
