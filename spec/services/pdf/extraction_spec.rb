@@ -41,16 +41,16 @@ RSpec.describe Pdf::Extraction do
   end
 
   describe "a dropped capital" do
-    def dropped(capital, opening, covers: 3, indent: 0, padding: 2, at: 40)
+    def dropped(capital, opening, covers: 3, indent: 0, padding: 2)
       size = ((covers - 1) * 14 + 8) / 0.7
       width = Prawn::Document.new.width_of(capital, size: size)
       wrapped = [ opening, *Array.new(covers - 1) { |index| "wrapped line #{index + 2} goes on" } ]
 
       drawn = wrapped.each_with_index.map do |text, index|
-        "/F1 11 Tf 1 0 0 1 #{at + width + padding + (index.zero? ? indent : 0)} #{500 - index * 14} Tm (#{text}) Tj"
+        "/F1 11 Tf 1 0 0 1 #{40 + width + padding + (index.zero? ? indent : 0)} #{500 - index * 14} Tm (#{text}) Tj"
       end
 
-      [ "/F1 #{size} Tf 1 0 0 1 #{at} #{500 - (covers - 1) * 14} Tm (#{capital}) Tj", *drawn, "/F1 11 Tf 1 0 0 1 40 #{500 - covers * 14} Tm (and back at the margin.) Tj" ].join(" ")
+      [ "/F1 #{size} Tf 1 0 0 1 40 #{500 - (covers - 1) * 14} Tm (#{capital}) Tj", *drawn, "/F1 11 Tf 1 0 0 1 40 #{500 - covers * 14} Tm (and back at the margin.) Tj" ].join(" ")
     end
 
     def expected(opening, covers: 3)

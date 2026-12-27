@@ -22,6 +22,7 @@ module Pdf
     LETTER = /\A[[:alpha:]]/
     CAPITAL = /\A[^[:alnum:]]*[[:upper:]][[:space:]]*\z/
     CAPITAL_HEIGHT = 0.7
+    SMALLEST_DROP = 1.5
     Piece = Struct.new(:text, :x, :y, :endx, :size, :word_gap)
 
     class Refused < StandardError; end
@@ -177,18 +178,19 @@ module Pdf
       end
 
       def seat_dropped_capitals(pieces)
-        capitals = pieces.select { |piece| CAPITAL.match?(piece.text) }
+        smallest = pieces.map(&:size).min
+        capitals = pieces.select { |piece| piece.size > smallest * SMALLEST_DROP && CAPITAL.match?(piece.text) }
+        pieces - capitals.select { |capital| seat(capital, pieces) }
+      end
 
-        capitals.reduce(pieces) do |seated, capital|
-          beside = seated.select { |piece| beside?(capital, piece) }
-          opening, *wrapped = beside.sort_by { |piece| [ -piece.y, piece.x ] }.uniq(&:y)
-          next seated unless opening && opening.y - capital.y >= opening.size
+      def seat(capital, pieces)
+        beside = pieces.select { |piece| beside?(capital, piece) }
+        opening, *wrapped = beside.sort_by { |piece| [ -piece.y, piece.x ] }.uniq(&:y)
+        return unless opening && opening.y - capital.y >= opening.size
 
-          new_word = opening.x - (wrapped.map(&:x).min || capital.endx) > opening.word_gap
-          opening.text = [ capital.text, opening.text ].join(new_word ? " " : "")
-          [ opening, *wrapped ].each { |piece| piece.x = capital.x }
-          seated.reject { |piece| piece.equal?(capital) }
-        end
+        new_word = opening.x - (wrapped.map(&:x).min || capital.endx) > opening.word_gap
+        opening.text = [ capital.text, opening.text ].join(new_word ? " " : "")
+        [ opening, *wrapped ].each { |piece| piece.x = capital.x }
       end
 
       def beside?(capital, piece)

@@ -12,7 +12,7 @@ module Pdf
     end
 
     def self.heading?(line, contents)
-      !contents.include?(line.page) && (Heading.line?(line.text) || Heading.part?(line.text))
+      !contents.include?(line.page) && Heading.any?(line.text)
     end
 
     def self.unlisted(headings, body)
