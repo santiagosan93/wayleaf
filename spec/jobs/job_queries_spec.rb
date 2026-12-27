@@ -114,6 +114,29 @@ RSpec.describe "Jobs run the same number of queries however many records they re
     expect_same_queries("Packs::Broadcast.call", -> { Packs::Broadcast.call(ChapterPack.find(pack.id)) }) { add_groups }
   end
 
+  def add_later_chapters
+    (4..9).each { |position| book.chapters.create!(position: position, title: "Chapter #{position}", text: "They flew on.") }
+  end
+
+  def record_made
+    -> do
+      pack.reload.update_columns(made_at: nil)
+      Packs::ChapterLocks.record_made(ChapterPack.find(pack.id))
+    end
+  end
+
+  it "records a pack as made and sends the opened row, for more groups" do
+    expect_same_queries("Packs::ChapterLocks.record_made", record_made) { add_groups }
+    expect(broadcasts(ReadingGroup.last.to_gid_param).last).to include("Make pack")
+  end
+
+  it "records a pack as made, with more chapters and made packs" do
+    expect_same_queries("Packs::ChapterLocks.record_made", record_made) do
+      add_later_chapters
+      mark_made(book.chapters.find_by!(position: 5))
+    end
+  end
+
   def being_made
     pack.update!(scene_plan: nil, requested_sections: ActivitySection.keys)
     pack.keep_working!

@@ -1,0 +1,9 @@
+%div{data: {stream_catch_up_target: "list"}}
+  %p.mb-4.rounded-panel.bg-soft.px-5.py-3.text-sm.text-accent
+    Start with chapter 1. Choose what goes in each pack under "What goes in a pack", then make the first pack.
+    - if list.states.value?(:locked)
+      Two chapters are open at a time, and the next one opens once a pack is made.
+    %strong.mt-1.block.font-semibold A pack takes about 5 minutes to make. You can leave this page and come back.
+  %ol.overflow-hidden.rounded-panel.border.border-line.bg-surface
+    - list.chapters.each do |chapter|
+      = render "reading_groups/chapter", reading_group: list.reading_group, chapter: chapter, state: list.states.fetch(chapter.id), step: list.steps[chapter.id], outage_reason: list.outage_reasons[chapter.id]

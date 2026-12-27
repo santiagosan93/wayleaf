@@ -28,12 +28,15 @@ RSpec.describe "Making a pack" do
     post reading_group_chapter_pack_path(group, chapter_record)
   end
 
-  it "offers Make pack on every chapter that has none" do
+  it "offers Make pack on the first two chapters and locks the third" do
     open_group(mia)
 
-    book.chapters.each do |each|
+    book.chapters.first(2).each do |each|
       expect(row(each).css("button").map { |button| button.text.squish }).to eq([ "Make pack" ])
     end
+
+    expect(row(book.chapters.third).css("button")).to be_empty
+    expect(row(book.chapters.third).text).to include("Locked")
 
     expect(response.body).not_to include("isn't switched on yet")
   end

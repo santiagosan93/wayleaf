@@ -112,7 +112,8 @@ begin
   check(out, "chapter 1 is #{rows.first[1].inspect}", rows.first[1].start_with?("Chapter I."))
   check(out, "exactly one 'Start here' hint, on chapter 1", page.all("li[id^='chapter_'] span", text: "Start here").size == 1 && page.find("li[id^='chapter_']:first-child").has_text?("Start here"))
   offered = page.all("li[id^='chapter_'] button:not([disabled])", text: "Make pack").size
-  check(out, "17 'Make pack' buttons, one per chapter, saw #{offered}", offered == 17)
+  locked = page.all("li[id^='chapter_'] p", text: "Locked").size
+  check(out, "2 'Make pack' buttons and 15 locked chapters, saw #{offered} and #{locked}", offered == 2 && locked == 15)
   check(out, "all six section checkboxes ticked on a new group", page.all("input[name='reading_group[sections][]'][type=checkbox]:checked").size == 6)
   mia_id = psql(database_url, "select id from reading_groups where name = 'Bedtime with Mia'")
   check(out, "Mia saved as 4 to 5, everyone", psql(database_url, "select age_range||'/'||score_mode from reading_groups where id = #{mia_id}") == "4_5/everyone")

@@ -13,5 +13,6 @@ class EnsureSectionJob < ApplicationJob
     pack = ChapterPack.find(pack_id)
     Packs::WriteSection.call(pack, key)
     Packs::Outage.show_progress(pack)
+    Packs::ChapterLocks.record_made(pack)
   end
 end

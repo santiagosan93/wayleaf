@@ -52,6 +52,10 @@ _Avoid_: Section, part, episode
 The printable PDF for one **Chapter** and one **Age range**, opening with the **Reading guide** and followed by the kids' pages from the chosen **Activity sections**.
 _Avoid_: Chapter pack, printout, worksheet, kit
 
+**Locked chapter**:
+A **Chapter** whose **Pack** can't be made yet for a **Reading group**. Two chapters that still need a pack are open at a time: any being made come first, then the earliest in the **Chapter list**. The others that need one are locked. A chapter whose pack is ready for the group doesn't count as one of the two, and a chapter whose pack was made before is never locked.
+_Avoid_: Disabled chapter, unavailable chapter
+
 **Activity section**:
 One of six groups of activities (Before reading, During reading, After reading, Thinking and talking, Making, Play) that a **Grown-up** includes in a **Pack** whole or not at all.
 _Avoid_: Category, activity type, module

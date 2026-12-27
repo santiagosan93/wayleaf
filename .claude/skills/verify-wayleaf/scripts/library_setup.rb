@@ -9,9 +9,9 @@ module LibrarySetup
     page.assert_text("Your library")
   end
 
-  def self.shelf_sql(gutenberg_id)
+  def self.shelf_sql(gutenberg_id, uid: ENV.fetch("WAYLEAF_FAKE_GOOGLE_UID", "fake-google-uid"))
     "select gb.id from grown_up_books gb join books b on b.id = gb.book_id join grown_ups g on g.id = gb.grown_up_id " \
-      "where b.gutenberg_id = #{gutenberg_id} and b.chapters_approved_at is not null and g.google_uid = '#{ENV.fetch("WAYLEAF_FAKE_GOOGLE_UID", "fake-google-uid")}'"
+      "where b.gutenberg_id = #{gutenberg_id} and b.chapters_approved_at is not null and g.google_uid = '#{uid}'"
   end
 
   def self.upload(page, file, title, keep: //)

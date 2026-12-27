@@ -1,6 +1,6 @@
 module Packs
   class Request
-    STARTABLE = %i[ missing out_of_service ].freeze
+    NEVER_STARTED = %i[ unavailable locked ].freeze
 
     def self.call(reading_group, chapter)
       new(reading_group, chapter).call
@@ -12,7 +12,8 @@ module Packs
     end
 
     def call
-      return :unavailable if Status.of(@reading_group, @chapter) == :unavailable
+      shown = Status.of(@reading_group, @chapter)
+      return shown if NEVER_STARTED.include?(shown)
 
       pack = pack_of_a_book_that_stays
       return :removed unless pack
@@ -22,7 +23,7 @@ module Packs
       outcome = pack.with_lock do
         pack.request_sections!(sections)
         state = pack.state_for(sections)
-        next state unless STARTABLE.include?(state)
+        next state unless Status::STARTABLE.include?(state)
 
         pack.start_working!
         :started

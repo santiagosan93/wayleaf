@@ -1,7 +1,7 @@
 %li.flex.flex-wrap.items-center.gap-x-4.gap-y-2.border-b.border-line.px-5.py-3.last:border-b-0{id: dom_id(chapter)}
   %span.w-8.shrink-0.text-right.text-sm.text-muted= chapter.position
   .min-w-0.flex-1.basis-48
-    %p.font-medium
+    %p.break-words.font-medium
       = chapter.title
       - if chapter.position == 1
         %span.ml-2.rounded-full.bg-soft.px-2.py-0.5.align-middle.text-xs.font-medium.text-accent Start here
@@ -25,6 +25,10 @@
         Making your pack…
     - when :unavailable
       %span.text-sm.text-muted This chapter can't be made.
+    - when :locked
+      %p.text-sm.text-muted.sm:text-right
+        %span.block.font-medium Locked
+        %span.block.text-xs Opens as other packs are made
     - else
       = button_to "Make pack", reading_group_chapter_pack_path(reading_group, chapter), class: "cursor-pointer rounded-panel border border-line bg-surface px-3 py-1.5 text-sm font-medium", aria: {label: "Make pack for #{chapter.title}"}, data: {submit_once_target: "button"}, form: {data: {controller: "submit-once", action: "turbo:submit-start->submit-once#disable turbo:submit-end->submit-once#fail pageshow@window->submit-once#restore", submit_once_busy_text_value: "Starting…"}}
   - if state == :making

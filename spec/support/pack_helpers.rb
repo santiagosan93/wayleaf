@@ -14,12 +14,20 @@ module PackHelpers
 
   PACK_JOBS = [ MakePackJob, EnsureSheetJob, EnsurePictureJob, EnsureSectionJob ].freeze
 
+  def make_jobs
+    enqueued_jobs.select { |job| job["job_class"] == "MakePackJob" }
+  end
+
   def drain_jobs
     perform_enqueued_jobs(only: PACK_JOBS) { block_given? ? yield : perform_enqueued_jobs(only: PACK_JOBS) }
   end
 
   def pack_for(chapter, age_range = "4_5")
     ChapterPack.find_by!(chapter: chapter, age_range: age_range)
+  end
+
+  def mark_made(chapter, age_range: "4_5")
+    ChapterPack.for(chapter, age_range).update_columns(made_at: Time.current)
   end
 
   def making_pack(chapter, age_range: "4_5")

@@ -76,7 +76,8 @@ RSpec.describe "Reading groups" do
       expect(page.css("ol li").map { |item| item.at_css("p.font-medium").text.squish }).to eq([ "Chapter I Start here", "Chapter II", "Chapter III" ])
       expect(page.css("ol li p.truncate").map(&:text)).to all(eq("Once upon a time."))
       expect(response.body.scan("Start here").size).to eq(1)
-      expect(page.css("ol li button").map { |button| button.text.squish }).to eq([ "Make pack" ] * 3)
+      expect(page.css("ol li button").map { |button| button.text.squish }).to eq([ "Make pack" ] * 2)
+      expect(page.css("ol li").last.text.squish).to include("Locked")
       expect(page.css("input[type=checkbox][name='reading_group[sections][]']").map { |box| box["id"] }).to eq(ActivitySection.keys.map { |key| "section_#{key}" })
       expect(page.css("input[type=checkbox][checked]").size).to eq(6)
     end
@@ -447,6 +448,7 @@ RSpec.describe "Reading groups" do
         [ -> { post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Sneaky", age_range: "4_5" } } }, book_gone ],
         [ -> { get reading_group_path(group) }, group_gone ],
         [ -> { get edit_reading_group_path(group) }, group_gone ],
+        [ -> { get reading_group_chapter_list_path(group) }, group_gone ],
         [ -> { patch reading_group_path(group), params: { reading_group: { name: "Mine now" } } }, group_gone ],
         [ -> { delete reading_group_path(group) }, group_gone ],
         [ -> { delete grown_up_book_path(shelf) }, book_gone ]

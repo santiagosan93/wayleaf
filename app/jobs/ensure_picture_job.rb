@@ -13,5 +13,6 @@ class EnsurePictureJob < ApplicationJob
     pack = ChapterPack.find(pack_id)
     Packs::DrawPicture.call(pack, position)
     Packs::Outage.show_progress(pack)
+    Packs::ChapterLocks.record_made(pack)
   end
 end

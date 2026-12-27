@@ -8,6 +8,7 @@ class ChapterPack < ApplicationRecord
   validates :age_range, inclusion: { in: AgeRange.keys }, uniqueness: { scope: :chapter_id }
 
   scope :planned, -> { where.not(scene_plan: nil) }
+  scope :made, -> { where.not(made_at: nil) }
 
   def self.for(chapter, age_range)
     now = Time.current
@@ -77,11 +78,24 @@ class ChapterPack < ApplicationRecord
   end
 
   def request_sections!(keys)
+    mark_made_if_finished
     update_columns(requested_sections: ActivitySection.keys & (requested_sections | keys))
+  end
+
+  def made?
+    made_at.present?
+  end
+
+  def record_made!
+    with_lock { mark_made_if_finished }
   end
 
   def being_worked_on?
     updated_at > WORKING_FOR.ago
+  end
+
+  def being_made?
+    being_worked_on? && !out_of_service?
   end
 
   def keep_working!
@@ -94,7 +108,7 @@ class ChapterPack < ApplicationRecord
 
   def stop_for_outage!(reason)
     with_lock do
-      next false if out_of_service? || !being_worked_on?
+      next false unless being_made?
 
       update_columns(out_of_service_at: Time.current, out_of_service_reason: reason)
       true
@@ -128,6 +142,12 @@ class ChapterPack < ApplicationRecord
   end
 
   private
+
+    def mark_made_if_finished
+      return false if made? || !finished?
+
+      update_columns(made_at: Time.current)
+    end
 
     def requested?(keys)
       (keys - requested_sections).empty?
