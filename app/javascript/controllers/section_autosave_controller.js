@@ -9,12 +9,22 @@ export default class extends Controller {
     this.saved = new Map(this.boxTargets.map((box) => [box.value, box.checked]))
     this.wanted = new Map()
     this.sending = false
+    this.unsavedSinceSubmit = false
   }
 
   queue({ target, params }) {
     this.messageTarget.hidden = true
+    this.unsavedSinceSubmit = true
     this.wanted.set(target.value, { on: target.checked, url: params.url })
     this.drain()
+  }
+
+  markSubmit() {
+    this.unsavedSinceSubmit = this.sending
+  }
+
+  keep(event) {
+    if (this.unsavedSinceSubmit && event.target === this.element) event.preventDefault()
   }
 
   async drain() {

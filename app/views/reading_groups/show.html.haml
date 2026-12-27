@@ -31,7 +31,7 @@
   %aside.min-w-0.rounded-panel.border.border-line.bg-surface.p-5
     %h2.font-heading.text-lg.font-semibold What goes in a pack
     %p.mt-1.text-sm.text-muted Tick the parts you want. This group remembers your choice.
-    = form_with model: @reading_group, class: "mt-4", data: {controller: "section-autosave", section_autosave_token_value: form_authenticity_token, catch_up_keep: true} do |form|
+    = form_with model: @reading_group, class: "mt-4", data: {controller: "section-autosave", section_autosave_token_value: form_authenticity_token, catch_up_keep: true, action: "turbo:submit-start@window->section-autosave#markSubmit turbo:before-morph-element@window->section-autosave#keep"} do |form|
       = hidden_field_tag "reading_group[sections][]", "", id: nil
       - ([ "" ] + @reading_group.sections).each do |key|
         = hidden_field_tag "opened[sections][]", key, id: nil
