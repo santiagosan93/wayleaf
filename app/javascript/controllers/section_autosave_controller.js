@@ -40,6 +40,7 @@ export default class extends Controller {
         this.saved.set(key, on)
       } else if (response?.type === "opaqueredirect") {
         this.wanted.clear()
+        this.unsavedSinceSubmit = false
         Turbo.visit(window.location.href, { action: "replace" })
         break
       } else {
