@@ -94,7 +94,7 @@ begin
   failing.each do |name, how|
     2.times do |round|
       page.visit("/books/new")
-      page.attach_file("epub", file, make_visible: true)
+      page.attach_file("book_file", file, make_visible: true)
       page.assert_text("Check the chapters of Failing approval")
       book = page.current_path[/\d+/]
       suggested, *, last = q("select id from chapters where book_id = #{book} order by position").split

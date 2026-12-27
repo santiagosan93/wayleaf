@@ -34,7 +34,6 @@ Wayleaf starts with parents who read to their kids at home. Classrooms and teach
 
 ## Planned later
 
-- Upload a PDF book.
 - Put kids of different ages in one reading group.
 - Add tools for teachers and classrooms.
 

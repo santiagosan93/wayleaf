@@ -16,7 +16,7 @@ module LibrarySetup
 
   def self.upload(page, file, title, keep: //)
     page.visit("/books/new")
-    page.attach_file("epub", File.join(ENV.fetch("BOOKS_DIR"), file), make_visible: true)
+    page.attach_file("book_file", File.join(ENV.fetch("BOOKS_DIR"), file), make_visible: true)
     page.assert_text(/Check the chapters of #{title}|#{title} is in your library\./)
     return unless page.has_button?("Approve chapter list", wait: 0)
 

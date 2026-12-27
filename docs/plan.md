@@ -142,14 +142,33 @@ Throwaway scripts in `tmp/prototypes/pdf/`. They decide between drawing the PDF 
 
 ## PR 7: PDF books and generated covers
 
-- [ ] Depends on: PR 4.
+- [x] Depends on: PR 4.
 - [ ] Files: `app/services/pdf/`, `app/jobs/`, `app/controllers/`, `app/views/books/`, `spec/`.
 - [ ] Change: PDF upload, private to the account like any non-Gutenberg upload. EPUB upload already landed in PR 2. PDF chapters come from the first method that works: bookmarks, then the table of contents, then headings, then Claude. Scanned PDFs are refused with a clear message. A book with no cover of its own gets a generated cover as the last resort, and the Wayleaf placeholder if that fails too.
 - [ ] Result you see: uploading a PDF, checking its chapter list, and seeing its cover in the library.
-- [ ] Unit: specs with small fixture files for a PDF with bookmarks, a PDF without, and a scanned PDF.
+- [x] Unit: specs with small fixture files for a PDF with bookmarks, a PDF without, and a scanned PDF.
 - [ ] Live: in the verify instance, upload one real PDF provided by the owner. Pass if, after the check, it has exactly its real chapters with titles, a book without a cover gets a generated one, and removing an uploaded book deletes it and its files.
-- [ ] Perf: time from upload to chapter list. Record it.
-- [ ] Owner action needed: provide one real PDF. The arena run comparing PDF chapter methods, which product.md promises, happens here once the PDF exists.
+- [x] Perf: time from upload to chapter list. Record it.
+- [x] Owner action needed: provide one real PDF. The arena run comparing PDF chapter methods, which product.md promises, happens here once the PDF exists.
+- First slice, PDF upload (2026-12-26): upload, chapter check and everything after it work for a PDF. Still to build: Claude as the fourth chapter method, and covers (both the one inside a PDF and the generated one). A PDF book shows the Wayleaf placeholder. The unticked boxes above wait for those.
+- How it reads: `pdf-reader` runs in a child process with a 20 s deadline, because it has an unpatched CPU exhaustion advisory (CVE-2026-159134). A file is refused over 50 MB, 1,000 pages, 30 MB of unpacked page data, 500 chapters or 5,000,000 characters. A read that passes the deadline says Wayleaf ran out of time, saves nothing and asks the grown-up to try again or use the EPUB.
+- Unit result: the PDFs are made by Prawn inside the specs (`spec/support/pdf_builder.rb`). *Peter Pan* made into a PDF gives its 17 chapters with every paragraph, from bookmarks and from headings alone.
+- Live result: the owner's PDF (508 pages, 10 MB, nested bookmarks) gave the Prologue, Book One's 12 chapters and Book Two's 10, each matching the file's text letter for letter. Title and contents pages, the two "BOOK" pages, maps, the list of other works and the copyright page opened ticked. Three front notes did not, so the grown-up ticks them. A pack was made with the fake AI, and removing the book deleted its chapters and files.
+- Perf result, in the running app on an M-series Mac, pick to chapter list, 5 runs: the owner's PDF 6.6 s (6.3 to 6.8), with the reading process peaking at about 70 to 80 MB and the web process growing from 215 MB to 358 MB over the five. The *Peter Pan* PDFs about 1.1 s, peaking at 33 MB.
+- Reading fixes (2026-12-27), each with a spec that failed first. Running headers that name a chapter no longer become chapters. A dropped capital opens the right line. Chapters under a bookmark for the whole book are found when other bookmarks stand beside it. A named prologue or epilogue is its own entry. Words set close together in a PDF without stored spaces stay apart. The owner's PDF gave the same titles and text before and after.
+- Checked on 11 public-domain PDFs, 9 from Planet eBook and 2 from Project Gutenberg. *A Christmas Carol*, *Treasure Island* and *The Jungle Book* were refused before and now give their chapters. The dropped capitals that opened chapters in the wrong line are right.
+- Perf again, same Mac and file, 7 runs before and 7 after: 5.8 s and 5.9 s. The reading process still peaks at about 76 MB.
+- Type size as evidence (2026-12-27), with specs that failed first. Some PDFs lost real chapters inside the entry before them. The rule now:
+  - "Chapter 2 The Middle" is a heading when its line is at least 1.15 times the size of the text. At the text's own size the old, stricter rule stands.
+  - A list from headings needs two numbered chapters on two pages. A prologue and an epilogue alone are refused.
+  - When no headings say "chapter", large lines such as "1. The Fox", "IV" or "Two" count, but only if they run 1, 2, 3 with no gap or repeat, each on its own page, over at least a fifth of the book.
+  - Headings replace bookmarks or a contents page only when their numbered chapters fill at least half the book and are at least one and a half times as many as the list's own entries among them. Numbers without the word "chapter" also need the list to have no other entry among them.
+- Checked before and after on 14 public-domain PDFs, two *Peter Pan* PDFs and the owner's PDF: every title and all text are the same as uploaded. With headings alone, *Treasure Island*, *The Time Machine* and *Relativity* were refused before and now give their chapters.
+- Perf with type size, same Mac and file, pick to chapter list in the running app, 9 uploads with the old code and 9 with the new: 5.88 s and 5.89 s. A made-up 400-page PDF with 8,000 heading-like lines was refused in 1.8 s.
+- Known limits of type size: headings at the text's own size, or less than 1.15 times it, still need the strict form. A book with no bookmarks whose named chapters hold large sections numbered straight through gives the sections, not the chapters. A PDF whose headings Wayleaf can't read keeps stray bookmarks as its list.
+- Known limits: when two chapters start on one page and its header names the second, the header is listed as a chapter. Two books in one PDF, each about half of it, can stay one entry each. A book title that runs along the top of only a few nearby pages can stay in the text.
+- Reads at once, on the same 18-core Mac: two or three reads of the owner's PDF each took under 7 s, with the web and reading processes adding up to about 500 MB and 620 MB. With three, another page waited 5 s for a free thread. Heroku has not been measured. A Basic dyno has 512 MB and one shared CPU share, so reads at once are expected to be slower there and to swap from about two. Reading one PDF at a time per process, or reading in a background job, would address that. Neither is built.
+- Method comparison on the owner's PDF, one book only: bookmarks found all 22 chapters. With bookmarks ignored, headings found the same 22 and the Prologue. Its printed contents page has no page numbers, so the contents method found nothing. The order stays.
 
 ## Not proven yet
 

@@ -7,6 +7,11 @@ module OmniauthHelpers
     )
   end
 
+  def sign_in_as(name, email)
+    mock_google_sign_in(name: name, email: email)
+    get "/auth/google_oauth2/callback"
+  end
+
   def mock_failed_google_sign_in
     OmniAuth.config.mock_auth[:google_oauth2] = :invalid_credentials
     OmniAuth.config.logger = Logger.new(nil)

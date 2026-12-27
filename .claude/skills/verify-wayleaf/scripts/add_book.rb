@@ -82,7 +82,7 @@ begin
 
   BOOKS.each do |book|
     alex.visit("/books/new")
-    alex.attach_file("epub", File.join(books_dir, book[:file]), make_visible: true)
+    alex.attach_file("book_file", File.join(books_dir, book[:file]), make_visible: true)
     started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
     alex.assert_text("Check the chapters of #{book[:title]}")
     seconds = (Process.clock_gettime(Process::CLOCK_MONOTONIC) - started).round(2)

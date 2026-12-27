@@ -15,7 +15,7 @@ begin
   LibrarySetup.sign_in(page)
   page.assert_text("Alex Rivera")
   page.visit("/books/new")
-  page.attach_file("epub", File.join(ENV.fetch("BOOKS_DIR"), "gutenberg-16-peter-pan.epub"), make_visible: true)
+  page.attach_file("book_file", File.join(ENV.fetch("BOOKS_DIR"), "gutenberg-16-peter-pan.epub"), make_visible: true)
   page.assert_text("Check the chapters of Peter Pan")
   ids = page.evaluate_script(<<~JS)
     Array.from(document.querySelectorAll("li[id^='chapter_']")).filter((item) => !/^Chapter [IVXL]+\\./.test(item.querySelector("p.font-medium").textContent.trim())).map((item) => item.id)

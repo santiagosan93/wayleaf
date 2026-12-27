@@ -58,4 +58,4 @@ gem "anthropic", "~> 2.12"
 
 gem "webmock", ">= 6.0", group: :test
 
-gem "pdf-reader", "~> 2.16", group: :test
+gem "pdf-reader", "~> 2.17"

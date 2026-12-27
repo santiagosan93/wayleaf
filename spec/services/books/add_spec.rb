@@ -4,8 +4,8 @@ RSpec.describe Books::Add do
   let(:first_grown_up) { create_grown_up }
   let(:second_grown_up) { create_grown_up(name: "Sam Lee", email: "sam@example.com") }
 
-  def add(grown_up, path)
-    described_class.call(grown_up: grown_up, file: uploaded_epub(path))
+  def add(grown_up, path, token: nil)
+    described_class.call(grown_up: grown_up, file: uploaded_epub(path), token: token)
   end
 
   it "stores a new book with its chapters, cover and source file for the uploader" do
@@ -58,6 +58,14 @@ RSpec.describe Books::Add do
     expect(second_grown_up.books).to contain_exactly(second)
   end
 
+  it "answers a resubmitted upload without reading the file again" do
+    path = build_epub(title: "Tiny Tale")
+    first = add(first_grown_up, path, token: "one form").book
+    stub_const("Books::MAX_TEXT_CHARS", 1)
+
+    expect(add(first_grown_up, path, token: "one form").book).to eq(first)
+  end
+
   it "keeps a Standard Ebooks style upload private even though its source cites Gutenberg" do
     book = add(first_grown_up, build_epub(identifier: "https://standardebooks.org/ebooks/x/y", source: "https://www.gutenberg.org/ebooks/26654")).book
 
@@ -74,7 +82,7 @@ RSpec.describe Books::Add do
 
   it "refuses a missing file, storing nothing" do
     expect { described_class.call(grown_up: first_grown_up, file: nil) }
-      .to raise_error(Books::Add::Invalid, "Choose an EPUB file to upload.")
+      .to raise_error(Books::Add::Invalid, "Choose an EPUB or PDF file to upload.")
 
     expect(Book.count).to eq(0)
   end

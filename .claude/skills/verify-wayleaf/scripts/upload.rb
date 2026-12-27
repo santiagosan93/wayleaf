@@ -6,7 +6,7 @@ require_relative "library_setup"
 
 OUT = File.join(ENV.fetch("VERIFY_EVIDENCE"), ARGV.fetch(0, "upload"))
 FILE = File.join(ENV.fetch("VERIFY_DIR"), "upload-twice.epub")
-CHOOSE = "Choose an EPUB to upload"
+CHOOSE = "Choose an EPUB or PDF to upload"
 BACKUP = "Upload the chosen file"
 
 FileUtils.mkdir_p(OUT)
@@ -60,7 +60,7 @@ picked_before_ready = lambda do
   page.visit("/books/new")
   page.assert_text(CHOOSE)
   page.execute_script("window.form = document.querySelector('form[enctype]'); window.place = form.parentElement; form.remove(); form.dataset.controller = ''; place.append(form)")
-  page.attach_file("epub", FILE, make_visible: true)
+  page.attach_file("book_file", FILE, make_visible: true)
   page.execute_script("form.remove(); form.dataset.controller = 'file-upload'; place.append(form)")
   page.assert_selector(:button, BACKUP)
 end
@@ -98,7 +98,7 @@ begin
 
   open_page.call
   page.execute_script("document.querySelector('form[enctype]').addEventListener('submit', (event) => event.preventDefault())")
-  page.attach_file("epub", FILE, make_visible: true)
+  page.attach_file("book_file", FILE, make_visible: true)
   check.call("the button says Uploading… while the file is sent", page.has_text?("Uploading…") && page.has_css?("form[aria-busy=true]"))
 
   failing = {
@@ -111,7 +111,7 @@ begin
       open_page.call
       before = books
       how[:break].call
-      page.attach_file("epub", FILE, make_visible: true)
+      page.attach_file("book_file", FILE, make_visible: true)
       page.has_no_text?(CHOOSE)
       page.has_no_text?("Uploading…")
       page.save_screenshot("#{OUT}/#{name}-#{round + 1}.png")
@@ -119,7 +119,7 @@ begin
       unchanged = books == before
       page.go_back
       open_page.call unless page.has_text?(CHOOSE, wait: 5)
-      page.attach_file("epub", FILE, make_visible: true)
+      page.attach_file("book_file", FILE, make_visible: true)
       check.call("#{name}: nothing is saved, and going back and picking again adds one book (run #{round + 1})", unchanged && landed.call && books == before + 1)
     end
   end
@@ -127,13 +127,13 @@ begin
   before = books
   open_page.call
   page.execute_script("document.querySelector('form[enctype] input[name=authenticity_token]').value = 'stale'")
-  page.attach_file("epub", FILE, make_visible: true)
+  page.attach_file("book_file", FILE, make_visible: true)
   said = page.has_text?("This page was open too long.")
   check.call("stale token: says so, saves nothing and offers the button again", said && page.has_text?(CHOOSE) && books == before)
 
   open_page.call
   page.driver.browser.manage.delete_all_cookies
-  page.attach_file("epub", FILE, make_visible: true)
+  page.attach_file("book_file", FILE, make_visible: true)
   check.call("expired session: lands on sign-in saying so, saves nothing", page.has_text?("You were signed out. Sign in again to carry on.") && books == before)
 ensure
   page.quit

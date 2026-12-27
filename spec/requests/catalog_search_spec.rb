@@ -21,7 +21,7 @@ RSpec.describe "Finding a book in the catalog" do
   end
 
   def upload_box_link
-    gutenberg_link_in("section[h2 = 'Upload an EPUB']")
+    gutenberg_link_in("section[h2 = 'Upload an EPUB or PDF']")
   end
 
   before do
@@ -88,7 +88,7 @@ RSpec.describe "Finding a book in the catalog" do
       expect(link[:rel]).to eq("noopener noreferrer")
     end
 
-    expect(response.body).to include("Choose an EPUB to upload")
+    expect(response.body).to include("Choose an EPUB or PDF to upload")
   end
 
   it "builds Gutenberg's search link from the words typed, escaping special characters" do

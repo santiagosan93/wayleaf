@@ -3,13 +3,8 @@ require "rails_helper"
 RSpec.describe "Uploading hostile EPUBs" do
   let(:svg) { %(<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><script>alert(1)</script><rect width="10" height="10"/></svg>) }
 
-  def sign_in_as(name, email)
-    mock_google_sign_in(name: name, email: email)
-    get "/auth/google_oauth2/callback"
-  end
-
   def upload(path)
-    post books_path, params: { epub: uploaded_epub(path) }
+    post books_path, params: { book_file: uploaded_epub(path) }
   end
 
   it "keeps the search page and both libraries working after an SVG is sent as a cover for a catalog book" do

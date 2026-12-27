@@ -111,7 +111,7 @@ RSpec.describe Epub::Reader do
     end
 
     it "refuses an EPUB whose chapter list is absurdly long" do
-      stub_const("Epub::Reader::MAX_ENTRIES", 2)
+      stub_const("Books::MAX_ENTRIES", 2)
 
       expect { read(build_epub) }.to raise_error(Epub::Unreadable, /too long/)
     end
@@ -327,7 +327,7 @@ RSpec.describe Epub::Reader do
     end
 
     it "refuses a book whose chapters hold too much text in total" do
-      stub_const("Epub::Reader::MAX_TEXT_CHARS", 30)
+      stub_const("Books::MAX_TEXT_CHARS", 30)
 
       expect { read(build_epub) }.to raise_error(Epub::Unreadable, /too much text/)
     end
