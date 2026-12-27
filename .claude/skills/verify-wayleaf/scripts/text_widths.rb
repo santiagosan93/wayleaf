@@ -7,6 +7,8 @@ sub, label, *paths = ARGV
 abort "usage: text_widths.sh <evidence-subdir> <label> [path ...]" unless sub && label
 OUT = File.join(ENV.fetch("VERIFY_EVIDENCE"), sub)
 WIDTHS = [ 375, 768, 1024, 1280 ]
+TOUCH_SCREENS = { 375 => 812, 430 => 932, 844 => 390 }
+MIN_TOUCH_FONT = 16
 MIN_TEXT_WIDTH = 120
 MAX_HEADING_LINES = 6
 SIGN_IN = ENV.fetch("SIGN_IN", "true") == "true"
@@ -62,7 +64,10 @@ MEASURE = <<~JS
     const client = document.documentElement.clientWidth
     const offscreen = [...document.querySelectorAll("a, button, input, select, textarea")].filter(visible)
       .filter((control) => box(control).right > client + 1 || box(control).left < -1).map(name)
-    return { client, scroll: document.documentElement.scrollWidth, headings, squeezed, offscreen, clipped }
+    const notText = ["checkbox", "radio", "file", "submit", "button", "reset"]
+    const fields = [...document.querySelectorAll("input, select, textarea")].filter(visible).filter((field) => !notText.includes(field.type))
+      .map((field) => ({ name: field.name, font: parseFloat(style(field).fontSize) }))
+    return { client, scroll: document.documentElement.scrollWidth, headings, squeezed, offscreen, clipped, fields }
   })()
 JS
 
@@ -96,7 +101,7 @@ begin
     end
   end
 
-  check = lambda do |width, where|
+  check = lambda do |width, where, min_font: 0|
     page.assert_selector("body")
     page.execute_script("document.querySelectorAll('details').forEach((details) => { details.open = true })")
     found = page.evaluate_script(MEASURE)
@@ -108,9 +113,12 @@ begin
     problems << "#{found['squeezed'].size} squeezed text, first #{found['squeezed'].first(5)}" if found["squeezed"].any?
     problems << "off screen #{found['offscreen']}" if found["offscreen"].any?
     problems << "#{found['clipped'].size} clipped text, first #{found['clipped'].first(5)}" if found["clipped"].any?
+    small = found["fields"].select { |field| field["font"] < min_font }
+    problems << "iPhone Safari zooms into text under #{min_font}px #{small}" if small.any?
     failures += 1 if problems.any?
     log(results, "width #{width} #{where} client=#{found['client']} scroll=#{found['scroll']} #{problems.empty? ? 'ok' : "FAIL #{problems.join('; ')}"}")
     log(results, "  headings #{found['headings'].map(&heading).join(' | ')}")
+    log(results, "  text fields #{found['fields'].map { |field| "#{field['name']} #{field['font']}px" }.join(' | ')}") if found["fields"].any?
     page.save_screenshot(File.join(OUT, "#{label}-#{width}-#{where.delete_prefix('/').gsub(/\W+/, '-').then { |name| name.empty? ? 'root' : name }}.png"))
   end
 
@@ -153,6 +161,19 @@ begin
 
     page.visit("/grown_up_books/#{removed_shelf}")
     check.call(width, "flash for a removed book") if flash_shown.call(width, "flash for a removed book", "That book is already out of your library.")
+  end
+
+  page.driver.browser.execute_cdp("Emulation.setTouchEmulationEnabled", enabled: true)
+
+  TOUCH_SCREENS.each do |width, height|
+    page.driver.browser.execute_cdp("Emulation.setDeviceMetricsOverride", width: width, height: height, deviceScaleFactor: 1, mobile: true)
+
+    paths.each do |path|
+      page.visit(path)
+      raise "touch emulation is off" unless page.evaluate_script("matchMedia('(pointer: coarse)').matches")
+
+      check.call(width, "touch #{path}", min_font: MIN_TOUCH_FONT)
+    end
   end
 ensure
   page.quit
