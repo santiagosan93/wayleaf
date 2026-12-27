@@ -245,6 +245,132 @@ RSpec.describe Pdf::Reader do
     end
   end
 
+  describe "headings that only their type size gives away" do
+    def book_of(titles, **options)
+      build_pdf(chapters: titles.map { |title| { title: title, body: "Alice sat by her sister." } }, **options)
+    end
+
+    def stray(*nodes)
+      nodes.map { |title, page| { title: title, page: page } }
+    end
+
+    def with_headers(titles)
+      document = Prawn::Document.new(page_size: "A5", margin: 50)
+
+      titles.each_with_index do |title, index|
+        document.start_new_page unless index.zero?
+        first = document.page_number
+        document.text(title, size: 18)
+        document.text(prose(60, from: index), size: 11)
+        document.repeat((first + 1)..document.page_number, dynamic: true) { document.draw_text(yield(title, document.page_number), at: [ 0, document.bounds.top + 20 ], size: 9) }
+      end
+
+      path = File.join(Dir.mktmpdir, "headed.pdf")
+      document.render_file(path)
+      path
+    end
+
+    def baking(steps, apart: false)
+      drawn = steps.flat_map { |step| [ { large: step }, prose(3), *(:new_page if apart) ] }
+      [ { title: "The Picnic", body: "They packed the basket." }, { title: "Baking Day", paragraphs: [ prose(6), *drawn, prose(6) ] }, { title: "Home Again", body: "It was late." } ]
+    end
+
+    let(:steps) { [ "1. Mix the Flour", "2. Beat the Eggs", "3. Warm the Oven", "4. Bake the Cake", "5. Eat It" ] }
+
+    it "finds chapters whose name follows the number with only a space between" do
+      [ [ "Chapter 1 The Beginning", "Chapter 2 The Middle", "Chapter 3 The End" ], [ "Chapter 1", "Chapter 2 The Middle", "Chapter 3" ],
+        [ "Chapter One The Beginning", "Chapter Two “Who?”", "Chapter Three 1912 and After" ], [ "Chapter I, The Fox", "Chapter II, The Hen" ] ].each do |titles|
+        expect(titles(book_of(titles))).to eq(titles)
+      end
+    end
+
+    it "joins such a heading when it wraps, and drops its running header" do
+      wrapped = [ 1, 2 ].map { |number| "Chapter #{number} In Which the Very Long Name of the Chapter Wraps" }
+      expect(titles(book_of(wrapped))).to eq(wrapped)
+
+      path = with_headers([ "Chapter 1 The Beginning", "Chapter 2 The Middle", "Chapter 3 The End" ]) { |title, page| "#{title.upcase} #{page}" }
+      expect(titles(path)).to eq([ "Chapter 1 The Beginning", "Chapter 2 The Middle", "Chapter 3 The End" ])
+    end
+
+    it "doesn't take a sentence in the text's own size for one" do
+      sentences = [ "Chapter 2 The Middle was the one he liked best.", "1. The Fox was first on his list.", "2. The Hen came next." ]
+      chapters = [ 1, 2, 3 ].map { |number| { title: "Chapter #{number}", paragraphs: [ prose(8), *sentences, prose(8) ] } }
+
+      expect(titles(build_pdf(chapters: chapters))).to eq([ "Chapter 1", "Chapter 2", "Chapter 3" ])
+    end
+
+    it "finds numbered chapters that never say the word chapter" do
+      [ [ "1. The Fox", "2. The Hen" ], [ "1 The Fox", "2 The Hen", "3 The Owl", "4 The Bee" ], [ "I. The Fox", "II. The Hen", "III. The Owl" ], [ "One: The Fox", "Two: The Hen" ],
+        [ "1. The Fox", "2. The Hen", "3. The Owl", "4. The Bee" ], %w[ I II III IV ], %w[ One Two Three ] ].each do |chapters|
+        expect(titles(book_of([ "Prologue", *chapters, "Epilogue" ]))).to eq([ "Prologue", *chapters, "Epilogue" ])
+        expect(titles(book_of(chapters))).to eq(chapters)
+      end
+    end
+
+    it "keeps the parts of such a book, whether the numbers carry on or start again" do
+      expect(titles(book_of([ "Part One", "1. The Fox", "2. The Hen", "Part Two", "3. The Owl" ]))).to eq([ "Part One", "1. The Fox", "2. The Hen", "Part Two", "3. The Owl" ])
+      expect(titles(book_of([ "Part One", "1", "2", "Part Two", "1", "2" ]))).to eq([ "Part One", "Part One, 1", "Part One, 2", "Part Two", "Part Two, 1", "Part Two, 2" ])
+      expect(titles(book_of([ "Part One\n1. The Fox", "2. The Hen" ]))).to eq([ "Part One", "1. The Fox", "2. The Hen" ])
+    end
+
+    it "passes over an author's initials on the title page" do
+      expect(titles(book_of([ "L. Frank Baum", "1. The Fox", "2. The Hen", "3. The Owl" ]))).to eq([ "Opening pages", "1. The Fox", "2. The Hen", "3. The Owl" ])
+    end
+
+    it "refuses a book where a prologue and an epilogue are all it finds" do
+      expect { read(book_of([ "Prologue", "The Fox", "The Hen", "Epilogue" ])) }.to refusal("no_chapters")
+    end
+
+    it "refuses numbers that skip, start again or stand together, rather than guess" do
+      [ [ "1. The Fox", "2. The Hen", "4. The Bee" ], [ "The Fox", "1. Morning", "2. Night", "The Hen", "1. Morning", "2. Night" ], [ "12 May", "13 May", "1912" ] ].each do |titles|
+        expect { read(book_of([ "Prologue", *titles, "Epilogue" ])) }.to refusal("no_chapters")
+      end
+
+      expect { read(build_pdf(chapters: baking(steps))) }.to refusal("no_chapters")
+    end
+
+    it "passes over bookmarks that miss the chapters the headings show" do
+      chapters = [ "Chapter 1", "Chapter 2", "Chapter 3" ]
+      expect(titles(book_of(chapters, bookmarks: stray([ "Start of book", 1 ], [ "Reading group guide", 3 ])))).to eq(chapters)
+
+      numbered = [ "1. The Fox", "2. The Hen", "3. The Owl", "4. The Bee" ]
+      expect(titles(book_of([ *numbered, "Reading group guide" ], bookmarks: stray([ "Start of book", 1 ], [ "Reading group guide", 5 ])))).to eq(numbered)
+    end
+
+    it "passes over a contents page that misses the chapters the headings show" do
+      front = [ { title: "Contents", paragraphs: [ "The Island Itself . . . . . 3", "Questions for Your Class . . . . . 8" ] }, { title: "About This Copy", body: "It was typed by hand." }, { title: "The Island Itself", body: "Here it is." } ]
+      chapters = [ *Array.new(4) { |index| { title: "Chapter #{index + 1}", body: "Alice sat." } }, { title: "Questions for Your Class", body: "What did you think?" } ]
+
+      expect(titles(build_pdf(front: front, chapters: chapters, padding: 2))).to eq([ "Opening pages", "Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4" ])
+    end
+
+    describe "in a book whose bookmarks list every chapter" do
+      it "keeps the bookmarks when one line of the text is large" do
+        [ "Chapter 4 The Secret", "Chapter 9", "1912", "12 May 1912", "7 Fox Lane" ].each do |line|
+          chapters = PdfBuilder::DEFAULT_CHAPTERS.map { |chapter| { title: chapter[:title], paragraphs: [ prose(6), { large: line }, prose(6) ] } }
+
+          expect(titles(build_pdf(chapters: chapters, bookmarks: true))).to eq(chapter_titles)
+        end
+      end
+
+      it "keeps them over a recipe, on one page or a page for each step" do
+        expect(titles(build_pdf(chapters: baking(steps), bookmarks: true, padding: 30))).to eq([ "The Picnic", "Baking Day", "Home Again" ])
+        expect(titles(build_pdf(chapters: baking(steps, apart: true), bookmarks: true, padding: 60))).to eq([ "The Picnic", "Baking Day", "Home Again" ])
+      end
+
+      it "keeps them over numbered sections inside the chapters, whether the numbers carry on or start again" do
+        [ ->(chapter, section) { (chapter * 3) + section }, ->(_chapter, section) { section } ].each do |numbering|
+          chapters = named.each_with_index.map do |chapter, index|
+            sections = (1..3).flat_map { |section| [ { large: "#{numbering.call(index, section)}. A Section" }, prose(20) ] }
+            { title: chapter[:title], paragraphs: [ prose(4), *sections ] }
+          end
+
+          expect(titles(build_pdf(chapters: chapters, bookmarks: true))).to eq(named.pluck(:title))
+        end
+      end
+    end
+  end
+
   describe "running headers that name the chapter" do
     let(:paddings) { [ 1, 5, 14, 5, 1 ] }
     let(:numbers) { %w[ One Two Three Four Five ] }

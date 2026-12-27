@@ -89,7 +89,16 @@ class PdfBuilder
         document.move_down(24)
       end
 
-      paragraphs(entry).each { |paragraph| document.text(paragraph, size: 11, indent_paragraphs: 18, leading: 2) }
+      paragraphs(entry).each { |paragraph| draw_paragraph(document, paragraph) }
+    end
+
+    def draw_paragraph(document, paragraph)
+      return document.start_new_page if paragraph == :new_page
+      return document.text(paragraph, size: 11, indent_paragraphs: 18, leading: 2) unless paragraph.is_a?(Hash)
+
+      document.move_down(12)
+      document.text(paragraph[:large], size: 16)
+      document.move_down(12)
     end
 
     def paragraphs(entry)
