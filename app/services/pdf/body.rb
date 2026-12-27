@@ -20,7 +20,7 @@ module Pdf
     end
 
     def heading_continues?(heading, line)
-      heading.page == line.page && heading.size > @text_size + 1 && (heading.size - line.size).abs < 0.5 && !Heading.line?(line.text, large: line.large)
+      heading.page == line.page && heading.size > @text_size + 1 && (heading.size - line.size).abs < 0.5 && !heading?(line)
     end
 
     def lines_on(page)
@@ -119,8 +119,8 @@ module Pdf
       def opens_paragraph?(previous, line)
         return true unless previous
         return false if Prose.broken_word?(previous.text)
-        return false if heading?(previous) && heading_continues?(previous, line)
-        return true if heading?(previous) || heading?(line) || (previous.size - line.size).abs > 1
+        return !heading_continues?(previous, line) if heading?(previous)
+        return true if heading?(line) || (previous.size - line.size).abs > 1
         return true if indented_after?(previous, line)
 
         if previous.page == line.page

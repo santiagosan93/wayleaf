@@ -70,7 +70,7 @@ module Pdf
       end
 
       def chapter_name(line)
-        Heading.key(line.text.gsub(/\d/, "")) if line.large && Heading.number_line?(line.text)
+        Heading.key(line.text.gsub(/\d/, "")) if Heading.number_line?(line.text, large: line.large)
       end
 
       def folio(text)

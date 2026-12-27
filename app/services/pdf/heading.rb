@@ -1,8 +1,9 @@
 module Pdf
   module Heading
-    UNITS = "one|two|three|four|five|six|seven|eight|nine".freeze
-    NUMBER_WORDS = "(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:[ -](?:#{UNITS}))?|" \
-      "ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|#{UNITS}".freeze
+    UNITS = %w[ one two three four five six seven eight nine ].freeze
+    TEENS = %w[ ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen ].freeze
+    TENS = %w[ twenty thirty forty fifty sixty seventy eighty ninety ].freeze
+    NUMBER_WORDS = "(?:#{TENS.join("|")})(?:[ -](?:#{UNITS.join("|")}))?|#{[ *TEENS, *UNITS ].join("|")}".freeze
     NUMBER = "(?:\\d{1,3}|[ivxlc]+|#{NUMBER_WORDS})".freeze
     CHAPTER = /\Achapter[[:space:]]+#{NUMBER}\b/i
     NAME_AFTER_MARK = "[[:space:]]*[.:—–-][[:space:]]*[[:upper:]\\d“\"'‘].*(?<![.,;])".freeze
@@ -15,7 +16,7 @@ module Pdf
     NAME_AFTER_SPACE = /\A,?[[:space:]]+[^[:lower:][:space:]]/
     NAME_AFTER_NUMBER = /\A(?!(?i:chapter)\b|[[:upper:]]\.)[^[:lower:]]/
     LARGER_THAN_TEXT = 1.15
-    LEADER = /(?:\.[[:space:]]?){2,}[[:space:]]*\d+\z/
+    LEADER = /\.[[:space:]]?\.[[:space:]]*\d+\z/
     MAX_LENGTH = 90
 
     def self.line?(text, large: false)
@@ -37,8 +38,8 @@ module Pdf
       line?(text, large: large) || part?(text)
     end
 
-    def self.number_line?(text)
-      return false if text.length > MAX_LENGTH || LEADER.match?(text) || CHAPTER.match?(text)
+    def self.number_line?(text, large:)
+      return false if !large || text.length > MAX_LENGTH || LEADER.match?(text) || CHAPTER.match?(text)
 
       BARE.match?(text) || NUMBERING.match(text)&.post_match&.match?(NAME_AFTER_NUMBER) || false
     end

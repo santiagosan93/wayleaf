@@ -5,27 +5,31 @@ module Pdf
     LISTED = 3
     SPREAD = 0.2
 
-    def self.starts(_document, body)
-      contents = ContentsPage.pages(body).to_set
-      story = body.lines.each_index.reject { |index| contents.include?(body.lines[index].page) }
-      worded = unlisted(story.select { |index| Heading.any?(body.lines[index].text, large: body.lines[index].large) }, body)
+    def self.starts(body)
+      lines = ContentsPage.lines_outside(body)
+      worded = select(lines, body) { |line| Heading.any?(line.text, large: line.large) }
       chapters, others = worded.partition { |index| Heading::CHAPTER.match?(body.lines[index].text) }
 
-      pages(chapters, body).size >= 2 ? starts_at(worded, body) : numbered(story, others, body)
+      page_count(chapters, body) >= 2 ? starts_at(worded, body) : numbered(lines, others, body)
     end
 
-    def self.numbered(story, others, body)
-      found = unlisted(story.select { |index| body.lines[index].large && Heading.number_line?(body.lines[index].text) }, body)
+    def self.numbered(lines, others, body)
+      found = select(lines, body) { |line| Heading.number_line?(line.text, large: line.large) }
       chapters = found.drop_while { |index| Numbering.value(body.lines[index].text) != 1 }
       starts = starts_at((others + chapters).sort, body)
       in_order = Numbering.in_order(starts)
 
-      believable = in_order.size >= 2 && in_order.size == chapters.size && pages(chapters, body).size == chapters.size
-      believable && in_order.last.line - in_order.first.line >= body.lines.size * SPREAD ? starts : []
+      return [] if in_order.size < 2 || in_order.size != chapters.size || page_count(chapters, body) != chapters.size
+
+      in_order.last.line - in_order.first.line >= body.lines.size * SPREAD ? starts : []
     end
 
-    def self.pages(indexes, body)
-      indexes.map { |index| body.lines[index].page }.uniq
+    def self.select(lines, body)
+      unlisted(lines.select { |index| yield body.lines[index] }, body)
+    end
+
+    def self.page_count(indexes, body)
+      indexes.map { |index| body.lines[index].page }.uniq.size
     end
 
     def self.starts_at(indexes, body)
@@ -57,6 +61,6 @@ module Pdf
         text.match?(/\A[[:upper:]“"'‘]/) && !text.match?(/[.,;:!?”"’]\z/) && (after.nil? || after.opens_paragraph)
     end
 
-    private_class_method :numbered, :pages, :starts_at, :unlisted, :title, :subtitle?
+    private_class_method :numbered, :select, :page_count, :starts_at, :unlisted, :title, :subtitle?
   end
 end

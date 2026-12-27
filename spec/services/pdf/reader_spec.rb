@@ -9,6 +9,12 @@ RSpec.describe Pdf::Reader do
     read(path).entries.map(&:title)
   end
 
+  def draw_header(document, pages, bottom: false, every: 1, size: 9)
+    height = bottom ? -20 : document.bounds.top + 20
+
+    document.repeat(pages.step(every).to_a, dynamic: true) { document.draw_text(yield(document.page_number), at: [ 0, height ], size: size) }
+  end
+
   def refusal(reason)
     raise_error(Pdf::Unreadable, Pdf::Unreadable::REASONS.fetch(reason))
   end
@@ -262,7 +268,7 @@ RSpec.describe Pdf::Reader do
         first = document.page_number
         document.text(title, size: 18)
         document.text(prose(60, from: index), size: 11)
-        document.repeat((first + 1)..document.page_number, dynamic: true) { document.draw_text(yield(title, document.page_number), at: [ 0, document.bounds.top + 20 ], size: size) }
+        draw_header(document, (first + 1)..document.page_number, size: size) { |page| yield(title, page) }
       end
 
       path = File.join(Dir.mktmpdir, "headed.pdf")
@@ -270,7 +276,7 @@ RSpec.describe Pdf::Reader do
       path
     end
 
-    def baking(steps, apart: false)
+    def baking(apart: false)
       drawn = steps.flat_map { |step| [ { large: step }, prose(3), *(:new_page if apart) ] }
       [ { title: "The Picnic", body: "They packed the basket." }, { title: "Baking Day", paragraphs: [ prose(6), *drawn, prose(6) ] }, { title: "Home Again", body: "It was late." } ]
     end
@@ -316,8 +322,10 @@ RSpec.describe Pdf::Reader do
     it "doesn't take a large running header that starts with the page number for a chapter on every page" do
       path = with_headers([ "1. The Fox", "2. The Hen", "3. The Owl" ], size: 15) { |_title, page| "#{page} The River Book" }
 
-      expect(titles(path)).to eq([ "1. The Fox", "2. The Hen", "3. The Owl" ])
-      expect(read(path).entries.map(&:text).join).not_to include("The River Book")
+      book = read(path)
+
+      expect(book.entries.map(&:title)).to eq([ "1. The Fox", "2. The Hen", "3. The Owl" ])
+      expect(book.entries.map(&:text).join).not_to include("The River Book")
     end
 
     it "passes over an author's initials on the title page" do
@@ -333,7 +341,7 @@ RSpec.describe Pdf::Reader do
         expect { read(book_of([ "Prologue", *titles, "Epilogue" ])) }.to refusal("no_chapters")
       end
 
-      expect { read(build_pdf(chapters: baking(steps))) }.to refusal("no_chapters")
+      expect { read(build_pdf(chapters: baking)) }.to refusal("no_chapters")
     end
 
     it "passes over bookmarks that miss the chapters the headings show" do
@@ -368,8 +376,8 @@ RSpec.describe Pdf::Reader do
       end
 
       it "keeps them over a recipe, on one page or a page for each step" do
-        expect(titles(build_pdf(chapters: baking(steps), bookmarks: true, padding: 30))).to eq([ "The Picnic", "Baking Day", "Home Again" ])
-        expect(titles(build_pdf(chapters: baking(steps, apart: true), bookmarks: true, padding: 30))).to eq([ "The Picnic", "Baking Day", "Home Again" ])
+        expect(titles(build_pdf(chapters: baking, bookmarks: true, padding: 30))).to eq([ "The Picnic", "Baking Day", "Home Again" ])
+        expect(titles(build_pdf(chapters: baking(apart: true), bookmarks: true, padding: 30))).to eq([ "The Picnic", "Baking Day", "Home Again" ])
       end
 
       it "keeps them when one of the stories has numbered chapters of its own" do
@@ -410,12 +418,6 @@ RSpec.describe Pdf::Reader do
       path = File.join(Dir.mktmpdir, "headed.pdf")
       document.render_file(path)
       path
-    end
-
-    def draw_header(document, pages, bottom: false, every: 1, size: 9)
-      height = bottom ? -20 : document.bounds.top + 20
-
-      document.repeat(pages.step(every).to_a, dynamic: true) { document.draw_text(yield(document.page_number), at: [ 0, height ], size: size) }
     end
 
     def story(index, padding)

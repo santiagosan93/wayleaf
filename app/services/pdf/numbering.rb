@@ -1,9 +1,6 @@
 module Pdf
   module Numbering
-    UNITS = Heading::UNITS.split("|").freeze
-    TEENS = %w[ ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen ].freeze
-    TENS = %w[ twenty thirty forty fifty sixty seventy eighty ninety ].freeze
-    WORDS = [ *UNITS, *TEENS, *TENS.product([ "", *UNITS ]).map(&:join) ].freeze
+    WORDS = [ *Heading::UNITS, *Heading::TEENS, *Heading::TENS.product([ "", *Heading::UNITS ]).map(&:join) ].freeze
     ROMAN_TENS = [ "", "x", "xx", "xxx", "xl", "l", "lx", "lxx", "lxxx", "xc", "c", "cx", "cxx", "cxxx", "cxl" ].freeze
     ROMAN_UNITS = [ "", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix" ].freeze
     ROMANS = ROMAN_TENS.product(ROMAN_UNITS).map(&:join).drop(1).freeze

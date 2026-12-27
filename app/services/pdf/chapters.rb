@@ -1,6 +1,5 @@
 module Pdf
   module Chapters
-    LISTS = [ Bookmarks, ContentsPage ].freeze
     CLEARLY_MORE = 1.5
 
     def self.entries(document, body)
@@ -27,8 +26,7 @@ module Pdf
     end
 
     def self.part_lines(body)
-      contents = ContentsPage.pages(body).to_set
-      body.lines.each_index.select { |index| Heading.part?(body.lines[index].text) && !contents.include?(body.lines[index].page) }
+      ContentsPage.lines_outside(body).select { |index| Heading.part?(body.lines[index].text) }
     end
 
     def self.part_before(line, parts, body)
@@ -37,9 +35,11 @@ module Pdf
     end
 
     def self.find(document, body)
-      listed = LISTS.lazy.filter_map { |list| usable(list.starts(document, body), body) }.first
-      headings = usable(Headings.starts(document, body), body)
-      headings && (listed.nil? || misses_chapters?(listed, headings, body)) ? headings : listed
+      listed = usable(Bookmarks.starts(document, body), body) || usable(ContentsPage.starts(body), body)
+      headings = usable(Headings.starts(body), body)
+      return listed || headings unless listed && headings
+
+      misses_chapters?(listed, headings, body) ? headings : listed
     end
 
     def self.misses_chapters?(listed, headings, body)

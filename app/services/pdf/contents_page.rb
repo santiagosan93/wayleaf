@@ -7,7 +7,7 @@ module Pdf
     SEARCHED_PAGES = 40
     MAX_LINE_LENGTH = 200
 
-    def self.starts(_document, body)
+    def self.starts(body)
       contents = pages(body)
       items = contents.flat_map { |page| items_on(body, page) }.first(Books::MAX_ENTRIES + 1)
       offset = offset(items, contents, body)
@@ -23,6 +23,11 @@ module Pdf
 
       following = (first + 1...body.page_count).take_while { |page| mostly_entries?(body, page) }
       [ first, *following ]
+    end
+
+    def self.lines_outside(body)
+      contents = pages(body).to_set
+      body.lines.each_index.reject { |index| contents.include?(body.lines[index].page) }
     end
 
     def self.titled?(body, page)
