@@ -239,7 +239,7 @@ RSpec.describe Pdf::Reader do
     end
 
     it "doesn't take a sentence that starts with the word chapter for a heading" do
-      chapters = [ { title: "Chapter 1", paragraphs: [ "Chapter one of my life was over before it began.", prose(30) ] }, { title: "Chapter 2", paragraphs: [ prose(30) ] } ]
+      chapters = [ { title: "Chapter 1", paragraphs: [ "Chapter one of my life was over before it began.", "Chapter two of it began when I was 12", prose(30) ] }, { title: "Chapter 2", paragraphs: [ prose(30) ] } ]
 
       expect(titles(build_pdf(chapters: chapters))).to eq([ "Chapter 1", "Chapter 2" ])
     end
@@ -271,6 +271,8 @@ RSpec.describe Pdf::Reader do
         document.go_to_page(page)
         document.draw_text(yield(page), at: [ 0, height ], size: size)
       end
+
+      document.go_to_page(document.page_count)
     end
 
     def story(index, padding)
@@ -295,6 +297,7 @@ RSpec.describe Pdf::Reader do
         expect_only_the_chapters(headed(header, opening_page: true))
         expect_only_the_chapters(headed(header, opening_page: true, bottom: true))
         expect_only_the_chapters(headed(header, every: 2))
+        expect_only_the_chapters(headed(header, opening_page: true, size: 18))
       end
     end
 
@@ -303,6 +306,11 @@ RSpec.describe Pdf::Reader do
 
       expect(titles(path)).to eq(%w[ One Two Three Four Five ].map { |number| "Chapter #{number}. The Day #{number}" })
       expect(read(path).entries.map(&:text).join).not_to include("CHAPTER")
+    end
+
+    it "drops one that gives a chapter's name its heading leaves out" do
+      expect_only_the_chapters(headed(->(number, page) { "Chapter #{number}: The Fox #{page}" }))
+      expect_only_the_chapters(headed(->(number, page) { "Chapter #{number} The Fox #{page}" }))
     end
 
     it "drops the ones for a part and its chapters" do
@@ -334,6 +342,12 @@ RSpec.describe Pdf::Reader do
 
         expect(titles(path)).to eq(%w[ One Two Three Four Five ].map(&heading))
       end
+    end
+
+    it "keeps a heading that ends in a number when its header doesn't" do
+      path = headed(->(number, _page) { "Chapter #{number}" }, heading: ->(number) { "Chapter #{number}: 1912" })
+
+      expect(titles(path)).to eq(%w[ One Two Three Four Five ].map { |number| "Chapter #{number}: 1912" })
     end
 
     it "keeps the headings of short parts that each start again at chapter 1" do

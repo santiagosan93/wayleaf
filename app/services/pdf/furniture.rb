@@ -18,6 +18,7 @@ module Pdf
 
     def strip
       @repeated = repeated_keys
+      @running_heads = RunningHeads.new(@pages) { |line, page| repeated?(line, page) }.verdicts
       @pages.each_with_index.map { |lines, page| peel(peel(lines, page).reverse, page, bottom: true).reverse }
     end
 
@@ -31,6 +32,10 @@ module Pdf
       def furniture?(line, page, bottom)
         return true if bottom && ROMAN_FOLIO.match?(line.text)
 
+        @running_heads.fetch(line) { repeated?(line, page) }
+      end
+
+      def repeated?(line, page)
         keys(line, page).any? { |key| @repeated.include?(key) }
       end
 
@@ -59,15 +64,13 @@ module Pdf
 
         height = line.y.round
         number = folio(line.text)
-        keys = [ [ :text, line.text.downcase, height ] ]
+        keys = [ [ :text, line.text.downcase, height, line.size ] ]
         keys << [ :folio, page - number, height ] if number
         keys
       end
 
       def folio(text)
-        return if Heading::CHAPTER.match?(text)
-
-        counted = text.sub(/[[:space:]]+of[[:space:]]+\d+/i, "")
+        counted = text.sub(Heading::CHAPTER, "").sub(/[[:space:]]+of[[:space:]]+\d+/i, "")
         (counted[LEADING_NUMBER, 1] || counted[TRAILING_NUMBER, 1])&.to_i
       end
   end

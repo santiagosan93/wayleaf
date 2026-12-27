@@ -30,6 +30,10 @@ module Pdf
       text.length <= MAX_LENGTH && DIVIDER_LINE.match?(text) && !LEADER.match?(text)
     end
 
+    def self.opening(title)
+      key(title[CHAPTER] || title[DIVIDER] || title[/\A[[:alpha:]]+/])
+    end
+
     def self.number(title)
       match = title[NUMBERING]
       key(match) if match
