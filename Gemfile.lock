@@ -81,7 +81,7 @@ GEM
     afm (1.0.1)
     anonymous_loader (0.1.7)
       version_gem (~> 1.1, >= 1.1.19)
-    anthropic (2.24.0)
+    anthropic (2.25.0)
       base64 (~> 0.1)
       connection_pool (>= 2, < 4)
       opentelemetry-api (>= 1.2.4, < 2)
@@ -522,7 +522,7 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
-  anthropic (~> 2.12)
+  anthropic (~> 2.25)
   aws-sdk-s3
   bootsnap
   brakeman
