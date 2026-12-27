@@ -27,7 +27,7 @@ module Pdf
       def run(output, errors)
         pid = Process.spawn(environment, *command, out: output, err: errors)
         waiter = Process.detach(pid)
-        raise Unreadable.because("too_complex") unless waiter.join(DEADLINE_SECONDS)
+        raise Unreadable.because("too_slow") unless waiter.join(DEADLINE_SECONDS)
 
         waiter.value
       ensure

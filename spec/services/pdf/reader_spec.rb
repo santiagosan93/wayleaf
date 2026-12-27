@@ -345,7 +345,7 @@ RSpec.describe Pdf::Reader do
       path = build_pdf
 
       seconds = elapsed do
-        expect { read(path) }.to refusal("too_complex")
+        expect { read(path) }.to refusal("too_slow")
       end
 
       expect(seconds).to be < 3
