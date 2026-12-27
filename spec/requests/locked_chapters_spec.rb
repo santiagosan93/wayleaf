@@ -59,6 +59,16 @@ RSpec.describe "Two chapters without a made pack are open at a time", type: :req
     expect(locked.css("[aria-hidden]")).to be_empty
   end
 
+  it "gives a page catching up the chapter list alone, as it stands now" do
+    finish(1, of: long_book)
+
+    get reading_group_chapter_list_path(long_group)
+
+    expect(response.parsed_body.css("[data-stream-catch-up-target=list]").size).to eq(1)
+    expect(response.parsed_body.css("li[id^=chapter_]").map { |row| label_of(row) }).to eq([ "Ready", "Make pack", "Make pack" ] + [ "Locked" ] * 4)
+    expect(response.body).not_to include("<html", "What goes in a pack</h2>")
+  end
+
   it "opens chapter 3 once the pack of chapter 1 is made" do
     mia.update!(sections: [])
     expect(offered(mia)).to eq([ "Make pack", "Make pack", "Locked" ])

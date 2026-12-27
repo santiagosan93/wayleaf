@@ -127,28 +127,26 @@ begin
   check("on reconnecting, Alex's page catches up by itself", alex.has_css?(row.call(2), text: "Ready") && alex.has_css?("#{row.call(5)} button", text: "Make pack"))
   check("without a full reload", watched(alex))
 
+  shots(alex, "4-after-reconnect")
+
   SlowNetwork.install(alex)
   SlowNetwork.set(alex, match: "/sections/", hold: [ 0 ])
   alex.uncheck("section_play")
   check("a section save is held", SlowNetwork.wait_for_log(alex, /#0 PATCH .* held/))
-  alex.execute_script("window.refreshed = false; document.addEventListener('turbo:load', () => window.refreshed = true)")
-  cable(alex, "disconnect")
-  alex.assert_no_selector("turbo-cable-stream-source[connected]", visible: :all)
-  cable(alex, "connect")
-  check("a reconnect during that save refreshes the page", alex.document.synchronize { alex.evaluate_script("window.refreshed") || raise(Capybara::ElementNotFound) })
-  check("and leaves the box as it was clicked", alex.has_unchecked_field?("section_play", wait: 0))
+  alex.execute_script("document.addEventListener('turbo:visit', () => { window.visits = (window.visits || 0) + 1 })")
+  catch_ups = -> { File.read(File.join(ENV.fetch("VERIFY_DIR"), "server.log")).scan("/reading_groups/#{mia}/chapter_list").size }
+  before = catch_ups.call
+  alex.find("#{row.call(4)} button", text: "Make pack").click
+  check("Make pack goes through during that save", alex.has_no_css?("#{row.call(4)} button", text: "Make pack"))
+  check("and the page it brings back leaves the box as it was clicked", alex.has_unchecked_field?("section_play", wait: 0))
   SlowNetwork.release(alex, 0)
   check("which the database then matches", alex.document.synchronize { q("select 'play' = any(sections) from reading_groups where id = #{mia}") == "f" || raise(Capybara::ElementNotFound) })
   check("and the box still matches", alex.has_unchecked_field?("section_play", wait: 0))
+  check("chapter 4 turns ready", alex.has_css?(row.call(4), text: "Ready"))
+  check("making it caused one visit, the redirect (saw #{alex.evaluate_script("window.visits")})", alex.evaluate_script("window.visits") == 1)
+  check("and no catch-up of the chapter list", catch_ups.call == before)
   SlowNetwork.set(alex, match: nil)
   alex.check("section_play")
-  shots(alex, "4-after-reconnect")
-
-  visits = "document.addEventListener('turbo:visit', () => { window.visits = (window.visits || 0) + 1 })"
-  alex.execute_script(visits)
-  alex.find("#{row.call(4)} button", text: "Make pack").click
-  check("chapter 4 turns ready", alex.has_css?(row.call(4), text: "Ready"))
-  check("making it caused one visit, the redirect, and no catch-up refresh (saw #{alex.evaluate_script("window.visits")})", alex.evaluate_script("window.visits") == 1)
 
   log("LOCKED-CHAPTERS PASS")
 ensure

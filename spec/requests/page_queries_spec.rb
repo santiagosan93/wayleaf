@@ -81,6 +81,15 @@ RSpec.describe "Pages run the same number of queries however much they show", ty
     expect(response.parsed_body.css("li").text.scan("Locked").size).to eq(4)
   end
 
+  it "catches up a group's chapter list" do
+    stored_pack(chapter)
+
+    expect_no_extra_queries("/reading_groups/#{mia.id}/chapter_list") do
+      add_chapters
+      stored_pack(book.chapters.find_by!(position: 5))
+    end
+  end
+
   def make_at_step(position, step)
     record = book.chapters.find_by!(position: position)
     pack = making_pack(record)

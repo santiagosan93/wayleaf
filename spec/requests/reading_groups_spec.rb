@@ -448,6 +448,7 @@ RSpec.describe "Reading groups" do
         [ -> { post grown_up_book_reading_groups_path(shelf), params: { reading_group: { name: "Sneaky", age_range: "4_5" } } }, book_gone ],
         [ -> { get reading_group_path(group) }, group_gone ],
         [ -> { get edit_reading_group_path(group) }, group_gone ],
+        [ -> { get reading_group_chapter_list_path(group) }, group_gone ],
         [ -> { patch reading_group_path(group), params: { reading_group: { name: "Mine now" } } }, group_gone ],
         [ -> { delete reading_group_path(group) }, group_gone ],
         [ -> { delete grown_up_book_path(shelf) }, book_gone ]
