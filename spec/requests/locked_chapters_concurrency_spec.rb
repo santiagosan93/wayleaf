@@ -120,6 +120,30 @@ RSpec.describe "Opening chapters at the same moment", :concurrent, type: :reques
     end
   end
 
+  it "keeps to two chapters when a section is ticked as a chapter that only ready packs opened is started" do
+    session, other_tab = signed_in_session, signed_in_session
+    tick = -> { other_tab.patch "/reading_groups/#{mia.id}/sections/play", params: { on: true } }
+
+    10.times do
+      ChapterPack.destroy_all
+      clear_enqueued_jobs
+      mia.set_section!("play", false)
+      [ 1, 2 ].each { |number| ready_but_for_play(number) }
+
+      concurrently(click(session, 3), tick)
+
+      states = Packs::Status.for(mia.reload).values
+      started = make_jobs.size
+      expect(requested_positions).to eq([ 1, 2, 3 ].first(2 + started))
+      expect(states).to eq(started.zero? ? %i[ missing missing locked locked ] : %i[ missing locked missing locked ])
+    end
+  end
+
+  def ready_but_for_play(number)
+    pack = stored_pack(chapter(number), sections: ActivitySection.keys - [ "play" ])
+    pack.update_columns(requested_sections: ActivitySection.keys, updated_at: 1.hour.ago)
+  end
+
   it "records a pack as made once when two of its jobs find it finished together" do
     10.times do
       ChapterPack.destroy_all
