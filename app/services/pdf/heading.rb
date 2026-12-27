@@ -12,10 +12,13 @@ module Pdf
     DIVIDER = /\A(?:part|book|volume)[[:space:]]+#{NUMBER}\b/i
     DIVIDER_LINE = /#{DIVIDER.source}(?:[[:space:]]*[.:—–-][[:space:]]*\S.*|\.)?\z/i
     NUMBERING = /\A(?:chapter[[:space:]]+#{NUMBER}\b[[:space:]]*[.:)—–-]?|#{NUMBER}[[:space:]]*[.:)—–-]|\d{1,3}[[:space:]])[[:space:]]*/i
+    NAME_AFTER_SPACE = /\A,?[[:space:]]+[^[:lower:][:space:]]/
+    NAME_AFTER_NUMBER = /\A(?!(?i:chapter)\b|[[:upper:]]\.)[^[:lower:]]/
+    LARGER_THAN_TEXT = 1.15
     LEADER = /(?:\.[[:space:]]?){2,}[[:space:]]*\d+\z/
     MAX_LENGTH = 90
 
-    def self.line?(text)
+    def self.line?(text, large: false)
       return false if text.length > MAX_LENGTH || LEADER.match?(text)
       return true if NAMED.match?(text)
 
@@ -23,15 +26,21 @@ module Pdf
       return false unless match
 
       rest = match.post_match
-      rest.match?(/\A[[:space:]]*(?:[.:—–-]|\z)/) || !rest.match?(/[[:lower:]]/)
+      rest.match?(/\A[[:space:]]*(?:[.:—–-]|\z)/) || !rest.match?(/[[:lower:]]/) || (large && NAME_AFTER_SPACE.match?(rest))
     end
 
     def self.part?(text)
       text.length <= MAX_LENGTH && DIVIDER_LINE.match?(text) && !LEADER.match?(text)
     end
 
-    def self.any?(text)
-      line?(text) || part?(text)
+    def self.any?(text, large: false)
+      line?(text, large: large) || part?(text)
+    end
+
+    def self.number_line?(text)
+      return false if text.length > MAX_LENGTH || LEADER.match?(text) || CHAPTER.match?(text)
+
+      BARE.match?(text) || NUMBERING.match(text)&.post_match&.match?(NAME_AFTER_NUMBER) || false
     end
 
     def self.opening(title)
@@ -39,7 +48,7 @@ module Pdf
     end
 
     def self.number(title)
-      match = title[NUMBERING]
+      match = title[BARE] || title[NUMBERING]
       key(match) if match
     end
 

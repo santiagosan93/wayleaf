@@ -1,6 +1,7 @@
 module Pdf
   module Chapters
-    FINDERS = [ Bookmarks, ContentsPage, Headings ].freeze
+    LISTS = [ Bookmarks, ContentsPage ].freeze
+    CLEARLY_MORE = 1.5
 
     def self.entries(document, body)
       starts = find(document, body)
@@ -36,7 +37,25 @@ module Pdf
     end
 
     def self.find(document, body)
-      FINDERS.lazy.filter_map { |finder| usable(finder.starts(document, body), body) }.first
+      listed = LISTS.lazy.filter_map { |list| usable(list.starts(document, body), body) }.first
+      headings = usable(Headings.starts(document, body), body)
+      headings && (listed.nil? || misses_chapters?(listed, headings, body)) ? headings : listed
+    end
+
+    def self.misses_chapters?(listed, headings, body)
+      chapters = Numbering.in_order(headings)
+      return false unless chapters.any? && fill_most_of_book?(chapters, listed + headings, body)
+
+      pages = body.lines[chapters.first.line].page..body.lines[chapters.last.line].page
+      among = listed.select { |start| pages.cover?(body.lines[start.line].page) && !aside?(start.title) }
+      return false if chapters.size < among.size * CLEARLY_MORE
+
+      Heading::CHAPTER.match?(chapters.first.title) || (among.map(&:line) - chapters.map(&:line)).empty?
+    end
+
+    def self.fill_most_of_book?(chapters, starts, body)
+      finish = starts.map(&:line).select { |line| line > chapters.last.line }.min || body.lines.size
+      (finish - chapters.first.line) * 2 >= body.lines.size
     end
 
     def self.usable(starts, body)
@@ -53,6 +72,6 @@ module Pdf
       Books::Entry.new(title: Books.clip(title), text: body.text(range))
     end
 
-    private_class_method :told_apart, :with_part, :part_lines, :part_before, :find, :usable, :aside?, :entry
+    private_class_method :told_apart, :with_part, :part_lines, :part_before, :find, :misses_chapters?, :fill_most_of_book?, :usable, :aside?, :entry
   end
 end

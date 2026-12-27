@@ -65,8 +65,12 @@ module Pdf
         height = line.y.round
         number = folio(line.text)
         keys = [ [ :text, line.text.downcase, height, line.size ] ]
-        keys << [ :folio, page - number, height ] if number
+        keys << [ :folio, page - number, height, chapter_name(line) ] if number
         keys
+      end
+
+      def chapter_name(line)
+        Heading.key(line.text.gsub(/\d/, "")) if line.large && Heading.number_line?(line.text)
       end
 
       def folio(text)

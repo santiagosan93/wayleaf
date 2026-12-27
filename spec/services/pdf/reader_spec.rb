@@ -247,14 +247,14 @@ RSpec.describe Pdf::Reader do
 
   describe "headings that only their type size gives away" do
     def book_of(titles, **options)
-      build_pdf(chapters: titles.map { |title| { title: title, body: "Alice sat by her sister." } }, **options)
+      build_pdf(chapters: titles.map { |title| { title: title, body: "Alice sat by her sister." } }, padding: 2, **options)
     end
 
     def stray(*nodes)
       nodes.map { |title, page| { title: title, page: page } }
     end
 
-    def with_headers(titles)
+    def with_headers(titles, size: 9)
       document = Prawn::Document.new(page_size: "A5", margin: 50)
 
       titles.each_with_index do |title, index|
@@ -262,7 +262,7 @@ RSpec.describe Pdf::Reader do
         first = document.page_number
         document.text(title, size: 18)
         document.text(prose(60, from: index), size: 11)
-        document.repeat((first + 1)..document.page_number, dynamic: true) { document.draw_text(yield(title, document.page_number), at: [ 0, document.bounds.top + 20 ], size: 9) }
+        document.repeat((first + 1)..document.page_number, dynamic: true) { document.draw_text(yield(title, document.page_number), at: [ 0, document.bounds.top + 20 ], size: size) }
       end
 
       path = File.join(Dir.mktmpdir, "headed.pdf")
@@ -301,7 +301,7 @@ RSpec.describe Pdf::Reader do
 
     it "finds numbered chapters that never say the word chapter" do
       [ [ "1. The Fox", "2. The Hen" ], [ "1 The Fox", "2 The Hen", "3 The Owl", "4 The Bee" ], [ "I. The Fox", "II. The Hen", "III. The Owl" ], [ "One: The Fox", "Two: The Hen" ],
-        [ "1. The Fox", "2. The Hen", "3. The Owl", "4. The Bee" ], %w[ I II III IV ], %w[ One Two Three ] ].each do |chapters|
+        [ "1. The Fox", "2. The Hen", "3. The Owl", "4. The Bee" ], %w[ I II III IV ], PdfBuilder::NUMBER_WORDS ].each do |chapters|
         expect(titles(book_of([ "Prologue", *chapters, "Epilogue" ]))).to eq([ "Prologue", *chapters, "Epilogue" ])
         expect(titles(book_of(chapters))).to eq(chapters)
       end
@@ -311,6 +311,13 @@ RSpec.describe Pdf::Reader do
       expect(titles(book_of([ "Part One", "1. The Fox", "2. The Hen", "Part Two", "3. The Owl" ]))).to eq([ "Part One", "1. The Fox", "2. The Hen", "Part Two", "3. The Owl" ])
       expect(titles(book_of([ "Part One", "1", "2", "Part Two", "1", "2" ]))).to eq([ "Part One", "Part One, 1", "Part One, 2", "Part Two", "Part Two, 1", "Part Two, 2" ])
       expect(titles(book_of([ "Part One\n1. The Fox", "2. The Hen" ]))).to eq([ "Part One", "1. The Fox", "2. The Hen" ])
+    end
+
+    it "doesn't take a large running header that starts with the page number for a chapter on every page" do
+      path = with_headers([ "1. The Fox", "2. The Hen", "3. The Owl" ], size: 15) { |_title, page| "#{page} The River Book" }
+
+      expect(titles(path)).to eq([ "1. The Fox", "2. The Hen", "3. The Owl" ])
+      expect(read(path).entries.map(&:text).join).not_to include("The River Book")
     end
 
     it "passes over an author's initials on the title page" do
@@ -337,6 +344,13 @@ RSpec.describe Pdf::Reader do
       expect(titles(book_of([ *numbered, "Reading group guide" ], bookmarks: stray([ "Start of book", 1 ], [ "Reading group guide", 5 ])))).to eq(numbered)
     end
 
+    it "passes over them in a short book, however many there are around the chapters" do
+      chapters = [ "Chapter 1", "Chapter 2", "Chapter 3", "Chapter 4" ]
+      around = stray([ "Start of book", 1 ], [ "The Island Itself", 2 ], [ "Reading group guide", 7 ], [ "Games to Play", 8 ])
+
+      expect(titles(book_of([ "Tiny Tale", "The Island Itself", *chapters, "Reading group guide", "Games to Play" ], bookmarks: around))).to eq([ "Opening pages", *chapters ])
+    end
+
     it "passes over a contents page that misses the chapters the headings show" do
       front = [ { title: "Contents", paragraphs: [ "The Island Itself . . . . . 3", "Questions for Your Class . . . . . 8" ] }, { title: "About This Copy", body: "It was typed by hand." }, { title: "The Island Itself", body: "Here it is." } ]
       chapters = [ *Array.new(4) { |index| { title: "Chapter #{index + 1}", body: "Alice sat." } }, { title: "Questions for Your Class", body: "What did you think?" } ]
@@ -355,7 +369,14 @@ RSpec.describe Pdf::Reader do
 
       it "keeps them over a recipe, on one page or a page for each step" do
         expect(titles(build_pdf(chapters: baking(steps), bookmarks: true, padding: 30))).to eq([ "The Picnic", "Baking Day", "Home Again" ])
-        expect(titles(build_pdf(chapters: baking(steps, apart: true), bookmarks: true, padding: 60))).to eq([ "The Picnic", "Baking Day", "Home Again" ])
+        expect(titles(build_pdf(chapters: baking(steps, apart: true), bookmarks: true, padding: 30))).to eq([ "The Picnic", "Baking Day", "Home Again" ])
+      end
+
+      it "keeps them when one of the stories has numbered chapters of its own" do
+        stories = [ "Story of a Fox", "Story of a Hen", *Array.new(6) { |index| "Chapter #{index + 1}" }, "Story of an Owl", "Story of a Bee", "Story of a Cat", "Story of a Dog", "Story of a Cow" ]
+        listed = stray(*stories.each.with_index(1).reject { |title, _| title.start_with?("Chapter") })
+
+        expect(titles(book_of(stories, bookmarks: listed))).to eq(listed.pluck(:title))
       end
 
       it "keeps them over numbered sections inside the chapters, whether the numbers carry on or start again" do

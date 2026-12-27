@@ -39,7 +39,7 @@ module Pdf
 
       def mentions_on(page, lines)
         lines.each_with_index.filter_map do |line, index|
-          title = title(line.text)
+          title = title(line)
           next unless title
 
           opening = Heading.opening(title)
@@ -50,9 +50,9 @@ module Pdf
         end
       end
 
-      def title(text)
-        unnumbered = text.sub(NUMBER_BEFORE, "")
-        [ unnumbered.sub(NUMBER_AFTER, ""), unnumbered ].uniq.find { |candidate| Heading.any?(candidate) || (candidate != text && Heading::CHAPTER.match?(candidate)) }
+      def title(line)
+        unnumbered = line.text.sub(NUMBER_BEFORE, "")
+        [ unnumbered.sub(NUMBER_AFTER, ""), unnumbered ].uniq.find { |candidate| Heading.any?(candidate, large: line.large) || (candidate != line.text && Heading::CHAPTER.match?(candidate)) }
       end
 
       def running(mentions)

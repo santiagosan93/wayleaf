@@ -2,6 +2,7 @@ require "tmpdir"
 
 class PdfBuilder
   WORDS = "the children walked along the river and listened to the birds while the old lantern swung gently".split.freeze
+  NUMBER_WORDS = %w[ One Two Three Four Five Six Seven Eight Nine Ten Eleven Twelve Thirteen Fourteen Fifteen Sixteen Seventeen Eighteen Nineteen Twenty Twenty-One ].freeze
   DEFAULT_CHAPTERS = [
     { title: "Chapter 1. The Beginning", body: "It was a quiet morning in the little house." },
     { title: "Chapter 2. The Middle", body: "Then a door opened at the top of the stairs." },

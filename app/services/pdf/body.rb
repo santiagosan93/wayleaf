@@ -1,6 +1,6 @@
 module Pdf
   class Body
-    Line = Data.define(:text, :page, :x, :y, :right, :size, :opens_paragraph)
+    Line = Data.define(:text, :page, :x, :y, :right, :size, :large, :opens_paragraph)
 
     HEADING_LINES = 3
     MAX_HEADING_LENGTH = 200
@@ -20,7 +20,7 @@ module Pdf
     end
 
     def heading_continues?(heading, line)
-      heading.page == line.page && heading.size > @text_size + 1 && (heading.size - line.size).abs < 0.5 && !Heading.line?(line.text)
+      heading.page == line.page && heading.size > @text_size + 1 && (heading.size - line.size).abs < 0.5 && !Heading.line?(line.text, large: line.large)
     end
 
     def lines_on(page)
@@ -119,8 +119,8 @@ module Pdf
       def opens_paragraph?(previous, line)
         return true unless previous
         return false if Prose.broken_word?(previous.text)
-        return false if Heading.line?(previous.text) && heading_continues?(previous, line)
-        return true if Heading.line?(previous.text) || Heading.line?(line.text) || (previous.size - line.size).abs > 1
+        return false if heading?(previous) && heading_continues?(previous, line)
+        return true if heading?(previous) || heading?(line) || (previous.size - line.size).abs > 1
         return true if indented_after?(previous, line)
 
         if previous.page == line.page
@@ -128,6 +128,10 @@ module Pdf
         else
           room_for_next_word?(previous, line) && ends_sentence?(previous)
         end
+      end
+
+      def heading?(line)
+        Heading.line?(line.text, large: line.large)
       end
 
       def room_for_next_word?(previous, line)
