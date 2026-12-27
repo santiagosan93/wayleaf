@@ -17,7 +17,10 @@ module Pdf
     }.freeze
 
     RAISED_LENGTH = 4
-    Piece = Struct.new(:text, :x, :y, :endx, :size)
+    WORD_GAP = 0.15
+    WIDEST_LETTER_SPACING = 0.5
+    LETTER = /\A[[:alpha:]]/
+    Piece = Struct.new(:text, :x, :y, :endx, :size, :word_gap)
 
     class Refused < StandardError; end
 
@@ -130,12 +133,30 @@ module Pdf
       end
 
       def pieces(glyphs)
-        baselines = glyphs.group_by { |glyph| [ glyph.y.round(1), glyph.font_size ] }
+        baselines = glyphs.group_by { |glyph| [ glyph.y.to_f.round(1), glyph.font_size ] }
 
         baselines.values.flat_map do |baseline|
-          touching = struck_once(baseline.sort_by(&:x)).chunk_while { |left, right| right.x - left.endx <= left.font_size * 0.2 }
-          touching.map { |run| piece(run) }
+          struck = struck_once(baseline.sort_by(&:x))
+          word_gap = struck.first.font_size * WORD_GAP
+          words = split(struck, word_gap)
+
+          if words.size > 1
+            word_gap += letter_spacing(struck)
+            words = split(struck, word_gap)
+          end
+
+          words.map { |word| piece(word, word_gap) }
         end
+      end
+
+      def split(glyphs, word_gap)
+        glyphs.slice_when { |left, right| right.x - left.endx > word_gap }.to_a
+      end
+
+      def letter_spacing(glyphs)
+        gaps = glyphs.each_cons(2).filter_map { |left, right| right.x - left.endx if LETTER.match?(left.text) && LETTER.match?(right.text) }
+        spacings = gaps.select { |gap| gap < glyphs.first.font_size * WIDEST_LETTER_SPACING }
+        spacings.empty? ? 0 : spacings.sort[(spacings.size - 1) / 2].clamp(0..)
       end
 
       def struck_once(glyphs)
@@ -148,9 +169,9 @@ module Pdf
         end
       end
 
-      def piece(glyphs)
+      def piece(glyphs, word_gap)
         first = glyphs.first
-        Piece.new(glyphs.map(&:text).join, first.x, first.y, glyphs.last.endx, first.font_size)
+        Piece.new(glyphs.map(&:text).join, first.x, first.y, glyphs.last.endx, first.font_size, word_gap)
       end
 
       def rows(pieces)
@@ -175,7 +196,7 @@ module Pdf
         previous = nil
 
         ordered.each do |piece|
-          text << " " if previous && piece.x - previous.endx > piece.size * 0.15
+          text << " " if previous && piece.x - previous.endx > piece.word_gap
           text << piece.text.to_s.encode(Encoding::UTF_8, invalid: :replace, undef: :replace)
           previous = piece
         end
