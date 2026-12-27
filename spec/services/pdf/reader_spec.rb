@@ -169,6 +169,26 @@ RSpec.describe Pdf::Reader do
       expect(titles(build_pdf(chapters: chapters))).to eq([ "Prologue", *chapter_titles, "Epilogue" ])
     end
 
+    it "keeps a prologue and an epilogue that have a name" do
+      names = [ [ "Prologue: The Boy", "Epilogue: Home" ], [ "PROLOGUE. The Boy", "EPILOGUE. Home" ], [ "Prologue — “Who Am I?”", "Epilogue – 1912" ], [ "PROLOGUE THE BOY", "EPILOGUE HOME" ] ]
+
+      names.each do |prologue, epilogue|
+        chapters = [ { title: prologue, body: "Before it all began." }, *PdfBuilder::DEFAULT_CHAPTERS, { title: epilogue, body: "Long after it was over." } ]
+
+        expect(titles(build_pdf(chapters: chapters, front: [ { title: "Tiny Tale", body: "By A. Writer" } ]))).to eq([ "Opening pages", prologue, *chapter_titles, epilogue ])
+      end
+    end
+
+    it "doesn't take a sentence that starts with the word prologue, epilogue or interlude for a heading" do
+      sentences = [
+        "Prologue and all, the play ran for three hours.", "Epilogue: he wrote the word and underlined it twice.", "Interlude-like music filled the hall.",
+        "Epilogue. The word hung in the air for a while.", "Prologues bored him.", "Prologue: “You are late,” said the actor, and he bowed."
+      ]
+      chapters = [ { title: "Chapter 1", paragraphs: sentences + [ prose(20) ] }, { title: "Chapter 2", paragraphs: [ prose(20) ] } ]
+
+      expect(titles(build_pdf(chapters: chapters))).to eq([ "Chapter 1", "Chapter 2" ])
+    end
+
     it "keeps part headings as their own entries and tells restarted chapter numbers apart by them" do
       chapters = [ "BOOK ONE", "Chapter 1", "Chapter 2", "BOOK TWO", "Chapter 1" ].map { |title| { title: title, body: "Alice sat by her sister." } }
 
