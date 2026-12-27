@@ -197,13 +197,18 @@ RSpec.describe "Two chapters without a made pack are open at a time", type: :req
     end
   end
 
-  it "shows another family the made packs as ready, and opens their next two" do
-    (1..5).each { |number| finish(number, of: long_book) }
-    sam = sign_in_as_sam
-    sams = sam.shelve!(long_book).reading_groups.create!(name: "Sam's", age_range: "4_5")
+  { "a Gutenberg book" => { gutenberg_id: 77 }, "an uploaded book made public" => { public: true } }.each do |kind, shared|
+    it "shows another family the made packs of #{kind} as ready, and opens their next two" do
+      story = create_book(uploader: alex, title: "Shared story", chapter_titles: %w[ One Two Three Four Five Six Seven ], **shared)
+      alex.shelve!(story)
+      (1..5).each { |number| finish(number, of: story) }
+      sam = sign_in_as_sam
+      post grown_up_books_path, params: { book_id: story.id }
+      sams = sam.grown_up_books.find_by!(book: story).reading_groups.create!(name: "Sam's", age_range: "4_5")
 
-    expect(offered(sams)).to eq([ "Ready" ] * 5 + [ "Make pack", "Make pack" ])
-    expect(fake_ai.calls).to eq(0)
+      expect(offered(sams)).to eq([ "Ready" ] * 5 + [ "Make pack", "Make pack" ])
+      expect(fake_ai.calls).to eq(0)
+    end
   end
 
   it "starts another age range at chapters 1 and 2" do

@@ -29,4 +29,16 @@ RSpec.describe GrownUp do
       expect(described_class.new(name: "Alex Rivera", email: "x@example.com").initials).to eq("AR")
     end
   end
+
+  describe "#owner?" do
+    it "is true for the owner's email, ignoring case and spaces around it" do
+      expect(described_class.new(email: " #{described_class::OWNER_EMAIL.upcase} ")).to be_owner
+    end
+
+    it "is false for anyone else" do
+      expect(described_class.new(email: "alex@example.com")).not_to be_owner
+      expect(described_class.new(email: "x#{described_class::OWNER_EMAIL}")).not_to be_owner
+      expect(described_class.new(email: nil)).not_to be_owner
+    end
+  end
 end

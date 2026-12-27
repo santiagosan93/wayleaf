@@ -51,6 +51,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_200000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "creation_token"
+    t.boolean "public", default: false, null: false
     t.index ["gutenberg_id"], name: "index_books_on_gutenberg_id", unique: true, where: "(gutenberg_id IS NOT NULL)"
     t.index ["uploader_id", "creation_token"], name: "index_books_on_uploader_id_and_creation_token", unique: true
     t.index ["uploader_id"], name: "index_books_on_uploader_id"

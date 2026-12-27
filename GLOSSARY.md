@@ -13,8 +13,12 @@ A chapter book known to Wayleaf, uploaded as an EPUB or PDF.
 _Avoid_: Story, title, novel
 
 **Catalog**:
-The **Books** from Project Gutenberg, shared by every **Grown-up**, whoever uploaded each one first.
+The **Books** from Project Gutenberg and the public **Books**, shared by every **Grown-up**, whoever uploaded each one first.
 _Avoid_: Public library, shared books
+
+**Owner**:
+The one **Grown-up** who runs this Wayleaf, and the only one who can make a **Book** public.
+_Avoid_: Admin, administrator, superuser
 
 **Grown-up book**:
 One **Grown-up**'s own entry for a **Book**, which is what they see, read and remove.

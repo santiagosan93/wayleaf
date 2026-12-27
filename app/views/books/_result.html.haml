@@ -1,9 +1,9 @@
-%li.flex.items-center.gap-4.rounded-panel.border.border-line.bg-surface.p-4{id: dom_id(book, :result)}
+%li.flex.min-w-0.flex-wrap.items-center.gap-4.rounded-panel.border.border-line.bg-surface.p-4{id: dom_id(book, :result)}
   .w-14.shrink-0= render "books/cover", book: book
-  .min-w-0.flex-1
+  .min-w-0.grow.basis-40
     %p.break-words.font-medium.leading-snug= book.title
     - if book.author.present?
-      %p.text-sm.text-muted= book.author
+      %p.break-words.text-sm.text-muted= book.author
   - if held_book_ids.include?(book.id)
     %span.text-sm.text-muted In your library
   - else

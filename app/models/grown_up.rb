@@ -3,6 +3,7 @@ class GrownUp < ApplicationRecord
   has_many :books, through: :grown_up_books
   has_many :reading_groups, through: :grown_up_books
 
+  OWNER_EMAIL = "santiagosan.osp@gmail.com"
   PAPER_SIZE_LABELS = { "a4" => "A4", "letter" => "US Letter" }.freeze
   LETTER_COUNTRIES = %w[ US CA MX PH CL CO VE GT CR DO PA SV PR ].freeze
   COUNTRY_OF_FIRST_LANGUAGE = /\A\s*[a-z]{2,3}(?:-[a-z]{4})?-([a-z]{2})\b/i
@@ -42,6 +43,10 @@ class GrownUp < ApplicationRecord
 
   def allowed?
     self.class.allowed?(email)
+  end
+
+  def owner?
+    email.to_s.strip.downcase == OWNER_EMAIL
   end
 
   def paper_size_label
