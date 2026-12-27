@@ -58,6 +58,48 @@ RSpec.describe Pdf::Reader do
       expect(titles(path)).to eq(named.pluck(:title))
     end
 
+    describe "a bookmark for the whole book with others beside it" do
+      def whole_book(**options)
+        node("Alice in Wonderland", nil, node("Down the Hole", 2), node("The Pool of Tears", 3), node("A Long Tale", 4)).merge(options)
+      end
+
+      def book_with(*nodes)
+        chapters = [ { title: "Welcome", body: "Hello to you." }, *named, { title: "Extras", body: "Some games to play." } ]
+        build_pdf(chapters: chapters, bookmarks: nodes)
+      end
+
+      it "takes the chapters under it, whatever stands beside it" do
+        path = book_with(node("Cover", 1), whole_book(page: 2), node("Extras", 5))
+
+        expect(titles(path)).to eq([ "Cover", *named.pluck(:title), "Extras" ])
+      end
+
+      it "takes them when a prologue and an epilogue stand beside it" do
+        path = book_with(node("Prologue", 1), whole_book(page: 2), node("Epilogue", 5))
+
+        expect(titles(path)).to eq([ "Prologue", *named.pluck(:title), "Epilogue" ])
+      end
+
+      it "takes them when the whole book's own bookmark leads nowhere" do
+        path = book_with(node("Welcome", 1), whole_book(page: nil), node("Extras", 5))
+
+        expect(titles(path)).to eq([ "Welcome", *named.pluck(:title), "Extras" ])
+      end
+    end
+
+    it "keeps chapters that have no number whole and leaves their sections out of the list" do
+      sections = [ node("A quiet morning", 1), node("A rabbit", 2) ]
+      path = build_pdf(chapters: [ *named, *named ], bookmarks: [ node("Down the Hole", 1, *sections), node("The Pool of Tears", 3, node("Salt water", 4)), node("A Long Tale", 5) ])
+
+      expect(titles(path)).to eq(named.pluck(:title))
+    end
+
+    it "leaves out the sections of the only chapter in a part" do
+      path = outline(node("Part One", 1, node("Down the Hole", 1, node("A quiet morning", 1), node("A rabbit", 2))), node("Part Two", 3, node("A Long Tale", 3)))
+
+      expect(titles(path)).to eq([ "Down the Hole", "A Long Tale" ])
+    end
+
     it "names each chapter's part when the numbering starts again in the next one" do
       chapters = [ "Chapter 1. Down", "Chapter 2. Pool", "Chapter 1. Tale" ].map { |title| { title: title, body: "Alice sat by her sister." } }
       path = build_pdf(chapters: chapters, padding: 2, bookmarks: [
