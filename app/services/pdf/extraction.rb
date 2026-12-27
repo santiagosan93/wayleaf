@@ -9,6 +9,7 @@ module Pdf
       bookmarks: 2_000,
       bookmark_depth: 6,
       stream_bytes: 10 * 1024 * 1024,
+      document_decoded_bytes: 30 * 1024 * 1024,
       page_content_bytes: 5 * 1024 * 1024,
       page_shown_bytes: 100_000,
       page_form_draws: 200,
@@ -19,6 +20,26 @@ module Pdf
     Piece = Struct.new(:text, :x, :y, :endx, :size)
 
     class Refused < StandardError; end
+
+    module DecodingAllowance
+      def self.open(bytes)
+        @left = bytes
+        PDF::Reader::Stream.prepend(self)
+      end
+
+      def self.spend(bytes)
+        @left -= bytes
+        raise Refused, "too_complex" if @left.negative?
+      end
+
+      def unfiltered_data
+        return super if @udata
+
+        data = super
+        DecodingAllowance.spend(data.bytesize)
+        data
+      end
+    end
 
     class Receiver < PDF::Reader::PageTextReceiver
       def initialize(limits)
@@ -74,6 +95,7 @@ module Pdf
     end
 
     def call
+      DecodingAllowance.open(@limits[:document_decoded_bytes])
       @reader = PDF::Reader.new(@path, max_stream_bytes: @limits[:stream_bytes])
       raise Refused, "too_many_pages" if @reader.page_count > @limits[:pages]
 

@@ -324,6 +324,14 @@ RSpec.describe Pdf::Reader do
       expect { read(path) }.to refusal("too_complex")
     end
 
+    it "refuses a file that unpacks to more than Wayleaf will hold, forms included" do
+      limit_pdf(document_decoded_bytes: 5_000)
+      form = RawPdf.stream("0 0 m " * 2_000, "/Type /XObject /Subtype /Form /BBox [0 0 100 100]")
+      path = RawPdf.write(RawPdf.page_drawing("/Big Do", resources: "/XObject << /Big 6 0 R >>", forms: [ form ]))
+
+      expect { read(path) }.to refusal("too_complex")
+    end
+
     it "refuses a page with far more text than a page holds" do
       path = RawPdf.write(RawPdf.page_drawing("BT /F1 1 Tf 10 10 Td (#{'x' * 200_000}) Tj ET"))
 
