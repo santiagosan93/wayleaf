@@ -78,7 +78,7 @@ RSpec.describe "Pages run the same number of queries however much they show", ty
       mark_made(book.chapters.find_by!(position: 6))
     end
 
-    expect(response.parsed_body.css("li").text.scan("Locked").size).to eq(4)
+    expect(response.parsed_body.css("li").text.scan("Locked").size).to eq(3)
   end
 
   it "catches up a group's chapter list" do

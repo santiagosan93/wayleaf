@@ -24,8 +24,12 @@ RSpec.describe "A chapter list always leaves something to do", type: :request do
     post reading_group_chapter_pack_path(group, chapter(number))
   end
 
-  def tick(section, on, group: mia)
-    patch reading_group_section_path(group, section), params: { on: on }
+  def row(number)
+    "chapter_#{chapter(number).id}"
+  end
+
+  def tick(section, on)
+    patch reading_group_section_path(mia, section), params: { on: on }
   end
 
   def all_but_play(number)
@@ -35,23 +39,26 @@ RSpec.describe "A chapter list always leaves something to do", type: :request do
   end
 
   def stopped_before_play(*numbers)
-    numbers.each { |number| all_but_play(number) }
-
-    @fake_ai.on_ask { |name| raise Ai::OutOfCredit.new("no credit", model: "writing") if name.end_with?("_play") }
+    numbers.each { |number| all_but_play(number).update_columns(requested_sections: ActivitySection.keys) }
+    play_out_of_credit
     numbers.each { |number| click(number) }
     drain_jobs
   end
 
+  def play_out_of_credit
+    @fake_ai.on_ask { |name| raise Ai::OutOfCredit.new("no credit", model: "writing") if name.end_with?("_play") }
+  end
+
   def lacking_a_picture(number)
     pack = all_but_play(number)
-    pack.pictures.first.update!(status: :pending)
+    pack.pictures.first.update!(status: :pending, updated_at: 1.hour.ago)
     pack
   end
 
   def expect_everywhere(group, labels)
     expect(offered(group)).to eq(labels)
     expect(caught_up(group)).to eq(labels)
-    expect(labels.each_index.map { |index| Packs::Status.of(group, chapter(index + 1)) == :locked }).to eq(labels.map { |label| label == "Locked" })
+    expect(labels.each_index.map { |index| Packs::Status.of(group.reload, chapter(index + 1)) == :locked }).to eq(labels.map { |label| label == "Locked" })
   end
 
   describe "after an outage stops chapters 1 and 2 with Play unwritten" do
@@ -70,28 +77,27 @@ RSpec.describe "A chapter list always leaves something to do", type: :request do
     end
 
     it "opens the next two, live, for a group that never had Play" do
-      expect(sent_live(leo)).to eq("chapter_#{chapter(1).id}" => "Ready", "chapter_#{chapter(2).id}" => "Ready", "chapter_#{chapter(3).id}" => "Make pack", "chapter_#{chapter(4).id}" => "Make pack")
+      expect(sent_live(leo)).to eq(row(1) => "Ready", row(2) => "Ready", row(3) => "Make pack", row(4) => "Make pack")
       expect_everywhere(leo, [ "Ready", "Ready", "Make pack", "Make pack", "Locked" ])
-      expect(sent_live(mia).values_at("chapter_#{chapter(3).id}", "chapter_#{chapter(4).id}").compact).to all(eq("Locked"))
+      expect(sent_live(mia).values_at(row(3), row(4)).compact).to all(eq("Locked"))
     end
   end
 
   describe "after packs finished without being marked as made" do
     before do
-      [ 1, 2 ].each { |number| stored_pack(chapter(number)).stop_working! }
+      [ 1, 2 ].each { |number| all_but_play(number) }
     end
 
     it "opens the next two" do
-      expect_everywhere(mia, [ "Ready", "Ready", "Make pack", "Make pack", "Locked" ])
-      expect { click(4) }.to have_enqueued_job(MakePackJob).once
+      expect_everywhere(leo, [ "Ready", "Ready", "Make pack", "Make pack", "Locked" ])
+      expect { click(4, group: leo) }.to have_enqueued_job(MakePackJob).once
     end
 
     it "never locks them again, and keeps the next two open, when another section is asked for and stops" do
-      ChapterPack.destroy_all
-      [ 1, 2 ].each { |number| all_but_play(number) }
       expect_everywhere(mia, [ "Make pack" ] * 4 + [ "Locked" ])
 
-      stopped_before_play(2)
+      play_out_of_credit
+      drain_jobs { click(2) }
 
       expect(pack_for(chapter(2))).to be_out_of_service
       expect_everywhere(mia, [ "Make pack" ] * 4 + [ "Locked" ])
@@ -129,7 +135,7 @@ RSpec.describe "A chapter list always leaves something to do", type: :request do
         drain_jobs
 
         expect(third.reload).to be_made
-        expect(sent_live(mia)).to eq("chapter_#{chapter(2).id}" => "Make pack", "chapter_#{chapter(3).id}" => "Make pack")
+        expect(sent_live(mia)).to include(row(2) => "Make pack", row(3) => "Make pack")
         expect_everywhere(mia, [ "Make pack", "Make pack", "Make pack", "Locked", "Locked" ])
       end
 
@@ -138,7 +144,7 @@ RSpec.describe "A chapter list always leaves something to do", type: :request do
 
         drain_jobs
 
-        expect(sent_live(mia)).to include("chapter_#{chapter(2).id}" => "Make pack", "chapter_#{chapter(3).id}" => "Locked")
+        expect(sent_live(mia)).to include(row(2) => "Make pack", row(3) => "Locked")
         expect_everywhere(mia, [ "Make pack", "Make pack", "Locked", "Locked", "Locked" ])
         expect(third.pack_sections.written.count).to eq(without_play.size)
       end
@@ -152,8 +158,8 @@ RSpec.describe "A chapter list always leaves something to do", type: :request do
 
       Packs::Broadcast.call(pack_for(chapter(3)))
 
-      expect(sent_live(mia)).to include("chapter_#{chapter(2).id}" => "Locked", "chapter_#{chapter(3).id}" => "Make pack")
-      expect(sent_live(leo)).to eq("chapter_#{chapter(3).id}" => "Making")
+      expect(sent_live(mia)).to include(row(2) => "Locked", row(3) => "Make pack")
+      expect(sent_live(leo)).to eq(row(3) => "Making")
       expect_everywhere(mia, [ "Make pack", "Locked", "Make pack", "Locked", "Locked" ])
       expect_everywhere(leo, [ "Ready", "Ready", "Making", "Make pack", "Locked" ])
     end

@@ -53,7 +53,7 @@ The printable PDF for one **Chapter** and one **Age range**, opening with the **
 _Avoid_: Chapter pack, printout, worksheet, kit
 
 **Locked chapter**:
-A **Chapter** whose **Pack** can't be made yet for an **Age range**. A **Chapter** is open when its pack for that age range has been made before, or when it is one of the first two in the **Chapter list** whose pack hasn't. Every other chapter is locked.
+A **Chapter** whose **Pack** can't be made yet for a **Reading group**. Two chapters that still need a pack are open at a time: any being made come first, then the earliest in the **Chapter list**. The others that need one are locked. A chapter whose pack is ready for the group doesn't count as one of the two, and a chapter whose pack was made before is never locked.
 _Avoid_: Disabled chapter, unavailable chapter
 
 **Activity section**:

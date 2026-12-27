@@ -20,14 +20,16 @@ RSpec.describe "Opening chapters at the same moment", :concurrent, type: :reques
     ChapterPack.joins(:chapter).pluck("chapters.position").sort
   end
 
-  def unrecorded(number)
+  def nearly_made(number)
     pack = stored_pack(chapter(number))
+    pack.pack_sections.last.update!(status: :pending)
     pack.keep_working!
     pack
   end
 
   def finishing(pack)
     -> do
+      pack.pack_sections.pending.update_all(status: "written")
       MakePackJob.perform_now(pack.id)
       :finished
     end
@@ -58,7 +60,7 @@ RSpec.describe "Opening chapters at the same moment", :concurrent, type: :reques
     10.times do
       ChapterPack.destroy_all
       clear_enqueued_jobs
-      pack = unrecorded(1)
+      pack = nearly_made(1)
 
       concurrently(finishing(pack), click(session, 3))
 
@@ -68,10 +70,10 @@ RSpec.describe "Opening chapters at the same moment", :concurrent, type: :reques
     end
   end
 
-  it "writes nothing when the pack finishes just after the request has read which packs are made" do
-    pack = unrecorded(1)
+  it "writes nothing when the pack finishes just after the request has read how far the packs are" do
+    pack = nearly_made(1)
 
-    outcome, finished = pausing_after_read("chapter_packs", 2,
+    outcome, finished = pausing_after_read("pack_sections", 1,
       request: -> { Packs::Request.call(mia, chapter(3)) },
       meanwhile: finishing(pack))
 
@@ -82,8 +84,8 @@ RSpec.describe "Opening chapters at the same moment", :concurrent, type: :reques
     expect(Packs::Request.call(mia, chapter(3))).to eq(:started)
   end
 
-  it "starts the chapter when the pack finishes just before the request reads which packs are made" do
-    pack = unrecorded(1)
+  it "starts the chapter when the pack finishes just before the request reads how far the packs are" do
+    pack = nearly_made(1)
 
     outcome, finished = pausing_after_read("chapter_packs", 1,
       request: -> { Packs::Request.call(mia, chapter(3)) },
@@ -98,7 +100,7 @@ RSpec.describe "Opening chapters at the same moment", :concurrent, type: :reques
     10.times do
       ChapterPack.destroy_all
       ActionCable.server.pubsub.clear
-      packs = [ unrecorded(1), unrecorded(2) ]
+      packs = [ nearly_made(1), nearly_made(2) ]
 
       concurrently(*packs.map { |pack| finishing(pack) })
 
@@ -106,9 +108,9 @@ RSpec.describe "Opening chapters at the same moment", :concurrent, type: :reques
     end
   end
 
-  [ 2, 3 ].each do |read|
+  [ 2, 3, 4, 5 ].each do |read|
     it "tells open pages about both when one pack finishes just after read #{read} of the packs by the job finishing the other" do
-      first, second = unrecorded(1), unrecorded(2)
+      first, second = nearly_made(1), nearly_made(2)
 
       _, finished = pausing_after_read("chapter_packs", read, request: finishing(first), meanwhile: finishing(second))
 
@@ -121,7 +123,7 @@ RSpec.describe "Opening chapters at the same moment", :concurrent, type: :reques
   it "records a pack as made once when two of its jobs find it finished together" do
     10.times do
       ChapterPack.destroy_all
-      pack = unrecorded(1)
+      pack = stored_pack(chapter(1))
 
       recorded = concurrently(*Array.new(3) { -> { ChapterPack.find(pack.id).record_made! } })
 

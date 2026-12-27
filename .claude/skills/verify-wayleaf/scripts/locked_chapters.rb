@@ -79,7 +79,7 @@ begin
   sam.visit("/reading_groups/#{theirs}")
   [ [ "Alex", alex ], [ "Sam", sam ] ].each do |name, page|
     check("#{name}: chapters 1 and 2 offer Make pack", [ 1, 2 ].all? { |position| page.has_css?("#{row.call(position)} button", text: "Make pack") })
-    check("#{name}: chapter 3 is locked and says why", page.has_css?(row.call(3), text: "Locked") && page.has_css?(row.call(3), text: "Opens as earlier packs are made") && page.has_no_css?("#{row.call(3)} button", wait: 0))
+    check("#{name}: chapter 3 is locked and says why", page.has_css?(row.call(3), text: "Locked") && page.has_css?(row.call(3), text: "Opens as other packs are made") && page.has_no_css?("#{row.call(3)} button", wait: 0))
     check("#{name}: the green box says two chapters are open at a time", page.has_text?("Two chapters are open at a time, and the next one opens once a pack is made."))
     check("#{name}: 17 rows, 15 of them locked", page.all("li[id^='chapter_']").size == 17 && page.all("li[id^='chapter_'] p", text: "Locked").size == 15)
   end
@@ -93,7 +93,7 @@ begin
   check("a crafted POST to locked chapter 3 is redirected", status == "opaqueredirect")
   check("and writes no pack and queues no job", q("select count(*) || ':' || (select count(*) from solid_queue_jobs where class_name = 'MakePackJob') from chapter_packs") == "0:0")
   alex.visit("/reading_groups/#{mia}")
-  check("and the page says the chapter is locked", alex.has_css?("#flash", text: "is locked. It opens as earlier packs are made."))
+  check("and the page says the chapter is locked", alex.has_css?("#flash", text: "is locked. It opens as other packs are made."))
   shots(alex, "2-crafted-post")
 
   width(alex, 1280)

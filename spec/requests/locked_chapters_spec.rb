@@ -44,7 +44,7 @@ RSpec.describe "Two chapters without a made pack are open at a time", type: :req
     expect(offered(long_group)).to eq([ "Make pack", "Make pack" ] + [ "Locked" ] * 5)
 
     locked = response.parsed_body.at_css("#chapter_#{chapter(3, of: long_book).id}")
-    expect(locked.text.squish).to include("Locked Opens as earlier packs are made")
+    expect(locked.text.squish).to include("Locked Opens as other packs are made")
     expect(locked.css("[aria-hidden]")).to be_empty
   end
 
@@ -168,7 +168,7 @@ RSpec.describe "Two chapters without a made pack are open at a time", type: :req
 
       expect(response).to redirect_to(reading_group_path(mia))
       follow_redirect!
-      expect(response.body).to include("Chapter III is locked. It opens as earlier packs are made.")
+      expect(response.body).to include("Chapter III is locked. It opens as other packs are made.")
       expect(ChapterPack.count).to eq(0)
       expect(enqueued_jobs).to be_empty
       expect(fake_ai.calls).to eq(0)

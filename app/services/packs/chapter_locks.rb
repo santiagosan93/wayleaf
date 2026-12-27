@@ -1,25 +1,37 @@
 module Packs
   class ChapterLocks
-    UNMADE_OPEN_AT_ONCE = 2
-
-    def self.among(chapter_ids, made_ids)
-      (chapter_ids - made_ids).drop(UNMADE_OPEN_AT_ONCE).to_set
-    end
-
-    def self.of(book_id, age_range)
-      chapter_ids = Chapter.where(book_id: book_id).order(:position).ids
-      among(chapter_ids, ChapterPack.made.where(chapter_id: chapter_ids, age_range: age_range).pluck(:chapter_id))
-    end
+    OPEN_AT_ONCE = 2
+    FIRST_IN_LINE = %i[ making making_for_others waiting ].freeze
 
     def self.record_made(pack)
       return if pack.made? || !pack.finished?
 
-      book_id = pack.chapter.book_id
-      locked = of(book_id, pack.age_range)
-      return unless pack.record_made!
-
-      opened = locked - of(book_id, pack.age_range)
-      Chapter.where(id: opened).order(:position).each { |chapter| Broadcast.row(chapter, pack.age_range) }
+      before = Status.around(pack)
+      Broadcast.opened_by(pack, before) if pack.record_made!
     end
+
+    def initialize(places)
+      @places = places
+    end
+
+    def locked?(chapter_id)
+      @places.key?(chapter_id) && open.exclude?(chapter_id)
+    end
+
+    def open
+      @open ||= in_line.first(OPEN_AT_ONCE)
+    end
+
+    def moved_by(chapter_id)
+      first = @places.keys.first(OPEN_AT_ONCE)
+
+      first.include?(chapter_id) ? [] : first | open
+    end
+
+    private
+
+      def in_line
+        @places.keys.sort_by.with_index { |chapter_id, index| [ FIRST_IN_LINE.index(@places[chapter_id]), index ] }
+      end
   end
 end

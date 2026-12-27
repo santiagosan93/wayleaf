@@ -78,7 +78,7 @@ row = "#chapter_#{chapter_id}"
 check(out, "chapter 1 offers Make pack", page.has_css?("#{row} button", text: "Make pack"))
 check(out, "the old 'not switched on' copy is gone", page.has_no_text?("isn't switched on", wait: 0))
 check(out, "the green box says how long a pack takes, in bold", page.has_css?("strong", exact_text: "A pack takes about 5 minutes to make. You can leave this page and come back."))
-check(out, "chapter 3 is locked and says why", page.has_css?(third, text: "Locked") && page.has_css?(third, text: "Opens as earlier packs are made") && page.has_no_css?("#{third} button", wait: 0))
+check(out, "chapter 3 is locked and says why", page.has_css?(third, text: "Locked") && page.has_css?(third, text: "Opens as other packs are made") && page.has_no_css?("#{third} button", wait: 0))
 check(out, "the green box says two chapters are open at a time", page.has_text?("Two chapters are open at a time, and the next one opens once a pack is made."))
 shot(page, out, "1-before-375")
 watch_steps(page, row)
