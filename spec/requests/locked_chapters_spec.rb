@@ -24,17 +24,6 @@ RSpec.describe "Two chapters without a made pack are open at a time", type: :req
     of.chapters.find_by!(position: number)
   end
 
-  def label_of(row)
-    return "Make pack" if row.at_css("button")
-
-    [ "Ready", "Locked", "Making", "can't be made" ].find { |label| row.text.include?(label) }
-  end
-
-  def offered(group)
-    get reading_group_path(group)
-    response.parsed_body.css("li[id^=chapter_]").map { |row| label_of(row) }
-  end
-
   def click(number, group: mia, of: book)
     post reading_group_chapter_pack_path(group, chapter(number, of: of))
   end
@@ -62,10 +51,8 @@ RSpec.describe "Two chapters without a made pack are open at a time", type: :req
   it "gives a page catching up the chapter list alone, as it stands now" do
     finish(1, of: long_book)
 
-    get reading_group_chapter_list_path(long_group)
-
+    expect(caught_up(long_group)).to eq([ "Ready", "Make pack", "Make pack" ] + [ "Locked" ] * 4)
     expect(response.parsed_body.css("[data-stream-catch-up-target=list]").size).to eq(1)
-    expect(response.parsed_body.css("li[id^=chapter_]").map { |row| label_of(row) }).to eq([ "Ready", "Make pack", "Make pack" ] + [ "Locked" ] * 4)
     expect(response.body).not_to include("<html", "What goes in a pack</h2>")
   end
 
