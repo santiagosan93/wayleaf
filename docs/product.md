@@ -25,10 +25,10 @@ Rewards celebrate taking part, stay low-stakes to avoid the **overjustification 
   Uploads must be DRM-free. EPUBs bought from Kindle, Apple Books or Kobo are usually locked with DRM, which Wayleaf can't read, so a locked file is refused with a clear message saying why and where DRM-free books can be found, such as Standard Ebooks and Project Gutenberg.
 - **Trusting the first Gutenberg upload:** the catalog keeps the first uploaded copy of each Gutenberg book. Someone could edit the text before uploading it, and every family adding that book afterwards would get the edited copy. This is accepted for the first version. If it ever matters, a "report a problem with this book" button is the fix.
 - **Copyrighted books:** uploaded books, modern ones included, get the full illustrated pack. Every pack carries a "for family use only" notice, and packs are never shared between accounts or published, except for a book the owner has made public. Image models refuse some famous names, so the nameless retry stays in place. Revisit this with legal advice before a public launch.
-- **Finding chapters in a PDF:** PDFs have no chapter markup, so Wayleaf tries these in order and uses the first that works:
+- **Finding chapters in a PDF:** PDFs have no chapter markup, so Wayleaf tries these in order and uses the first that works. The one exception: headings replace bookmarks or a contents page that lists far fewer chapters than the headings number.
   1. The PDF's own bookmarks (its outline), when it has them.
   2. The table of contents: chapter titles and page numbers, matched to the pages.
-  3. Headings in the text, such as "Chapter 1" or "CHAPTER IV".
+  3. Headings in the text, such as "Chapter 1" or "CHAPTER IV". Forms that ordinary sentences also use, such as "Chapter 2 The Middle" or "1. The Fox", count only when the line is clearly larger than the text.
   4. Claude reading the text and marking where each chapter starts.
 
   The grown-up then sees the proposed chapters (title and opening line of each) and can fix them before any images are made. Scanned PDFs with no text layer are out of scope for the first version. Methods 1 to 3 are built and were compared on one real PDF on 2026-12-26 (see [plan.md](plan.md), PR 7). Method 4 is not built, so a PDF where the first three find nothing is refused with a suggestion to use the EPUB.
