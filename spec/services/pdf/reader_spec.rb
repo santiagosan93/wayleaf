@@ -65,7 +65,7 @@ RSpec.describe Pdf::Reader do
 
       def book_with(*nodes)
         chapters = [ { title: "Welcome", body: "Hello to you." }, *named, { title: "Extras", body: "Some games to play." } ]
-        build_pdf(chapters: chapters, bookmarks: nodes)
+        build_pdf(chapters: chapters, bookmarks: nodes, padding: 2)
       end
 
       it "takes the chapters under it, whatever stands beside it" do
@@ -89,7 +89,7 @@ RSpec.describe Pdf::Reader do
 
     it "keeps chapters that have no number whole and leaves their sections out of the list" do
       sections = [ node("A quiet morning", 1), node("A rabbit", 2) ]
-      path = build_pdf(chapters: [ *named, *named ], bookmarks: [ node("Down the Hole", 1, *sections), node("The Pool of Tears", 3, node("Salt water", 4)), node("A Long Tale", 5) ])
+      path = build_pdf(chapters: [ *named, *named ], padding: 2, bookmarks: [ node("Down the Hole", 1, *sections), node("The Pool of Tears", 3, node("Salt water", 4)), node("A Long Tale", 5) ])
 
       expect(titles(path)).to eq(named.pluck(:title))
     end
