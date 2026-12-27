@@ -5,7 +5,9 @@ module Pdf
       "ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|#{UNITS}".freeze
     NUMBER = "(?:\\d{1,3}|[ivxlc]+|#{NUMBER_WORDS})".freeze
     CHAPTER = /\Achapter[[:space:]]+#{NUMBER}\b/i
-    NAMED = /\A(?:prologue|epilogue|interlude)\.?\z/i
+    NAME_AFTER_MARK = "[[:space:]]*[.:—–-][[:space:]]*[[:upper:]\\d“\"'‘].*(?<![.,;])".freeze
+    NAME_IN_CAPITALS = "[^[:alnum:]]+[[:upper:]][^[:lower:]]*".freeze
+    NAMED = /\A(?i:prologue|epilogue|interlude)(?:\.|#{NAME_AFTER_MARK}|#{NAME_IN_CAPITALS})?\z/
     BARE = /\A(?:chapter[[:space:]]+)?#{NUMBER}\.?\z/i
     DIVIDER = /\A(?:part|book|volume)[[:space:]]+#{NUMBER}\b/i
     DIVIDER_LINE = /#{DIVIDER.source}(?:[[:space:]]*[.:—–-][[:space:]]*\S.*|\.)?\z/i
